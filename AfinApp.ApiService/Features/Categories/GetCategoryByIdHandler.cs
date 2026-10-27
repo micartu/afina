@@ -1,7 +1,6 @@
 ﻿using Mediator;
 using AfinApp.Data.Shared;
 using AfinApp.Data.Context;
-using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using AfinApp.ApiService.Features.Categories.Requests;
 
@@ -11,12 +10,9 @@ public class GetCategoryByIdHandler(ICategoryRelevantContext ctx) : IRequestHand
 {
     public async ValueTask<Result<CategoryResponse>> Handle(GetCategoryByIdRequest req, CancellationToken ct)
     {
-        var item = await ctx.Categories
-            .Where(x => x.Id == req.Id)
-            .Select(x => x.ConvertToResponse())
-            .FirstOrDefaultAsync(ct);
+        var item = await ctx.Categories.FindAsync([req.Id], ct);
         return item != null
-            ? item
-            : new Error(ErrorType.NotFound, $"{Const.apiCategories}.NotFound", "Not found");
+            ? item.ConvertToResponse()
+            : new Error(ErrorType.NotFound, "Category.NotFound", "Not found");
     }
 }

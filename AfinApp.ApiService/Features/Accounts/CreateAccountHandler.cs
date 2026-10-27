@@ -11,8 +11,8 @@ public class CreateAccountHandler(IAccountRelevantContext ctx, IValidator<IAccou
 {
     public async ValueTask<Result<AccountResponse>> Handle(CreateAccountRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiAccounts, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = new Account
         {
             Id = Guid.NewGuid(),

@@ -11,8 +11,8 @@ public class CreateAssetHandler(IAssetRelevantContext ctx, IValidator<IAssetRequ
 {
     public async ValueTask<Result<AssetResponse>> Handle(CreateAssetRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiAssets, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = new Asset
         {
             Id = Guid.NewGuid(),

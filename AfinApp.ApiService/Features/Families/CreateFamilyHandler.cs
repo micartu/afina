@@ -11,8 +11,8 @@ public class CreateFamilyHandler(IFamilyRelevantContext ctx, IValidator<IFamilyR
 {
     public async ValueTask<Result<FamilyResponse>> Handle(CreateFamilyRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiFamilies, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = new Family
         {
             Id = Guid.NewGuid(),

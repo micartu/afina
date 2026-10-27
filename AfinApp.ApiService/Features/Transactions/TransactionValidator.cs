@@ -8,6 +8,6 @@ public class TransactionValidator : AbstractValidator<ITransactionRequest>
     public TransactionValidator()
     {
         RuleFor(x => x.Description).NotEmpty();
-        RuleFor(x => x.Amount).NotEqual(0);
+        RuleFor(x => x.Amount).GreaterThan(0);
     }
 }

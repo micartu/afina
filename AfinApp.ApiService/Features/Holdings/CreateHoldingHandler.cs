@@ -11,8 +11,8 @@ public class CreateHoldingHandler(IHoldingRelevantContext ctx, IValidator<IHoldi
 {
     public async ValueTask<Result<HoldingResponse>> Handle(CreateHoldingRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiHoldings, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = new Holding
         {
             Id = Guid.NewGuid(),

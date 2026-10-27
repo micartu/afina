@@ -11,7 +11,7 @@ public class DeleteTransactionHandler(ITransactionRelevantContext ctx) : IReques
     {
         var item = await ctx.Transactions.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiTransactions}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Transaction.NotFound", "Not found");
         ctx.Transactions.Remove(item);
         await ctx.SaveChangesAsync(ct);
         return Result.Success();

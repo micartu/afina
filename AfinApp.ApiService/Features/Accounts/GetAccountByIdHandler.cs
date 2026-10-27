@@ -1,7 +1,6 @@
 ﻿using Mediator;
 using AfinApp.Data.Shared;
 using AfinApp.Data.Context;
-using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using AfinApp.ApiService.Features.Accounts.Requests;
 
@@ -11,11 +10,9 @@ public class GetAccountByIdHandler(IAccountRelevantContext ctx) : IRequestHandle
 {
     public async ValueTask<Result<AccountResponse>> Handle(GetAccountByIdRequest req, CancellationToken ct)
     {
-        var item = await ctx.Accounts.Where(x => x.Id == req.Id)
-            .Select(x => x.ConvertToResponse())
-            .FirstOrDefaultAsync(ct);
+        var item = await ctx.Accounts.FindAsync([req.Id], ct);
         return item != null
-            ? item
-            : new Error(ErrorType.NotFound, $"{Const.apiAccounts}.NotFound", "Not found");
+            ? item.ConvertToResponse()
+            : new Error(ErrorType.NotFound, "Account.NotFound", "Not found");
     }
 }
