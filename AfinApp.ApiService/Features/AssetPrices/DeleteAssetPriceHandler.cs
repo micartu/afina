@@ -11,7 +11,7 @@ public class DeleteAssetPriceHandler(IAssetPriceRelevantContext ctx) : IRequestH
     {
         var item = await ctx.AssetPrices.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiAssetPrices}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "AssetPrice.NotFound", "Not found");
         ctx.AssetPrices.Remove(item);
         await ctx.SaveChangesAsync(ct);
         return Result.Success();

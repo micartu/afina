@@ -10,11 +10,11 @@ public class UpdateAccountHandler(IAccountRelevantContext ctx, IValidator<IAccou
 {
     public async ValueTask<Result<AccountResponse>> Handle(UpdateAccountRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiAccounts, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = await ctx.Accounts.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiAccounts}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Account.NotFound", "Not found");
         item.FamilyId = req.FamilyId;
         item.Name = req.Name;
         item.Type = req.Type;

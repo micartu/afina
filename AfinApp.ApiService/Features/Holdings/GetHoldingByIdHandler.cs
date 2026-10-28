@@ -1,6 +1,5 @@
 ﻿using Mediator;
 using AfinApp.Data.Shared;
-using Microsoft.EntityFrameworkCore;
 using AfinApp.Data.Context;
 using FluentValidation;
 using AfinApp.ApiService.Features.Holdings.Requests;
@@ -11,12 +10,9 @@ public class GetHoldingByIdHandler(IHoldingRelevantContext ctx) : IRequestHandle
 {
     public async ValueTask<Result<HoldingResponse>> Handle(GetHoldingByIdRequest req, CancellationToken ct)
     {
-        var item = await ctx.Holdings
-            .Where(x => x.Id == req.Id)
-            .Select(x => x.ConvertToResponse())
-            .FirstOrDefaultAsync(ct);
+        var item = await ctx.Holdings.FindAsync([req.Id], ct);
         return item != null
-            ? item
-            : new Error(ErrorType.NotFound, $"{Const.apiHoldings}.NotFound", "Not found");
+            ? item.ConvertToResponse()
+            : new Error(ErrorType.NotFound, "Holding.NotFound", "Not found");
     }
 }

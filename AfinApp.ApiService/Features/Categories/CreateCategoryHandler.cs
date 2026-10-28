@@ -11,8 +11,8 @@ public class CreateCategoryHandler(ICategoryRelevantContext ctx, IValidator<ICat
 {
     public async ValueTask<Result<CategoryResponse>> Handle(CreateCategoryRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiCategories, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = new Category
         {
             Id = Guid.NewGuid(),

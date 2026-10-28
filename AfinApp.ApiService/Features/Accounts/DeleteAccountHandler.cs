@@ -11,7 +11,7 @@ public class DeleteAccountHandler(IAccountRelevantContext ctx) : IRequestHandler
     {
         var item = await ctx.Accounts.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiAccounts}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Account.NotFound", "Not found");
         ctx.Accounts.Remove(item);
         await ctx.SaveChangesAsync(ct);
         return Result.Success();

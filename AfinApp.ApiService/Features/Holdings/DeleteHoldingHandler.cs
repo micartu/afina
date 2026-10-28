@@ -11,7 +11,7 @@ public class DeleteHoldingHandler(IHoldingRelevantContext ctx) : IRequestHandler
     {
         var item = await ctx.Holdings.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiHoldings}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Holding.NotFound", "Not found");
         ctx.Holdings.Remove(item);
         await ctx.SaveChangesAsync(ct);
         return Result.Success();

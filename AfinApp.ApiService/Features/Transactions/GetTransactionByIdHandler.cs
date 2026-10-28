@@ -1,7 +1,6 @@
 ﻿using Mediator;
 using AfinApp.Data.Shared;
 using AfinApp.Data.Context;
-using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using AfinApp.ApiService.Features.Transactions.Requests;
 
@@ -11,12 +10,9 @@ public class GetTransactionByIdHandler(ITransactionRelevantContext ctx) : IReque
 {
     public async ValueTask<Result<TransactionResponse>> Handle(GetTransactionByIdRequest req, CancellationToken ct)
     {
-        var item = await ctx.Transactions
-            .Where(x => x.Id == req.Id)
-            .Select(x => x.ConvertToResponse())
-            .FirstOrDefaultAsync(ct);
+        var item = await ctx.Transactions.FindAsync([req.Id], ct);
         return item != null
-            ? item
-            : new Error(ErrorType.NotFound, $"{Const.apiTransactions}.NotFound", "Not found");
+            ? item.ConvertToResponse()
+            : new Error(ErrorType.NotFound, "Transaction.NotFound", "Not found");
     }
 }

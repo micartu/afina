@@ -11,7 +11,7 @@ public class DeleteFamilyHandler(IFamilyRelevantContext ctx) : IRequestHandler<D
     {
         var item = await ctx.Families.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiFamilies}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Family.NotFound", "Not found");
         ctx.Families.Remove(item);
         await ctx.SaveChangesAsync(ct);
         return Result.Success();

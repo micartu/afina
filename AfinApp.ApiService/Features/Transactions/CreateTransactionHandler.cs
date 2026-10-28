@@ -11,8 +11,8 @@ public class CreateTransactionHandler(ITransactionRelevantContext ctx, IValidato
 {
     public async ValueTask<Result<TransactionResponse>> Handle(CreateTransactionRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiTransactions, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = new Transaction
         {
             Id = Guid.NewGuid(),

@@ -10,11 +10,11 @@ public class UpdateFamilyHandler(IFamilyRelevantContext ctx, IValidator<IFamilyR
 {
     public async ValueTask<Result<FamilyResponse>> Handle(UpdateFamilyRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiFamilies, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = await ctx.Families.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiFamilies}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Family.NotFound", "Not found");
         item.Name = req.Name;
         await ctx.SaveChangesAsync(ct);
         return item.ConvertToResponse();

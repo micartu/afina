@@ -10,11 +10,11 @@ public class UpdateTransactionHandler(ITransactionRelevantContext ctx, IValidato
 {
     public async ValueTask<Result<TransactionResponse>> Handle(UpdateTransactionRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiTransactions, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = await ctx.Transactions.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiTransactions}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Transaction.NotFound", "Not found");
         item.AccountId = req.AccountId;
         item.CategoryId = req.CategoryId;
         item.Amount = req.Amount;

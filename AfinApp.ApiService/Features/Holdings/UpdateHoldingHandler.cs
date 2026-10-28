@@ -10,11 +10,11 @@ public class UpdateHoldingHandler(IHoldingRelevantContext ctx, IValidator<IHoldi
 {
     public async ValueTask<Result<HoldingResponse>> Handle(UpdateHoldingRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiHoldings, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = await ctx.Holdings.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiHoldings}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Holding.NotFound", "Not found");
         item.AccountId = req.AccountId;
         item.AssetId = req.AssetId;
         item.Quantity = req.Quantity;

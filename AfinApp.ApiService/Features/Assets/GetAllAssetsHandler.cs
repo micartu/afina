@@ -8,5 +8,8 @@ namespace AfinApp.ApiService.Features.Assets;
 public class GetAllAssetsHandler(IAssetRelevantContext ctx) : IRequestHandler<GetAllAssetsRequest, IEnumerable<AssetResponse>>
 {
     public async ValueTask<IEnumerable<AssetResponse>> Handle(GetAllAssetsRequest req, CancellationToken ct)
-        => await ctx.Assets.Select(x => x.ConvertToResponse()).ToListAsync(ct);
+    {
+        var items = await ctx.Assets.ToListAsync(ct);
+        return items.Select(x => x.ConvertToResponse());
+    }
 }

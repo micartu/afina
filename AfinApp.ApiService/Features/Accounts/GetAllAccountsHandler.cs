@@ -8,5 +8,8 @@ namespace AfinApp.ApiService.Features.Accounts;
 public class GetAllAccountsHandler(IAccountRelevantContext ctx) : IRequestHandler<GetAllAccountsRequest, IEnumerable<AccountResponse>>
 {
     public async ValueTask<IEnumerable<AccountResponse>> Handle(GetAllAccountsRequest req, CancellationToken ct)
-        => await ctx.Accounts.Select(x => x.ConvertToResponse()).ToListAsync(ct);
+    {
+        var items = await ctx.Accounts.ToListAsync(ct);
+        return items.Select(x => x.ConvertToResponse());
+    }
 }

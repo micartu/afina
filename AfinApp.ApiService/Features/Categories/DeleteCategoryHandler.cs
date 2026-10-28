@@ -11,7 +11,7 @@ public class DeleteCategoryHandler(ICategoryRelevantContext ctx) : IRequestHandl
     {
         var item = await ctx.Categories.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiCategories}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Category.NotFound", "Not found");
         ctx.Categories.Remove(item);
         await ctx.SaveChangesAsync(ct);
         return Result.Success();

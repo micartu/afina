@@ -10,11 +10,11 @@ public class UpdateAssetHandler(IAssetRelevantContext ctx, IValidator<IAssetRequ
 {
     public async ValueTask<Result<AssetResponse>> Handle(UpdateAssetRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiAssets, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = await ctx.Assets.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiAssets}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Asset.NotFound", "Not found");
         item.Ticker = req.Ticker;
         item.Name = req.Name;
         item.AssetType = req.AssetType;

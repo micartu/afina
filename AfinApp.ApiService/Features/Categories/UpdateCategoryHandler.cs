@@ -10,11 +10,11 @@ public class UpdateCategoryHandler(ICategoryRelevantContext ctx, IValidator<ICat
 {
     public async ValueTask<Result<CategoryResponse>> Handle(UpdateCategoryRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiCategories, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = await ctx.Categories.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiCategories}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Category.NotFound", "Not found");
         item.Name = req.Name;
         item.Type = req.Type;
         item.HexColor = req.HexColor;

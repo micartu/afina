@@ -10,11 +10,11 @@ public class UpdateAssetPriceHandler(IAssetPriceRelevantContext ctx, IValidator<
 {
     public async ValueTask<Result<AssetPriceResponse>> Handle(UpdateAssetPriceRequest req, CancellationToken ct)
     {
-        if (!val.Validate(req).IsValid)
-            return new Error(ErrorType.Validation, Const.apiAssetPrices, "Validation failed");
+        if (!(await val.ValidateAsync(req, ct)).IsValid)
+            return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
         var item = await ctx.AssetPrices.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiAssetPrices}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "AssetPrice.NotFound", "Not found");
         item.AssetId = req.AssetId;
         item.Date = req.Date;
         item.ClosePrice = req.ClosePrice;

@@ -11,7 +11,7 @@ public class DeleteAssetHandler(IAssetRelevantContext ctx) : IRequestHandler<Del
     {
         var item = await ctx.Assets.FindAsync([req.Id], ct);
         if (item == null)
-            return new Error(ErrorType.NotFound, $"{Const.apiAssets}.NotFound", "Not found");
+            return new Error(ErrorType.NotFound, "Asset.NotFound", "Not found");
         ctx.Assets.Remove(item);
         await ctx.SaveChangesAsync(ct);
         return Result.Success();
