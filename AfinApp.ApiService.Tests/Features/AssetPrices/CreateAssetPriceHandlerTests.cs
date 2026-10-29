@@ -21,6 +21,21 @@ public class CreateAssetPriceHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenValidationFails_ReturnsFailureWithoutSaving()
+    {
+        var request = new CreateAssetPriceRequest(Guid.NewGuid(), DateTime.UtcNow, 0m);
+        _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
+            .Returns(new ValidationResult([new ValidationFailure("ClosePrice", "Close price must be greater than zero")]));
+
+        var result = await _handler.Handle(request, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error.ShouldNotBeNull();
+        result.Error.Code.ShouldBe("Validation.Failed");
+        await _context.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WhenValid_InsertsPriceAndSaves()
     {
         var assetId = Guid.NewGuid();

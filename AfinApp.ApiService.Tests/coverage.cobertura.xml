@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<coverage line-rate="0.2339" branch-rate="0.1607" version="1.9" timestamp="1793168348" lines-covered="515" lines-valid="2201" branches-covered="77" branches-valid="479">
+<coverage line-rate="0.32789999999999997" branch-rate="0.2842" version="1.9" timestamp="1793261456" lines-covered="696" lines-valid="2122" branches-covered="143" branches-valid="503">
   <sources>
     <source>/Users/michael/projects/api/dotnet/afina/</source>
   </sources>
   <packages>
-    <package name="AfinApp.ServiceDefaults" line-rate="0" branch-rate="0" complexity="8">
+    <package name="AfinApp.ServiceDefaults" line-rate="0" branch-rate="0" complexity="18">
       <classes>
-        <class name="Microsoft.Extensions.Hosting.Extensions" filename="AfinApp.ServiceDefaults/Extensions.cs" line-rate="0" branch-rate="0" complexity="8">
+        <class name="Microsoft.Extensions.Hosting.Extensions" filename="AfinApp.ServiceDefaults/Extensions.cs" line-rate="0" branch-rate="0" complexity="18">
           <methods>
-            <method name="AddServiceDefaults" signature="(TBuilder)" line-rate="0" branch-rate="1" complexity="1">
+            <method name="AddServiceDefaults" signature="(TBuilder)" line-rate="0" branch-rate="0" complexity="2">
               <lines>
                 <line number="22" hits="0" branch="False" />
                 <line number="23" hits="0" branch="False" />
                 <line number="25" hits="0" branch="False" />
                 <line number="27" hits="0" branch="False" />
-                <line number="29" hits="0" branch="False" />
+                <line number="29" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="53" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
                 <line number="30" hits="0" branch="False" />
                 <line number="31" hits="0" branch="False" />
                 <line number="32" hits="0" branch="False" />
@@ -26,15 +30,23 @@
                 <line number="45" hits="0" branch="False" />
               </lines>
             </method>
-            <method name="ConfigureOpenTelemetry" signature="(TBuilder)" line-rate="0" branch-rate="0" complexity="2">
+            <method name="ConfigureOpenTelemetry" signature="(TBuilder)" line-rate="0" branch-rate="0" complexity="10">
               <lines>
                 <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
+                <line number="49" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="37" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
                 <line number="50" hits="0" branch="False" />
                 <line number="51" hits="0" branch="False" />
                 <line number="52" hits="0" branch="False" />
                 <line number="53" hits="0" branch="False" />
-                <line number="55" hits="0" branch="False" />
+                <line number="55" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="96" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
                 <line number="56" hits="0" branch="False" />
                 <line number="57" hits="0" branch="False" />
                 <line number="58" hits="0" branch="False" />
@@ -43,10 +55,18 @@
                 <line number="61" hits="0" branch="False" />
                 <line number="62" hits="0" branch="False" />
                 <line number="63" hits="0" branch="False" />
-                <line number="64" hits="0" branch="False" />
+                <line number="64" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="44" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
                 <line number="65" hits="0" branch="False" />
                 <line number="66" hits="0" branch="False" />
-                <line number="67" hits="0" branch="False" />
+                <line number="67" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="7" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
                 <line number="68" hits="0" branch="True" condition-coverage="0% (0/2)">
                   <conditions>
                     <condition number="29" type="jump" coverage="0%" />
@@ -79,10 +99,14 @@
                 <line number="98" hits="0" branch="False" />
               </lines>
             </method>
-            <method name="AddDefaultHealthChecks" signature="(TBuilder)" line-rate="0" branch-rate="1" complexity="1">
+            <method name="AddDefaultHealthChecks" signature="(TBuilder)" line-rate="0" branch-rate="0" complexity="2">
               <lines>
                 <line number="101" hits="0" branch="False" />
-                <line number="102" hits="0" branch="False" />
+                <line number="102" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="30" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
                 <line number="103" hits="0" branch="False" />
                 <line number="104" hits="0" branch="False" />
                 <line number="106" hits="0" branch="False" />
@@ -114,7 +138,11 @@
             <line number="23" hits="0" branch="False" />
             <line number="25" hits="0" branch="False" />
             <line number="27" hits="0" branch="False" />
-            <line number="29" hits="0" branch="False" />
+            <line number="29" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="53" type="jump" coverage="0%" />
+              </conditions>
+            </line>
             <line number="30" hits="0" branch="False" />
             <line number="31" hits="0" branch="False" />
             <line number="32" hits="0" branch="False" />
@@ -125,12 +153,20 @@
             <line number="44" hits="0" branch="False" />
             <line number="45" hits="0" branch="False" />
             <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
+            <line number="49" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="37" type="jump" coverage="0%" />
+              </conditions>
+            </line>
             <line number="50" hits="0" branch="False" />
             <line number="51" hits="0" branch="False" />
             <line number="52" hits="0" branch="False" />
             <line number="53" hits="0" branch="False" />
-            <line number="55" hits="0" branch="False" />
+            <line number="55" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="96" type="jump" coverage="0%" />
+              </conditions>
+            </line>
             <line number="56" hits="0" branch="False" />
             <line number="57" hits="0" branch="False" />
             <line number="58" hits="0" branch="False" />
@@ -139,10 +175,18 @@
             <line number="61" hits="0" branch="False" />
             <line number="62" hits="0" branch="False" />
             <line number="63" hits="0" branch="False" />
-            <line number="64" hits="0" branch="False" />
+            <line number="64" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="44" type="jump" coverage="0%" />
+              </conditions>
+            </line>
             <line number="65" hits="0" branch="False" />
             <line number="66" hits="0" branch="False" />
-            <line number="67" hits="0" branch="False" />
+            <line number="67" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="7" type="jump" coverage="0%" />
+              </conditions>
+            </line>
             <line number="68" hits="0" branch="True" condition-coverage="0% (0/2)">
               <conditions>
                 <condition number="29" type="jump" coverage="0%" />
@@ -170,7 +214,11 @@
             <line number="97" hits="0" branch="False" />
             <line number="98" hits="0" branch="False" />
             <line number="101" hits="0" branch="False" />
-            <line number="102" hits="0" branch="False" />
+            <line number="102" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="30" type="jump" coverage="0%" />
+              </conditions>
+            </line>
             <line number="103" hits="0" branch="False" />
             <line number="104" hits="0" branch="False" />
             <line number="106" hits="0" branch="False" />
@@ -194,7 +242,7 @@
         </class>
       </classes>
     </package>
-    <package name="AfinApp.ApiService" line-rate="0.22210000000000002" branch-rate="0.1613" complexity="686">
+    <package name="AfinApp.ApiService" line-rate="0.3225" branch-rate="0.2939" complexity="705">
       <classes>
         <class name="Program" filename="AfinApp.ApiService/Program.cs" line-rate="0" branch-rate="0" complexity="10">
           <methods>
@@ -3708,30 +3756,40 @@
             <line number="350" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="Mediator.Internals.StreamRequestHandlerWrapper`2/&lt;Handle&gt;d__2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="2">
+        <class name="Mediator.Internals.StreamRequestHandlerWrapper`2/&lt;Handle&gt;d__2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="6">
           <methods>
-            <method name="MoveNext" signature="()" line-rate="0" branch-rate="0" complexity="2">
+            <method name="MoveNext" signature="()" line-rate="0" branch-rate="0" complexity="6">
               <lines>
                 <line number="357" hits="0" branch="False" />
-                <line number="358" hits="0" branch="True" condition-coverage="0% (0/2)">
+                <line number="358" hits="0" branch="True" condition-coverage="0% (0/4)">
                   <conditions>
                     <condition number="371" type="jump" coverage="0%" />
+                    <condition number="630" type="jump" coverage="0%" />
                   </conditions>
                 </line>
                 <line number="359" hits="0" branch="False" />
-                <line number="360" hits="0" branch="False" />
+                <line number="360" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="726" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
               </lines>
             </method>
           </methods>
           <lines>
             <line number="357" hits="0" branch="False" />
-            <line number="358" hits="0" branch="True" condition-coverage="0% (0/2)">
+            <line number="358" hits="0" branch="True" condition-coverage="0% (0/4)">
               <conditions>
                 <condition number="371" type="jump" coverage="0%" />
+                <condition number="630" type="jump" coverage="0%" />
               </conditions>
             </line>
             <line number="359" hits="0" branch="False" />
-            <line number="360" hits="0" branch="False" />
+            <line number="360" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="726" type="jump" coverage="0%" />
+              </conditions>
+            </line>
           </lines>
         </class>
         <class name="Mediator.Internals.CommandHandlerWrapper`2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="7">
@@ -3970,30 +4028,40 @@
             <line number="503" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="Mediator.Internals.StreamCommandHandlerWrapper`2/&lt;Handle&gt;d__2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="2">
+        <class name="Mediator.Internals.StreamCommandHandlerWrapper`2/&lt;Handle&gt;d__2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="6">
           <methods>
-            <method name="MoveNext" signature="()" line-rate="0" branch-rate="0" complexity="2">
+            <method name="MoveNext" signature="()" line-rate="0" branch-rate="0" complexity="6">
               <lines>
                 <line number="510" hits="0" branch="False" />
-                <line number="511" hits="0" branch="True" condition-coverage="0% (0/2)">
+                <line number="511" hits="0" branch="True" condition-coverage="0% (0/4)">
                   <conditions>
                     <condition number="371" type="jump" coverage="0%" />
+                    <condition number="630" type="jump" coverage="0%" />
                   </conditions>
                 </line>
                 <line number="512" hits="0" branch="False" />
-                <line number="513" hits="0" branch="False" />
+                <line number="513" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="726" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
               </lines>
             </method>
           </methods>
           <lines>
             <line number="510" hits="0" branch="False" />
-            <line number="511" hits="0" branch="True" condition-coverage="0% (0/2)">
+            <line number="511" hits="0" branch="True" condition-coverage="0% (0/4)">
               <conditions>
                 <condition number="371" type="jump" coverage="0%" />
+                <condition number="630" type="jump" coverage="0%" />
               </conditions>
             </line>
             <line number="512" hits="0" branch="False" />
-            <line number="513" hits="0" branch="False" />
+            <line number="513" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="726" type="jump" coverage="0%" />
+              </conditions>
+            </line>
           </lines>
         </class>
         <class name="Mediator.Internals.QueryHandlerWrapper`2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="7">
@@ -4232,30 +4300,40 @@
             <line number="656" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="Mediator.Internals.StreamQueryHandlerWrapper`2/&lt;Handle&gt;d__2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="2">
+        <class name="Mediator.Internals.StreamQueryHandlerWrapper`2/&lt;Handle&gt;d__2" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="6">
           <methods>
-            <method name="MoveNext" signature="()" line-rate="0" branch-rate="0" complexity="2">
+            <method name="MoveNext" signature="()" line-rate="0" branch-rate="0" complexity="6">
               <lines>
                 <line number="663" hits="0" branch="False" />
-                <line number="664" hits="0" branch="True" condition-coverage="0% (0/2)">
+                <line number="664" hits="0" branch="True" condition-coverage="0% (0/4)">
                   <conditions>
                     <condition number="371" type="jump" coverage="0%" />
+                    <condition number="630" type="jump" coverage="0%" />
                   </conditions>
                 </line>
                 <line number="665" hits="0" branch="False" />
-                <line number="666" hits="0" branch="False" />
+                <line number="666" hits="0" branch="True" condition-coverage="0% (0/2)">
+                  <conditions>
+                    <condition number="726" type="jump" coverage="0%" />
+                  </conditions>
+                </line>
               </lines>
             </method>
           </methods>
           <lines>
             <line number="663" hits="0" branch="False" />
-            <line number="664" hits="0" branch="True" condition-coverage="0% (0/2)">
+            <line number="664" hits="0" branch="True" condition-coverage="0% (0/4)">
               <conditions>
                 <condition number="371" type="jump" coverage="0%" />
+                <condition number="630" type="jump" coverage="0%" />
               </conditions>
             </line>
             <line number="665" hits="0" branch="False" />
-            <line number="666" hits="0" branch="False" />
+            <line number="666" hits="0" branch="True" condition-coverage="0% (0/2)">
+              <conditions>
+                <condition number="726" type="jump" coverage="0%" />
+              </conditions>
+            </line>
           </lines>
         </class>
         <class name="Mediator.Internals.NotificationHandlerWrapper`1" filename="AfinApp.ApiService/obj/Debug/net10.0/Mediator.SourceGenerator/Mediator.SourceGenerator.IncrementalMediatorGenerator/Mediator.g.cs" line-rate="0" branch-rate="0" complexity="9">
@@ -4666,58 +4744,58 @@
             <line number="22" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Helpers.ApiResultHelper" filename="AfinApp.ApiService/Helpers/ApiResultHelper.cs" line-rate="0.7272" branch-rate="0.46149999999999997" complexity="13">
+        <class name="AfinApp.ApiService.Helpers.ApiResultHelper" filename="AfinApp.ApiService/Helpers/ApiResultHelper.cs" line-rate="1" branch-rate="1" complexity="13">
           <methods>
-            <method name="HandleError" signature="(AfinApp.Data.Shared.Error,System.String)" line-rate="0.7272" branch-rate="0.46149999999999997" complexity="13">
+            <method name="HandleError" signature="(AfinApp.Data.Shared.Error,System.String)" line-rate="1" branch-rate="1" complexity="13">
               <lines>
-                <line number="8" hits="4" branch="False" />
-                <line number="9" hits="4" branch="True" condition-coverage="50% (2/4)">
+                <line number="8" hits="37" branch="False" />
+                <line number="9" hits="37" branch="True" condition-coverage="100% (4/4)">
                   <conditions>
-                    <condition number="2" type="jump" coverage="50%" />
-                    <condition number="14" type="jump" coverage="50%" />
+                    <condition number="2" type="jump" coverage="100%" />
+                    <condition number="14" type="jump" coverage="100%" />
                   </conditions>
                 </line>
-                <line number="10" hits="4" branch="True" condition-coverage="44.44% (4/9)">
+                <line number="10" hits="37" branch="True" condition-coverage="100% (9/9)">
                   <conditions>
-                    <condition number="20" type="jump" coverage="50%" />
-                    <condition number="57" type="jump" coverage="50%" />
-                    <condition number="70" type="switch" coverage="40%" />
+                    <condition number="20" type="jump" coverage="100%" />
+                    <condition number="57" type="jump" coverage="100%" />
+                    <condition number="70" type="switch" coverage="100%" />
                   </conditions>
                 </line>
-                <line number="11" hits="4" branch="False" />
-                <line number="12" hits="2" branch="False" />
-                <line number="13" hits="2" branch="False" />
-                <line number="14" hits="0" branch="False" />
-                <line number="15" hits="0" branch="False" />
-                <line number="16" hits="0" branch="False" />
-                <line number="17" hits="4" branch="False" />
-                <line number="18" hits="4" branch="False" />
+                <line number="11" hits="37" branch="False" />
+                <line number="12" hits="10" branch="False" />
+                <line number="13" hits="24" branch="False" />
+                <line number="14" hits="1" branch="False" />
+                <line number="15" hits="1" branch="False" />
+                <line number="16" hits="1" branch="False" />
+                <line number="17" hits="37" branch="False" />
+                <line number="18" hits="37" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="8" hits="4" branch="False" />
-            <line number="9" hits="4" branch="True" condition-coverage="50% (2/4)">
+            <line number="8" hits="37" branch="False" />
+            <line number="9" hits="37" branch="True" condition-coverage="100% (4/4)">
               <conditions>
-                <condition number="2" type="jump" coverage="50%" />
-                <condition number="14" type="jump" coverage="50%" />
+                <condition number="2" type="jump" coverage="100%" />
+                <condition number="14" type="jump" coverage="100%" />
               </conditions>
             </line>
-            <line number="10" hits="4" branch="True" condition-coverage="44.44% (4/9)">
+            <line number="10" hits="37" branch="True" condition-coverage="100% (9/9)">
               <conditions>
-                <condition number="20" type="jump" coverage="50%" />
-                <condition number="57" type="jump" coverage="50%" />
-                <condition number="70" type="switch" coverage="40%" />
+                <condition number="20" type="jump" coverage="100%" />
+                <condition number="57" type="jump" coverage="100%" />
+                <condition number="70" type="switch" coverage="100%" />
               </conditions>
             </line>
-            <line number="11" hits="4" branch="False" />
-            <line number="12" hits="2" branch="False" />
-            <line number="13" hits="2" branch="False" />
-            <line number="14" hits="0" branch="False" />
-            <line number="15" hits="0" branch="False" />
-            <line number="16" hits="0" branch="False" />
-            <line number="17" hits="4" branch="False" />
-            <line number="18" hits="4" branch="False" />
+            <line number="11" hits="37" branch="False" />
+            <line number="12" hits="10" branch="False" />
+            <line number="13" hits="24" branch="False" />
+            <line number="14" hits="1" branch="False" />
+            <line number="15" hits="1" branch="False" />
+            <line number="16" hits="1" branch="False" />
+            <line number="17" hits="37" branch="False" />
+            <line number="18" hits="37" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Helpers.ResultExtensions" filename="AfinApp.ApiService/Helpers/ResultExtensions.cs" line-rate="1" branch-rate="0.75" complexity="4">
@@ -4960,30 +5038,30 @@
           <methods>
             <method name="ConvertToResponse" signature="(AfinApp.Data.Entities.Transaction)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="7" branch="False" />
-                <line number="8" hits="7" branch="False" />
-                <line number="9" hits="7" branch="False" />
-                <line number="10" hits="7" branch="False" />
-                <line number="11" hits="7" branch="False" />
-                <line number="12" hits="7" branch="False" />
-                <line number="13" hits="7" branch="False" />
-                <line number="14" hits="7" branch="False" />
-                <line number="15" hits="7" branch="False" />
-                <line number="16" hits="7" branch="False" />
+                <line number="7" hits="11" branch="False" />
+                <line number="8" hits="11" branch="False" />
+                <line number="9" hits="11" branch="False" />
+                <line number="10" hits="11" branch="False" />
+                <line number="11" hits="11" branch="False" />
+                <line number="12" hits="11" branch="False" />
+                <line number="13" hits="11" branch="False" />
+                <line number="14" hits="11" branch="False" />
+                <line number="15" hits="11" branch="False" />
+                <line number="16" hits="11" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="7" branch="False" />
-            <line number="8" hits="7" branch="False" />
-            <line number="9" hits="7" branch="False" />
-            <line number="10" hits="7" branch="False" />
-            <line number="11" hits="7" branch="False" />
-            <line number="12" hits="7" branch="False" />
-            <line number="13" hits="7" branch="False" />
-            <line number="14" hits="7" branch="False" />
-            <line number="15" hits="7" branch="False" />
-            <line number="16" hits="7" branch="False" />
+            <line number="7" hits="11" branch="False" />
+            <line number="8" hits="11" branch="False" />
+            <line number="9" hits="11" branch="False" />
+            <line number="10" hits="11" branch="False" />
+            <line number="11" hits="11" branch="False" />
+            <line number="12" hits="11" branch="False" />
+            <line number="13" hits="11" branch="False" />
+            <line number="14" hits="11" branch="False" />
+            <line number="15" hits="11" branch="False" />
+            <line number="16" hits="11" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Transactions.TransactionModule" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="0" branch-rate="1" complexity="1">
@@ -4998,41 +5076,6 @@
                 <line number="17" hits="0" branch="False" />
                 <line number="18" hits="0" branch="False" />
                 <line number="19" hits="0" branch="False" />
-                <line number="20" hits="0" branch="False" />
-                <line number="21" hits="0" branch="False" />
-                <line number="22" hits="0" branch="False" />
-                <line number="23" hits="0" branch="False" />
-                <line number="24" hits="0" branch="False" />
-                <line number="25" hits="0" branch="False" />
-                <line number="26" hits="0" branch="False" />
-                <line number="27" hits="0" branch="False" />
-                <line number="28" hits="0" branch="False" />
-                <line number="29" hits="0" branch="False" />
-                <line number="30" hits="0" branch="False" />
-                <line number="31" hits="0" branch="False" />
-                <line number="32" hits="0" branch="False" />
-                <line number="33" hits="0" branch="False" />
-                <line number="34" hits="0" branch="False" />
-                <line number="35" hits="0" branch="False" />
-                <line number="36" hits="0" branch="False" />
-                <line number="37" hits="0" branch="False" />
-                <line number="38" hits="0" branch="False" />
-                <line number="39" hits="0" branch="False" />
-                <line number="40" hits="0" branch="False" />
-                <line number="41" hits="0" branch="False" />
-                <line number="42" hits="0" branch="False" />
-                <line number="43" hits="0" branch="False" />
-                <line number="44" hits="0" branch="False" />
-                <line number="45" hits="0" branch="False" />
-                <line number="46" hits="0" branch="False" />
-                <line number="47" hits="0" branch="False" />
-                <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
-                <line number="50" hits="0" branch="False" />
-                <line number="51" hits="0" branch="False" />
-                <line number="52" hits="0" branch="False" />
-                <line number="53" hits="0" branch="False" />
-                <line number="54" hits="0" branch="False" />
               </lines>
             </method>
           </methods>
@@ -5045,119 +5088,200 @@
             <line number="17" hits="0" branch="False" />
             <line number="18" hits="0" branch="False" />
             <line number="19" hits="0" branch="False" />
-            <line number="20" hits="0" branch="False" />
-            <line number="21" hits="0" branch="False" />
-            <line number="22" hits="0" branch="False" />
-            <line number="23" hits="0" branch="False" />
-            <line number="24" hits="0" branch="False" />
-            <line number="25" hits="0" branch="False" />
-            <line number="26" hits="0" branch="False" />
-            <line number="27" hits="0" branch="False" />
-            <line number="28" hits="0" branch="False" />
-            <line number="29" hits="0" branch="False" />
-            <line number="30" hits="0" branch="False" />
-            <line number="31" hits="0" branch="False" />
-            <line number="32" hits="0" branch="False" />
-            <line number="33" hits="0" branch="False" />
-            <line number="34" hits="0" branch="False" />
-            <line number="35" hits="0" branch="False" />
-            <line number="36" hits="0" branch="False" />
-            <line number="37" hits="0" branch="False" />
-            <line number="38" hits="0" branch="False" />
-            <line number="39" hits="0" branch="False" />
-            <line number="40" hits="0" branch="False" />
-            <line number="41" hits="0" branch="False" />
-            <line number="42" hits="0" branch="False" />
-            <line number="43" hits="0" branch="False" />
-            <line number="44" hits="0" branch="False" />
-            <line number="45" hits="0" branch="False" />
-            <line number="46" hits="0" branch="False" />
-            <line number="47" hits="0" branch="False" />
-            <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
-            <line number="50" hits="0" branch="False" />
-            <line number="51" hits="0" branch="False" />
-            <line number="52" hits="0" branch="False" />
-            <line number="53" hits="0" branch="False" />
-            <line number="54" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_1&gt;d" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;Create&gt;d__3" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="33" hits="2" branch="False" />
+                <line number="34" hits="2" branch="False" />
+                <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="171" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="36" hits="2" branch="False" />
+                <line number="37" hits="2" branch="False" />
+                <line number="38" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="33" hits="2" branch="False" />
+            <line number="34" hits="2" branch="False" />
+            <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="171" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="36" hits="2" branch="False" />
+            <line number="37" hits="2" branch="False" />
+            <line number="38" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_2&gt;d" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;Delete&gt;d__5" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="49" hits="2" branch="False" />
+                <line number="50" hits="2" branch="False" />
+                <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="52" hits="2" branch="False" />
+                <line number="53" hits="2" branch="False" />
+                <line number="54" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="49" hits="2" branch="False" />
+            <line number="50" hits="2" branch="False" />
+            <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="52" hits="2" branch="False" />
+            <line number="53" hits="2" branch="False" />
+            <line number="54" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_3&gt;d" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;GetAll&gt;d__1" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="22" hits="1" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="22" hits="1" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_4&gt;d" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;GetById&gt;d__2" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="25" hits="2" branch="False" />
+                <line number="26" hits="2" branch="False" />
+                <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="28" hits="2" branch="False" />
+                <line number="29" hits="2" branch="False" />
+                <line number="30" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="25" hits="2" branch="False" />
+            <line number="26" hits="2" branch="False" />
+            <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="28" hits="2" branch="False" />
+            <line number="29" hits="2" branch="False" />
+            <line number="30" hits="2" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Transactions.TransactionModule/&lt;Update&gt;d__4" filename="AfinApp.ApiService/Features/Transactions/TransactionModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="41" hits="2" branch="False" />
+                <line number="42" hits="2" branch="False" />
+                <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="189" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="44" hits="2" branch="False" />
+                <line number="45" hits="2" branch="False" />
+                <line number="46" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="41" hits="2" branch="False" />
+            <line number="42" hits="2" branch="False" />
+            <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="189" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="44" hits="2" branch="False" />
+            <line number="45" hits="2" branch="False" />
+            <line number="46" hits="2" branch="False" />
+          </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Transactions.TransactionResponse" filename="AfinApp.ApiService/Features/Transactions/TransactionResponse.cs" line-rate="1" branch-rate="1" complexity="9">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="11" branch="False" />
               </lines>
             </method>
             <method name="get_AccountId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="4" branch="False" />
+                <line number="7" hits="8" branch="False" />
               </lines>
             </method>
             <method name="get_CategoryId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="8" hits="6" branch="False" />
+                <line number="8" hits="10" branch="False" />
               </lines>
             </method>
             <method name="get_Amount" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="5" branch="False" />
+                <line number="9" hits="9" branch="False" />
               </lines>
             </method>
             <method name="get_Date" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="4" branch="False" />
+                <line number="10" hits="8" branch="False" />
               </lines>
             </method>
             <method name="get_Description" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="11" hits="8" branch="False" />
+                <line number="11" hits="12" branch="False" />
               </lines>
             </method>
             <method name="get_Type" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="12" hits="6" branch="False" />
+                <line number="12" hits="10" branch="False" />
               </lines>
             </method>
             <method name="get_TargetAccountId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="13" hits="4" branch="False" />
+                <line number="13" hits="8" branch="False" />
               </lines>
             </method>
             <method name=".ctor" signature="(System.Guid,System.Guid,System.Nullable`1&lt;System.Guid&gt;,System.Decimal,System.DateTime,System.String,AfinApp.Data.Entities.TransactionType,System.Nullable`1&lt;System.Guid&gt;)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="7" branch="False" />
-                <line number="14" hits="7" branch="False" />
+                <line number="5" hits="11" branch="False" />
+                <line number="14" hits="11" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
-            <line number="7" hits="4" branch="False" />
-            <line number="8" hits="6" branch="False" />
-            <line number="9" hits="5" branch="False" />
-            <line number="10" hits="4" branch="False" />
-            <line number="11" hits="8" branch="False" />
-            <line number="12" hits="6" branch="False" />
-            <line number="13" hits="4" branch="False" />
-            <line number="5" hits="7" branch="False" />
-            <line number="14" hits="7" branch="False" />
+            <line number="6" hits="11" branch="False" />
+            <line number="7" hits="8" branch="False" />
+            <line number="8" hits="10" branch="False" />
+            <line number="9" hits="9" branch="False" />
+            <line number="10" hits="8" branch="False" />
+            <line number="11" hits="12" branch="False" />
+            <line number="12" hits="10" branch="False" />
+            <line number="13" hits="8" branch="False" />
+            <line number="5" hits="11" branch="False" />
+            <line number="14" hits="11" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Transactions.TransactionValidator" filename="AfinApp.ApiService/Features/Transactions/TransactionValidator.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -5254,6 +5378,54 @@
           <methods>
             <method name="get_AccountId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
+                <line number="7" hits="23" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="7" hits="23" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Transactions.Requests.DeleteTransactionRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/DeleteTransactionRequest.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="6" hits="7" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="6" hits="7" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Transactions.Requests.GetAllTransactionsRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/GetAllTransactionsRequest.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="5" hits="3" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="5" hits="3" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Transactions.Requests.GetTransactionByIdRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/GetTransactionByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="6" hits="7" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="6" hits="7" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Transactions.Requests.UpdateTransactionRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/UpdateTransactionRequest.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
                 <line number="7" hits="21" branch="False" />
               </lines>
             </method>
@@ -5262,77 +5434,29 @@
             <line number="7" hits="21" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Transactions.Requests.DeleteTransactionRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/DeleteTransactionRequest.cs" line-rate="1" branch-rate="1" complexity="1">
-          <methods>
-            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
-              <lines>
-                <line number="6" hits="4" branch="False" />
-              </lines>
-            </method>
-          </methods>
-          <lines>
-            <line number="6" hits="4" branch="False" />
-          </lines>
-        </class>
-        <class name="AfinApp.ApiService.Features.Transactions.Requests.GetAllTransactionsRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/GetAllTransactionsRequest.cs" line-rate="1" branch-rate="1" complexity="1">
-          <methods>
-            <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
-              <lines>
-                <line number="5" hits="2" branch="False" />
-              </lines>
-            </method>
-          </methods>
-          <lines>
-            <line number="5" hits="2" branch="False" />
-          </lines>
-        </class>
-        <class name="AfinApp.ApiService.Features.Transactions.Requests.GetTransactionByIdRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/GetTransactionByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
-          <methods>
-            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
-              <lines>
-                <line number="6" hits="4" branch="False" />
-              </lines>
-            </method>
-          </methods>
-          <lines>
-            <line number="6" hits="4" branch="False" />
-          </lines>
-        </class>
-        <class name="AfinApp.ApiService.Features.Transactions.Requests.UpdateTransactionRequest" filename="AfinApp.ApiService/Features/Transactions/Requests/UpdateTransactionRequest.cs" line-rate="1" branch-rate="1" complexity="1">
-          <methods>
-            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
-              <lines>
-                <line number="7" hits="14" branch="False" />
-              </lines>
-            </method>
-          </methods>
-          <lines>
-            <line number="7" hits="14" branch="False" />
-          </lines>
-        </class>
         <class name="AfinApp.ApiService.Features.Holdings.CreateHoldingHandler" filename="AfinApp.ApiService/Features/Holdings/CreateHoldingHandler.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="(AfinApp.Data.Context.IHoldingRelevantContext,FluentValidation.IValidator`1&lt;AfinApp.ApiService.Features.Holdings.Requests.IHoldingRequest&gt;)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="1" branch="False" />
+                <line number="10" hits="2" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="10" hits="1" branch="False" />
+            <line number="10" hits="2" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Holdings.CreateHoldingHandler/&lt;Handle&gt;d__3" filename="AfinApp.ApiService/Features/Holdings/CreateHoldingHandler.cs" line-rate="0.9333" branch-rate="0.5" complexity="2">
+        <class name="AfinApp.ApiService.Features.Holdings.CreateHoldingHandler/&lt;Handle&gt;d__3" filename="AfinApp.ApiService/Features/Holdings/CreateHoldingHandler.cs" line-rate="1" branch-rate="1" complexity="2">
           <methods>
-            <method name="MoveNext" signature="()" line-rate="0.9333" branch-rate="0.5" complexity="2">
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="13" hits="1" branch="False" />
-                <line number="14" hits="1" branch="True" condition-coverage="50% (1/2)">
+                <line number="13" hits="2" branch="False" />
+                <line number="14" hits="2" branch="True" condition-coverage="100% (2/2)">
                   <conditions>
-                    <condition number="166" type="jump" coverage="50%" />
+                    <condition number="166" type="jump" coverage="100%" />
                   </conditions>
                 </line>
-                <line number="15" hits="0" branch="False" />
+                <line number="15" hits="1" branch="False" />
                 <line number="16" hits="1" branch="False" />
                 <line number="17" hits="1" branch="False" />
                 <line number="18" hits="1" branch="False" />
@@ -5344,18 +5468,18 @@
                 <line number="24" hits="1" branch="False" />
                 <line number="25" hits="1" branch="False" />
                 <line number="26" hits="1" branch="False" />
-                <line number="27" hits="1" branch="False" />
+                <line number="27" hits="2" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="13" hits="1" branch="False" />
-            <line number="14" hits="1" branch="True" condition-coverage="50% (1/2)">
+            <line number="13" hits="2" branch="False" />
+            <line number="14" hits="2" branch="True" condition-coverage="100% (2/2)">
               <conditions>
-                <condition number="166" type="jump" coverage="50%" />
+                <condition number="166" type="jump" coverage="100%" />
               </conditions>
             </line>
-            <line number="15" hits="0" branch="False" />
+            <line number="15" hits="1" branch="False" />
             <line number="16" hits="1" branch="False" />
             <line number="17" hits="1" branch="False" />
             <line number="18" hits="1" branch="False" />
@@ -5367,7 +5491,7 @@
             <line number="24" hits="1" branch="False" />
             <line number="25" hits="1" branch="False" />
             <line number="26" hits="1" branch="False" />
-            <line number="27" hits="1" branch="False" />
+            <line number="27" hits="2" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.DeleteHoldingHandler" filename="AfinApp.ApiService/Features/Holdings/DeleteHoldingHandler.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -5502,24 +5626,24 @@
           <methods>
             <method name="ConvertToResponse" signature="(AfinApp.Data.Entities.Holding)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="6" branch="False" />
-                <line number="8" hits="6" branch="False" />
-                <line number="9" hits="6" branch="False" />
-                <line number="10" hits="6" branch="False" />
-                <line number="11" hits="6" branch="False" />
-                <line number="12" hits="6" branch="False" />
-                <line number="13" hits="6" branch="False" />
+                <line number="7" hits="10" branch="False" />
+                <line number="8" hits="10" branch="False" />
+                <line number="9" hits="10" branch="False" />
+                <line number="10" hits="10" branch="False" />
+                <line number="11" hits="10" branch="False" />
+                <line number="12" hits="10" branch="False" />
+                <line number="13" hits="10" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="6" branch="False" />
-            <line number="8" hits="6" branch="False" />
-            <line number="9" hits="6" branch="False" />
-            <line number="10" hits="6" branch="False" />
-            <line number="11" hits="6" branch="False" />
-            <line number="12" hits="6" branch="False" />
-            <line number="13" hits="6" branch="False" />
+            <line number="7" hits="10" branch="False" />
+            <line number="8" hits="10" branch="False" />
+            <line number="9" hits="10" branch="False" />
+            <line number="10" hits="10" branch="False" />
+            <line number="11" hits="10" branch="False" />
+            <line number="12" hits="10" branch="False" />
+            <line number="13" hits="10" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.HoldingModule" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="0" branch-rate="1" complexity="1">
@@ -5534,38 +5658,6 @@
                 <line number="17" hits="0" branch="False" />
                 <line number="18" hits="0" branch="False" />
                 <line number="19" hits="0" branch="False" />
-                <line number="20" hits="0" branch="False" />
-                <line number="21" hits="0" branch="False" />
-                <line number="22" hits="0" branch="False" />
-                <line number="23" hits="0" branch="False" />
-                <line number="24" hits="0" branch="False" />
-                <line number="25" hits="0" branch="False" />
-                <line number="26" hits="0" branch="False" />
-                <line number="27" hits="0" branch="False" />
-                <line number="28" hits="0" branch="False" />
-                <line number="29" hits="0" branch="False" />
-                <line number="30" hits="0" branch="False" />
-                <line number="31" hits="0" branch="False" />
-                <line number="32" hits="0" branch="False" />
-                <line number="33" hits="0" branch="False" />
-                <line number="34" hits="0" branch="False" />
-                <line number="35" hits="0" branch="False" />
-                <line number="36" hits="0" branch="False" />
-                <line number="37" hits="0" branch="False" />
-                <line number="38" hits="0" branch="False" />
-                <line number="39" hits="0" branch="False" />
-                <line number="40" hits="0" branch="False" />
-                <line number="41" hits="0" branch="False" />
-                <line number="42" hits="0" branch="False" />
-                <line number="43" hits="0" branch="False" />
-                <line number="44" hits="0" branch="False" />
-                <line number="45" hits="0" branch="False" />
-                <line number="46" hits="0" branch="False" />
-                <line number="47" hits="0" branch="False" />
-                <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
-                <line number="50" hits="0" branch="False" />
-                <line number="51" hits="0" branch="False" />
               </lines>
             </method>
           </methods>
@@ -5578,66 +5670,150 @@
             <line number="17" hits="0" branch="False" />
             <line number="18" hits="0" branch="False" />
             <line number="19" hits="0" branch="False" />
-            <line number="20" hits="0" branch="False" />
-            <line number="21" hits="0" branch="False" />
-            <line number="22" hits="0" branch="False" />
-            <line number="23" hits="0" branch="False" />
-            <line number="24" hits="0" branch="False" />
-            <line number="25" hits="0" branch="False" />
-            <line number="26" hits="0" branch="False" />
-            <line number="27" hits="0" branch="False" />
-            <line number="28" hits="0" branch="False" />
-            <line number="29" hits="0" branch="False" />
-            <line number="30" hits="0" branch="False" />
-            <line number="31" hits="0" branch="False" />
-            <line number="32" hits="0" branch="False" />
-            <line number="33" hits="0" branch="False" />
-            <line number="34" hits="0" branch="False" />
-            <line number="35" hits="0" branch="False" />
-            <line number="36" hits="0" branch="False" />
-            <line number="37" hits="0" branch="False" />
-            <line number="38" hits="0" branch="False" />
-            <line number="39" hits="0" branch="False" />
-            <line number="40" hits="0" branch="False" />
-            <line number="41" hits="0" branch="False" />
-            <line number="42" hits="0" branch="False" />
-            <line number="43" hits="0" branch="False" />
-            <line number="44" hits="0" branch="False" />
-            <line number="45" hits="0" branch="False" />
-            <line number="46" hits="0" branch="False" />
-            <line number="47" hits="0" branch="False" />
-            <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
-            <line number="50" hits="0" branch="False" />
-            <line number="51" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_1&gt;d" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;Create&gt;d__3" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="33" hits="2" branch="False" />
+                <line number="34" hits="2" branch="False" />
+                <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="171" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="36" hits="2" branch="False" />
+                <line number="37" hits="2" branch="False" />
+                <line number="38" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="33" hits="2" branch="False" />
+            <line number="34" hits="2" branch="False" />
+            <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="171" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="36" hits="2" branch="False" />
+            <line number="37" hits="2" branch="False" />
+            <line number="38" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_2&gt;d" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;Delete&gt;d__5" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="49" hits="2" branch="False" />
+                <line number="50" hits="2" branch="False" />
+                <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="52" hits="2" branch="False" />
+                <line number="53" hits="2" branch="False" />
+                <line number="54" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="49" hits="2" branch="False" />
+            <line number="50" hits="2" branch="False" />
+            <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="52" hits="2" branch="False" />
+            <line number="53" hits="2" branch="False" />
+            <line number="54" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_3&gt;d" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;GetAll&gt;d__1" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="22" hits="1" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="22" hits="1" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_4&gt;d" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;GetById&gt;d__2" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="25" hits="2" branch="False" />
+                <line number="26" hits="2" branch="False" />
+                <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="28" hits="2" branch="False" />
+                <line number="29" hits="2" branch="False" />
+                <line number="30" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="25" hits="2" branch="False" />
+            <line number="26" hits="2" branch="False" />
+            <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="28" hits="2" branch="False" />
+            <line number="29" hits="2" branch="False" />
+            <line number="30" hits="2" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Holdings.HoldingModule/&lt;Update&gt;d__4" filename="AfinApp.ApiService/Features/Holdings/HoldingModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="41" hits="2" branch="False" />
+                <line number="42" hits="2" branch="False" />
+                <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="189" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="44" hits="2" branch="False" />
+                <line number="45" hits="2" branch="False" />
+                <line number="46" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="41" hits="2" branch="False" />
+            <line number="42" hits="2" branch="False" />
+            <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="189" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="44" hits="2" branch="False" />
+            <line number="45" hits="2" branch="False" />
+            <line number="46" hits="2" branch="False" />
+          </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.HoldingResponse" filename="AfinApp.ApiService/Features/Holdings/HoldingResponse.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="3" hits="30" branch="False" />
+                <line number="3" hits="57" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="3" hits="30" branch="False" />
+            <line number="3" hits="57" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.HoldingValidator" filename="AfinApp.ApiService/Features/Holdings/HoldingValidator.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -5720,85 +5896,85 @@
           <methods>
             <method name="get_AccountId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="11" branch="False" />
+                <line number="6" hits="14" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="11" branch="False" />
+            <line number="6" hits="14" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.Requests.DeleteHoldingRequest" filename="AfinApp.ApiService/Features/Holdings/Requests/DeleteHoldingRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.Requests.GetAllHoldingsRequest" filename="AfinApp.ApiService/Features/Holdings/Requests/GetAllHoldingsRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="2" branch="False" />
+                <line number="5" hits="3" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="2" branch="False" />
+            <line number="5" hits="3" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.Requests.GetHoldingByIdRequest" filename="AfinApp.ApiService/Features/Holdings/Requests/GetHoldingByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Holdings.Requests.UpdateHoldingRequest" filename="AfinApp.ApiService/Features/Holdings/Requests/UpdateHoldingRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="11" branch="False" />
+                <line number="6" hits="17" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="11" branch="False" />
+            <line number="6" hits="17" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Families.CreateFamilyHandler" filename="AfinApp.ApiService/Features/Families/CreateFamilyHandler.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="(AfinApp.Data.Context.IFamilyRelevantContext,FluentValidation.IValidator`1&lt;AfinApp.ApiService.Features.Families.Requests.IFamilyRequest&gt;)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="1" branch="False" />
+                <line number="10" hits="2" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="10" hits="1" branch="False" />
+            <line number="10" hits="2" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Families.CreateFamilyHandler/&lt;Handle&gt;d__3" filename="AfinApp.ApiService/Features/Families/CreateFamilyHandler.cs" line-rate="0.9166" branch-rate="0.5" complexity="2">
+        <class name="AfinApp.ApiService.Features.Families.CreateFamilyHandler/&lt;Handle&gt;d__3" filename="AfinApp.ApiService/Features/Families/CreateFamilyHandler.cs" line-rate="1" branch-rate="1" complexity="2">
           <methods>
-            <method name="MoveNext" signature="()" line-rate="0.9166" branch-rate="0.5" complexity="2">
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="13" hits="1" branch="False" />
-                <line number="14" hits="1" branch="True" condition-coverage="50% (1/2)">
+                <line number="13" hits="2" branch="False" />
+                <line number="14" hits="2" branch="True" condition-coverage="100% (2/2)">
                   <conditions>
-                    <condition number="166" type="jump" coverage="50%" />
+                    <condition number="166" type="jump" coverage="100%" />
                   </conditions>
                 </line>
-                <line number="15" hits="0" branch="False" />
+                <line number="15" hits="1" branch="False" />
                 <line number="16" hits="1" branch="False" />
                 <line number="17" hits="1" branch="False" />
                 <line number="18" hits="1" branch="False" />
@@ -5807,18 +5983,18 @@
                 <line number="21" hits="1" branch="False" />
                 <line number="22" hits="1" branch="False" />
                 <line number="23" hits="1" branch="False" />
-                <line number="24" hits="1" branch="False" />
+                <line number="24" hits="2" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="13" hits="1" branch="False" />
-            <line number="14" hits="1" branch="True" condition-coverage="50% (1/2)">
+            <line number="13" hits="2" branch="False" />
+            <line number="14" hits="2" branch="True" condition-coverage="100% (2/2)">
               <conditions>
-                <condition number="166" type="jump" coverage="50%" />
+                <condition number="166" type="jump" coverage="100%" />
               </conditions>
             </line>
-            <line number="15" hits="0" branch="False" />
+            <line number="15" hits="1" branch="False" />
             <line number="16" hits="1" branch="False" />
             <line number="17" hits="1" branch="False" />
             <line number="18" hits="1" branch="False" />
@@ -5827,7 +6003,7 @@
             <line number="21" hits="1" branch="False" />
             <line number="22" hits="1" branch="False" />
             <line number="23" hits="1" branch="False" />
-            <line number="24" hits="1" branch="False" />
+            <line number="24" hits="2" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Families.DeleteFamilyHandler" filename="AfinApp.ApiService/Features/Families/DeleteFamilyHandler.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -5892,12 +6068,12 @@
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="16" hits="19" branch="False" />
+                <line number="16" hits="34" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="16" hits="19" branch="False" />
+            <line number="16" hits="34" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Families.FamilyValidator" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -5924,40 +6100,6 @@
                 <line number="31" hits="0" branch="False" />
                 <line number="32" hits="0" branch="False" />
                 <line number="33" hits="0" branch="False" />
-                <line number="34" hits="0" branch="False" />
-                <line number="35" hits="0" branch="False" />
-                <line number="36" hits="0" branch="False" />
-                <line number="37" hits="0" branch="False" />
-                <line number="38" hits="0" branch="False" />
-                <line number="39" hits="0" branch="False" />
-                <line number="40" hits="0" branch="False" />
-                <line number="41" hits="0" branch="False" />
-                <line number="42" hits="0" branch="False" />
-                <line number="43" hits="0" branch="False" />
-                <line number="44" hits="0" branch="False" />
-                <line number="45" hits="0" branch="False" />
-                <line number="46" hits="0" branch="False" />
-                <line number="47" hits="0" branch="False" />
-                <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
-                <line number="50" hits="0" branch="False" />
-                <line number="51" hits="0" branch="False" />
-                <line number="52" hits="0" branch="False" />
-                <line number="53" hits="0" branch="False" />
-                <line number="54" hits="0" branch="False" />
-                <line number="55" hits="0" branch="False" />
-                <line number="56" hits="0" branch="False" />
-                <line number="57" hits="0" branch="False" />
-                <line number="58" hits="0" branch="False" />
-                <line number="59" hits="0" branch="False" />
-                <line number="60" hits="0" branch="False" />
-                <line number="61" hits="0" branch="False" />
-                <line number="62" hits="0" branch="False" />
-                <line number="63" hits="0" branch="False" />
-                <line number="64" hits="0" branch="False" />
-                <line number="65" hits="0" branch="False" />
-                <line number="66" hits="0" branch="False" />
-                <line number="67" hits="0" branch="False" />
               </lines>
             </method>
           </methods>
@@ -5970,57 +6112,139 @@
             <line number="31" hits="0" branch="False" />
             <line number="32" hits="0" branch="False" />
             <line number="33" hits="0" branch="False" />
-            <line number="34" hits="0" branch="False" />
-            <line number="35" hits="0" branch="False" />
-            <line number="36" hits="0" branch="False" />
-            <line number="37" hits="0" branch="False" />
-            <line number="38" hits="0" branch="False" />
-            <line number="39" hits="0" branch="False" />
-            <line number="40" hits="0" branch="False" />
-            <line number="41" hits="0" branch="False" />
-            <line number="42" hits="0" branch="False" />
-            <line number="43" hits="0" branch="False" />
-            <line number="44" hits="0" branch="False" />
-            <line number="45" hits="0" branch="False" />
-            <line number="46" hits="0" branch="False" />
-            <line number="47" hits="0" branch="False" />
-            <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
-            <line number="50" hits="0" branch="False" />
-            <line number="51" hits="0" branch="False" />
-            <line number="52" hits="0" branch="False" />
-            <line number="53" hits="0" branch="False" />
-            <line number="54" hits="0" branch="False" />
-            <line number="55" hits="0" branch="False" />
-            <line number="56" hits="0" branch="False" />
-            <line number="57" hits="0" branch="False" />
-            <line number="58" hits="0" branch="False" />
-            <line number="59" hits="0" branch="False" />
-            <line number="60" hits="0" branch="False" />
-            <line number="61" hits="0" branch="False" />
-            <line number="62" hits="0" branch="False" />
-            <line number="63" hits="0" branch="False" />
-            <line number="64" hits="0" branch="False" />
-            <line number="65" hits="0" branch="False" />
-            <line number="66" hits="0" branch="False" />
-            <line number="67" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_1&gt;d" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;Create&gt;d__3" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="47" hits="2" branch="False" />
+                <line number="48" hits="2" branch="False" />
+                <line number="49" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="171" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="50" hits="2" branch="False" />
+                <line number="51" hits="2" branch="False" />
+                <line number="52" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="47" hits="2" branch="False" />
+            <line number="48" hits="2" branch="False" />
+            <line number="49" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="171" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="50" hits="2" branch="False" />
+            <line number="51" hits="2" branch="False" />
+            <line number="52" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_2&gt;d" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;Delete&gt;d__5" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="63" hits="2" branch="False" />
+                <line number="64" hits="2" branch="False" />
+                <line number="65" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="66" hits="2" branch="False" />
+                <line number="67" hits="2" branch="False" />
+                <line number="68" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="63" hits="2" branch="False" />
+            <line number="64" hits="2" branch="False" />
+            <line number="65" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="66" hits="2" branch="False" />
+            <line number="67" hits="2" branch="False" />
+            <line number="68" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_3&gt;d" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;GetAll&gt;d__1" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="36" hits="1" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="36" hits="1" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_4&gt;d" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;GetById&gt;d__2" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="39" hits="2" branch="False" />
+                <line number="40" hits="2" branch="False" />
+                <line number="41" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="42" hits="2" branch="False" />
+                <line number="43" hits="2" branch="False" />
+                <line number="44" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="39" hits="2" branch="False" />
+            <line number="40" hits="2" branch="False" />
+            <line number="41" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="42" hits="2" branch="False" />
+            <line number="43" hits="2" branch="False" />
+            <line number="44" hits="2" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Families.FamilyModule/&lt;Update&gt;d__4" filename="AfinApp.ApiService/Features/Families/FamilyModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="55" hits="2" branch="False" />
+                <line number="56" hits="2" branch="False" />
+                <line number="57" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="189" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="58" hits="2" branch="False" />
+                <line number="59" hits="2" branch="False" />
+                <line number="60" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="55" hits="2" branch="False" />
+            <line number="56" hits="2" branch="False" />
+            <line number="57" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="189" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="58" hits="2" branch="False" />
+            <line number="59" hits="2" branch="False" />
+            <line number="60" hits="2" branch="False" />
+          </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Families.GetAllFamiliesHandler" filename="AfinApp.ApiService/Features/Families/GetAllFamiliesHandler.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
@@ -6166,51 +6390,39 @@
           <methods>
             <method name="get_Name" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="10" branch="False" />
+                <line number="6" hits="13" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="10" branch="False" />
+            <line number="6" hits="13" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Families.Requests.DeleteFamilyRequest" filename="AfinApp.ApiService/Features/Families/Requests/DeleteFamilyRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Families.Requests.GetAllFamiliesRequest" filename="AfinApp.ApiService/Features/Families/Requests/GetAllFamiliesRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="2" branch="False" />
+                <line number="5" hits="3" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="2" branch="False" />
+            <line number="5" hits="3" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Families.Requests.GetFamilyByIdRequest" filename="AfinApp.ApiService/Features/Families/Requests/GetFamilyByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
-          <methods>
-            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
-              <lines>
-                <line number="6" hits="4" branch="False" />
-              </lines>
-            </method>
-          </methods>
-          <lines>
-            <line number="6" hits="4" branch="False" />
-          </lines>
-        </class>
-        <class name="AfinApp.ApiService.Features.Families.Requests.UpdateFamilyRequest" filename="AfinApp.ApiService/Features/Families/Requests/UpdateFamilyRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
@@ -6222,16 +6434,28 @@
             <line number="6" hits="6" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Categories.CategoryExtensions" filename="AfinApp.ApiService/Features/Categories/CategoryExtensions.cs" line-rate="1" branch-rate="1" complexity="1">
+        <class name="AfinApp.ApiService.Features.Families.Requests.UpdateFamilyRequest" filename="AfinApp.ApiService/Features/Families/Requests/UpdateFamilyRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
-            <method name="ConvertToResponse" signature="(AfinApp.Data.Entities.Category)" line-rate="1" branch-rate="1" complexity="1">
+            <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="6" branch="False" />
+                <line number="6" hits="12" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="6" branch="False" />
+            <line number="6" hits="12" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Categories.CategoryExtensions" filename="AfinApp.ApiService/Features/Categories/CategoryExtensions.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="ConvertToResponse" signature="(AfinApp.Data.Entities.Category)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="7" hits="10" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="7" hits="10" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Categories.CategoryValidator" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -6258,42 +6482,6 @@
                 <line number="23" hits="0" branch="False" />
                 <line number="24" hits="0" branch="False" />
                 <line number="25" hits="0" branch="False" />
-                <line number="26" hits="0" branch="False" />
-                <line number="27" hits="0" branch="False" />
-                <line number="28" hits="0" branch="False" />
-                <line number="29" hits="0" branch="False" />
-                <line number="30" hits="0" branch="False" />
-                <line number="31" hits="0" branch="False" />
-                <line number="32" hits="0" branch="False" />
-                <line number="33" hits="0" branch="False" />
-                <line number="34" hits="0" branch="False" />
-                <line number="35" hits="0" branch="False" />
-                <line number="36" hits="0" branch="False" />
-                <line number="37" hits="0" branch="False" />
-                <line number="38" hits="0" branch="False" />
-                <line number="39" hits="0" branch="False" />
-                <line number="40" hits="0" branch="False" />
-                <line number="41" hits="0" branch="False" />
-                <line number="42" hits="0" branch="False" />
-                <line number="43" hits="0" branch="False" />
-                <line number="44" hits="0" branch="False" />
-                <line number="45" hits="0" branch="False" />
-                <line number="46" hits="0" branch="False" />
-                <line number="47" hits="0" branch="False" />
-                <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
-                <line number="50" hits="0" branch="False" />
-                <line number="51" hits="0" branch="False" />
-                <line number="52" hits="0" branch="False" />
-                <line number="53" hits="0" branch="False" />
-                <line number="54" hits="0" branch="False" />
-                <line number="55" hits="0" branch="False" />
-                <line number="56" hits="0" branch="False" />
-                <line number="57" hits="0" branch="False" />
-                <line number="58" hits="0" branch="False" />
-                <line number="59" hits="0" branch="False" />
-                <line number="60" hits="0" branch="False" />
-                <line number="61" hits="0" branch="False" />
               </lines>
             </method>
           </methods>
@@ -6306,70 +6494,150 @@
             <line number="23" hits="0" branch="False" />
             <line number="24" hits="0" branch="False" />
             <line number="25" hits="0" branch="False" />
-            <line number="26" hits="0" branch="False" />
-            <line number="27" hits="0" branch="False" />
-            <line number="28" hits="0" branch="False" />
-            <line number="29" hits="0" branch="False" />
-            <line number="30" hits="0" branch="False" />
-            <line number="31" hits="0" branch="False" />
-            <line number="32" hits="0" branch="False" />
-            <line number="33" hits="0" branch="False" />
-            <line number="34" hits="0" branch="False" />
-            <line number="35" hits="0" branch="False" />
-            <line number="36" hits="0" branch="False" />
-            <line number="37" hits="0" branch="False" />
-            <line number="38" hits="0" branch="False" />
-            <line number="39" hits="0" branch="False" />
-            <line number="40" hits="0" branch="False" />
-            <line number="41" hits="0" branch="False" />
-            <line number="42" hits="0" branch="False" />
-            <line number="43" hits="0" branch="False" />
-            <line number="44" hits="0" branch="False" />
-            <line number="45" hits="0" branch="False" />
-            <line number="46" hits="0" branch="False" />
-            <line number="47" hits="0" branch="False" />
-            <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
-            <line number="50" hits="0" branch="False" />
-            <line number="51" hits="0" branch="False" />
-            <line number="52" hits="0" branch="False" />
-            <line number="53" hits="0" branch="False" />
-            <line number="54" hits="0" branch="False" />
-            <line number="55" hits="0" branch="False" />
-            <line number="56" hits="0" branch="False" />
-            <line number="57" hits="0" branch="False" />
-            <line number="58" hits="0" branch="False" />
-            <line number="59" hits="0" branch="False" />
-            <line number="60" hits="0" branch="False" />
-            <line number="61" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_1&gt;d" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;Create&gt;d__3" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="39" hits="2" branch="False" />
+                <line number="40" hits="2" branch="False" />
+                <line number="41" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="171" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="42" hits="2" branch="False" />
+                <line number="43" hits="2" branch="False" />
+                <line number="44" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="39" hits="2" branch="False" />
+            <line number="40" hits="2" branch="False" />
+            <line number="41" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="171" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="42" hits="2" branch="False" />
+            <line number="43" hits="2" branch="False" />
+            <line number="44" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_2&gt;d" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;Delete&gt;d__5" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="55" hits="2" branch="False" />
+                <line number="56" hits="2" branch="False" />
+                <line number="57" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="58" hits="2" branch="False" />
+                <line number="59" hits="2" branch="False" />
+                <line number="60" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="55" hits="2" branch="False" />
+            <line number="56" hits="2" branch="False" />
+            <line number="57" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="58" hits="2" branch="False" />
+            <line number="59" hits="2" branch="False" />
+            <line number="60" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_3&gt;d" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;GetAll&gt;d__1" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="28" hits="1" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="28" hits="1" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_4&gt;d" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;GetById&gt;d__2" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="31" hits="2" branch="False" />
+                <line number="32" hits="2" branch="False" />
+                <line number="33" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="34" hits="2" branch="False" />
+                <line number="35" hits="2" branch="False" />
+                <line number="36" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="31" hits="2" branch="False" />
+            <line number="32" hits="2" branch="False" />
+            <line number="33" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="34" hits="2" branch="False" />
+            <line number="35" hits="2" branch="False" />
+            <line number="36" hits="2" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Categories.CategoryModule/&lt;Update&gt;d__4" filename="AfinApp.ApiService/Features/Categories/CategoryModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="47" hits="2" branch="False" />
+                <line number="48" hits="2" branch="False" />
+                <line number="49" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="189" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="50" hits="2" branch="False" />
+                <line number="51" hits="2" branch="False" />
+                <line number="52" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="47" hits="2" branch="False" />
+            <line number="48" hits="2" branch="False" />
+            <line number="49" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="189" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="50" hits="2" branch="False" />
+            <line number="51" hits="2" branch="False" />
+            <line number="52" hits="2" branch="False" />
+          </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Categories.CategoryResponse" filename="AfinApp.ApiService/Features/Categories/CategoryResponse.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="27" branch="False" />
+                <line number="5" hits="50" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="27" branch="False" />
+            <line number="5" hits="50" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Categories.CreateCategoryHandler" filename="AfinApp.ApiService/Features/Categories/CreateCategoryHandler.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -6624,72 +6892,72 @@
           <methods>
             <method name="get_Name" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="26" branch="False" />
+                <line number="7" hits="28" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="26" branch="False" />
+            <line number="7" hits="28" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Categories.Requests.DeleteCategoryRequest" filename="AfinApp.ApiService/Features/Categories/Requests/DeleteCategoryRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Categories.Requests.GetAllCategoriesRequest" filename="AfinApp.ApiService/Features/Categories/Requests/GetAllCategoriesRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="2" branch="False" />
+                <line number="5" hits="3" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="2" branch="False" />
+            <line number="5" hits="3" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Categories.Requests.GetCategoryByIdRequest" filename="AfinApp.ApiService/Features/Categories/Requests/GetCategoryByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Categories.Requests.UpdateCategoryRequest" filename="AfinApp.ApiService/Features/Categories/Requests/UpdateCategoryRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="8" branch="False" />
+                <line number="7" hits="14" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="8" branch="False" />
+            <line number="7" hits="14" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.AssetExtensions" filename="AfinApp.ApiService/Features/Assets/AssetExtensions.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="ConvertToResponse" signature="(AfinApp.Data.Entities.Asset)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="6" branch="False" />
+                <line number="7" hits="10" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="6" branch="False" />
+            <line number="7" hits="10" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.AssetModule" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="0" branch-rate="1" complexity="1">
@@ -6704,44 +6972,6 @@
                 <line number="17" hits="0" branch="False" />
                 <line number="18" hits="0" branch="False" />
                 <line number="19" hits="0" branch="False" />
-                <line number="20" hits="0" branch="False" />
-                <line number="21" hits="0" branch="False" />
-                <line number="22" hits="0" branch="False" />
-                <line number="23" hits="0" branch="False" />
-                <line number="24" hits="0" branch="False" />
-                <line number="25" hits="0" branch="False" />
-                <line number="26" hits="0" branch="False" />
-                <line number="27" hits="0" branch="False" />
-                <line number="28" hits="0" branch="False" />
-                <line number="29" hits="0" branch="False" />
-                <line number="30" hits="0" branch="False" />
-                <line number="31" hits="0" branch="False" />
-                <line number="32" hits="0" branch="False" />
-                <line number="33" hits="0" branch="False" />
-                <line number="34" hits="0" branch="False" />
-                <line number="35" hits="0" branch="False" />
-                <line number="36" hits="0" branch="False" />
-                <line number="37" hits="0" branch="False" />
-                <line number="38" hits="0" branch="False" />
-                <line number="39" hits="0" branch="False" />
-                <line number="40" hits="0" branch="False" />
-                <line number="41" hits="0" branch="False" />
-                <line number="42" hits="0" branch="False" />
-                <line number="43" hits="0" branch="False" />
-                <line number="44" hits="0" branch="False" />
-                <line number="45" hits="0" branch="False" />
-                <line number="46" hits="0" branch="False" />
-                <line number="47" hits="0" branch="False" />
-                <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
-                <line number="50" hits="0" branch="False" />
-                <line number="51" hits="0" branch="False" />
-                <line number="52" hits="0" branch="False" />
-                <line number="53" hits="0" branch="False" />
-                <line number="54" hits="0" branch="False" />
-                <line number="55" hits="0" branch="False" />
-                <line number="56" hits="0" branch="False" />
-                <line number="57" hits="0" branch="False" />
               </lines>
             </method>
           </methods>
@@ -6754,72 +6984,150 @@
             <line number="17" hits="0" branch="False" />
             <line number="18" hits="0" branch="False" />
             <line number="19" hits="0" branch="False" />
-            <line number="20" hits="0" branch="False" />
-            <line number="21" hits="0" branch="False" />
-            <line number="22" hits="0" branch="False" />
-            <line number="23" hits="0" branch="False" />
-            <line number="24" hits="0" branch="False" />
-            <line number="25" hits="0" branch="False" />
-            <line number="26" hits="0" branch="False" />
-            <line number="27" hits="0" branch="False" />
-            <line number="28" hits="0" branch="False" />
-            <line number="29" hits="0" branch="False" />
-            <line number="30" hits="0" branch="False" />
-            <line number="31" hits="0" branch="False" />
-            <line number="32" hits="0" branch="False" />
-            <line number="33" hits="0" branch="False" />
-            <line number="34" hits="0" branch="False" />
-            <line number="35" hits="0" branch="False" />
-            <line number="36" hits="0" branch="False" />
-            <line number="37" hits="0" branch="False" />
-            <line number="38" hits="0" branch="False" />
-            <line number="39" hits="0" branch="False" />
-            <line number="40" hits="0" branch="False" />
-            <line number="41" hits="0" branch="False" />
-            <line number="42" hits="0" branch="False" />
-            <line number="43" hits="0" branch="False" />
-            <line number="44" hits="0" branch="False" />
-            <line number="45" hits="0" branch="False" />
-            <line number="46" hits="0" branch="False" />
-            <line number="47" hits="0" branch="False" />
-            <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
-            <line number="50" hits="0" branch="False" />
-            <line number="51" hits="0" branch="False" />
-            <line number="52" hits="0" branch="False" />
-            <line number="53" hits="0" branch="False" />
-            <line number="54" hits="0" branch="False" />
-            <line number="55" hits="0" branch="False" />
-            <line number="56" hits="0" branch="False" />
-            <line number="57" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_1&gt;d" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;Create&gt;d__3" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="33" hits="2" branch="False" />
+                <line number="34" hits="2" branch="False" />
+                <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="171" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="36" hits="2" branch="False" />
+                <line number="37" hits="2" branch="False" />
+                <line number="38" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="33" hits="2" branch="False" />
+            <line number="34" hits="2" branch="False" />
+            <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="171" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="36" hits="2" branch="False" />
+            <line number="37" hits="2" branch="False" />
+            <line number="38" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_2&gt;d" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;Delete&gt;d__5" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="49" hits="2" branch="False" />
+                <line number="50" hits="2" branch="False" />
+                <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="52" hits="2" branch="False" />
+                <line number="53" hits="2" branch="False" />
+                <line number="54" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="49" hits="2" branch="False" />
+            <line number="50" hits="2" branch="False" />
+            <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="52" hits="2" branch="False" />
+            <line number="53" hits="2" branch="False" />
+            <line number="54" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_3&gt;d" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;GetAll&gt;d__1" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="22" hits="1" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="22" hits="1" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_4&gt;d" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;GetById&gt;d__2" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="25" hits="2" branch="False" />
+                <line number="26" hits="2" branch="False" />
+                <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="28" hits="2" branch="False" />
+                <line number="29" hits="2" branch="False" />
+                <line number="30" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="25" hits="2" branch="False" />
+            <line number="26" hits="2" branch="False" />
+            <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="28" hits="2" branch="False" />
+            <line number="29" hits="2" branch="False" />
+            <line number="30" hits="2" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Assets.AssetModule/&lt;Update&gt;d__4" filename="AfinApp.ApiService/Features/Assets/AssetModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="41" hits="2" branch="False" />
+                <line number="42" hits="2" branch="False" />
+                <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="189" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="44" hits="2" branch="False" />
+                <line number="45" hits="2" branch="False" />
+                <line number="46" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="41" hits="2" branch="False" />
+            <line number="42" hits="2" branch="False" />
+            <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="189" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="44" hits="2" branch="False" />
+            <line number="45" hits="2" branch="False" />
+            <line number="46" hits="2" branch="False" />
+          </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.AssetResponse" filename="AfinApp.ApiService/Features/Assets/AssetResponse.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="28" branch="False" />
+                <line number="5" hits="52" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="28" branch="False" />
+            <line number="5" hits="52" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.AssetValidator" filename="AfinApp.ApiService/Features/Assets/AssetValidator.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -7094,82 +7402,82 @@
           <methods>
             <method name="get_Ticker" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="17" branch="False" />
+                <line number="7" hits="19" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="17" branch="False" />
+            <line number="7" hits="19" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.Requests.DeleteAssetRequest" filename="AfinApp.ApiService/Features/Assets/Requests/DeleteAssetRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.Requests.GetAllAssetsRequest" filename="AfinApp.ApiService/Features/Assets/Requests/GetAllAssetsRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="2" branch="False" />
+                <line number="5" hits="3" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="2" branch="False" />
+            <line number="5" hits="3" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.Requests.GetAssetByIdRequest" filename="AfinApp.ApiService/Features/Assets/Requests/GetAssetByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Assets.Requests.UpdateAssetRequest" filename="AfinApp.ApiService/Features/Assets/Requests/UpdateAssetRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="8" branch="False" />
+                <line number="7" hits="14" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="8" branch="False" />
+            <line number="7" hits="14" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceExtensions" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceExtensions.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="ConvertToResponse" signature="(AfinApp.Data.Entities.AssetPrice)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="6" branch="False" />
-                <line number="8" hits="6" branch="False" />
-                <line number="9" hits="6" branch="False" />
-                <line number="10" hits="6" branch="False" />
-                <line number="11" hits="6" branch="False" />
-                <line number="12" hits="6" branch="False" />
+                <line number="7" hits="10" branch="False" />
+                <line number="8" hits="10" branch="False" />
+                <line number="9" hits="10" branch="False" />
+                <line number="10" hits="10" branch="False" />
+                <line number="11" hits="10" branch="False" />
+                <line number="12" hits="10" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="6" branch="False" />
-            <line number="8" hits="6" branch="False" />
-            <line number="9" hits="6" branch="False" />
-            <line number="10" hits="6" branch="False" />
-            <line number="11" hits="6" branch="False" />
-            <line number="12" hits="6" branch="False" />
+            <line number="7" hits="10" branch="False" />
+            <line number="8" hits="10" branch="False" />
+            <line number="9" hits="10" branch="False" />
+            <line number="10" hits="10" branch="False" />
+            <line number="11" hits="10" branch="False" />
+            <line number="12" hits="10" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="0" branch-rate="1" complexity="1">
@@ -7184,46 +7492,6 @@
                 <line number="17" hits="0" branch="False" />
                 <line number="18" hits="0" branch="False" />
                 <line number="19" hits="0" branch="False" />
-                <line number="20" hits="0" branch="False" />
-                <line number="21" hits="0" branch="False" />
-                <line number="22" hits="0" branch="False" />
-                <line number="23" hits="0" branch="False" />
-                <line number="24" hits="0" branch="False" />
-                <line number="25" hits="0" branch="False" />
-                <line number="26" hits="0" branch="False" />
-                <line number="27" hits="0" branch="False" />
-                <line number="28" hits="0" branch="False" />
-                <line number="29" hits="0" branch="False" />
-                <line number="30" hits="0" branch="False" />
-                <line number="31" hits="0" branch="False" />
-                <line number="32" hits="0" branch="False" />
-                <line number="33" hits="0" branch="False" />
-                <line number="34" hits="0" branch="False" />
-                <line number="35" hits="0" branch="False" />
-                <line number="36" hits="0" branch="False" />
-                <line number="37" hits="0" branch="False" />
-                <line number="38" hits="0" branch="False" />
-                <line number="39" hits="0" branch="False" />
-                <line number="40" hits="0" branch="False" />
-                <line number="41" hits="0" branch="False" />
-                <line number="42" hits="0" branch="False" />
-                <line number="43" hits="0" branch="False" />
-                <line number="44" hits="0" branch="False" />
-                <line number="45" hits="0" branch="False" />
-                <line number="46" hits="0" branch="False" />
-                <line number="47" hits="0" branch="False" />
-                <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
-                <line number="50" hits="0" branch="False" />
-                <line number="51" hits="0" branch="False" />
-                <line number="52" hits="0" branch="False" />
-                <line number="53" hits="0" branch="False" />
-                <line number="54" hits="0" branch="False" />
-                <line number="55" hits="0" branch="False" />
-                <line number="56" hits="0" branch="False" />
-                <line number="57" hits="0" branch="False" />
-                <line number="58" hits="0" branch="False" />
-                <line number="59" hits="0" branch="False" />
               </lines>
             </method>
           </methods>
@@ -7236,74 +7504,150 @@
             <line number="17" hits="0" branch="False" />
             <line number="18" hits="0" branch="False" />
             <line number="19" hits="0" branch="False" />
-            <line number="20" hits="0" branch="False" />
-            <line number="21" hits="0" branch="False" />
-            <line number="22" hits="0" branch="False" />
-            <line number="23" hits="0" branch="False" />
-            <line number="24" hits="0" branch="False" />
-            <line number="25" hits="0" branch="False" />
-            <line number="26" hits="0" branch="False" />
-            <line number="27" hits="0" branch="False" />
-            <line number="28" hits="0" branch="False" />
-            <line number="29" hits="0" branch="False" />
-            <line number="30" hits="0" branch="False" />
-            <line number="31" hits="0" branch="False" />
-            <line number="32" hits="0" branch="False" />
-            <line number="33" hits="0" branch="False" />
-            <line number="34" hits="0" branch="False" />
-            <line number="35" hits="0" branch="False" />
-            <line number="36" hits="0" branch="False" />
-            <line number="37" hits="0" branch="False" />
-            <line number="38" hits="0" branch="False" />
-            <line number="39" hits="0" branch="False" />
-            <line number="40" hits="0" branch="False" />
-            <line number="41" hits="0" branch="False" />
-            <line number="42" hits="0" branch="False" />
-            <line number="43" hits="0" branch="False" />
-            <line number="44" hits="0" branch="False" />
-            <line number="45" hits="0" branch="False" />
-            <line number="46" hits="0" branch="False" />
-            <line number="47" hits="0" branch="False" />
-            <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
-            <line number="50" hits="0" branch="False" />
-            <line number="51" hits="0" branch="False" />
-            <line number="52" hits="0" branch="False" />
-            <line number="53" hits="0" branch="False" />
-            <line number="54" hits="0" branch="False" />
-            <line number="55" hits="0" branch="False" />
-            <line number="56" hits="0" branch="False" />
-            <line number="57" hits="0" branch="False" />
-            <line number="58" hits="0" branch="False" />
-            <line number="59" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_1&gt;d" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;Create&gt;d__3" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="33" hits="2" branch="False" />
+                <line number="34" hits="2" branch="False" />
+                <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="171" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="36" hits="2" branch="False" />
+                <line number="37" hits="2" branch="False" />
+                <line number="38" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="33" hits="2" branch="False" />
+            <line number="34" hits="2" branch="False" />
+            <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="171" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="36" hits="2" branch="False" />
+            <line number="37" hits="2" branch="False" />
+            <line number="38" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_2&gt;d" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;Delete&gt;d__5" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="49" hits="2" branch="False" />
+                <line number="50" hits="2" branch="False" />
+                <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="52" hits="2" branch="False" />
+                <line number="53" hits="2" branch="False" />
+                <line number="54" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="49" hits="2" branch="False" />
+            <line number="50" hits="2" branch="False" />
+            <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="52" hits="2" branch="False" />
+            <line number="53" hits="2" branch="False" />
+            <line number="54" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_3&gt;d" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;GetAll&gt;d__1" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="22" hits="1" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="22" hits="1" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_4&gt;d" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;GetById&gt;d__2" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="25" hits="2" branch="False" />
+                <line number="26" hits="2" branch="False" />
+                <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="28" hits="2" branch="False" />
+                <line number="29" hits="2" branch="False" />
+                <line number="30" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="25" hits="2" branch="False" />
+            <line number="26" hits="2" branch="False" />
+            <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="28" hits="2" branch="False" />
+            <line number="29" hits="2" branch="False" />
+            <line number="30" hits="2" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceModule/&lt;Update&gt;d__4" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="41" hits="2" branch="False" />
+                <line number="42" hits="2" branch="False" />
+                <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="189" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="44" hits="2" branch="False" />
+                <line number="45" hits="2" branch="False" />
+                <line number="46" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="41" hits="2" branch="False" />
+            <line number="42" hits="2" branch="False" />
+            <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="189" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="44" hits="2" branch="False" />
+            <line number="45" hits="2" branch="False" />
+            <line number="46" hits="2" branch="False" />
+          </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceResponse" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceResponse.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="3" hits="26" branch="False" />
+                <line number="3" hits="49" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="3" hits="26" branch="False" />
+            <line number="3" hits="49" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.AssetPriceValidator" filename="AfinApp.ApiService/Features/AssetPrices/AssetPriceValidator.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -7322,25 +7666,25 @@
           <methods>
             <method name=".ctor" signature="(AfinApp.Data.Context.IAssetPriceRelevantContext,FluentValidation.IValidator`1&lt;AfinApp.ApiService.Features.AssetPrices.Requests.IAssetPriceRequest&gt;)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="1" branch="False" />
+                <line number="10" hits="2" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="10" hits="1" branch="False" />
+            <line number="10" hits="2" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.AssetPrices.CreateAssetPriceHandler/&lt;Handle&gt;d__3" filename="AfinApp.ApiService/Features/AssetPrices/CreateAssetPriceHandler.cs" line-rate="0.9285" branch-rate="0.5" complexity="2">
+        <class name="AfinApp.ApiService.Features.AssetPrices.CreateAssetPriceHandler/&lt;Handle&gt;d__3" filename="AfinApp.ApiService/Features/AssetPrices/CreateAssetPriceHandler.cs" line-rate="1" branch-rate="1" complexity="2">
           <methods>
-            <method name="MoveNext" signature="()" line-rate="0.9285" branch-rate="0.5" complexity="2">
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="13" hits="1" branch="False" />
-                <line number="14" hits="1" branch="True" condition-coverage="50% (1/2)">
+                <line number="13" hits="2" branch="False" />
+                <line number="14" hits="2" branch="True" condition-coverage="100% (2/2)">
                   <conditions>
-                    <condition number="166" type="jump" coverage="50%" />
+                    <condition number="166" type="jump" coverage="100%" />
                   </conditions>
                 </line>
-                <line number="15" hits="0" branch="False" />
+                <line number="15" hits="1" branch="False" />
                 <line number="16" hits="1" branch="False" />
                 <line number="17" hits="1" branch="False" />
                 <line number="18" hits="1" branch="False" />
@@ -7351,18 +7695,18 @@
                 <line number="23" hits="1" branch="False" />
                 <line number="24" hits="1" branch="False" />
                 <line number="25" hits="1" branch="False" />
-                <line number="26" hits="1" branch="False" />
+                <line number="26" hits="2" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="13" hits="1" branch="False" />
-            <line number="14" hits="1" branch="True" condition-coverage="50% (1/2)">
+            <line number="13" hits="2" branch="False" />
+            <line number="14" hits="2" branch="True" condition-coverage="100% (2/2)">
               <conditions>
-                <condition number="166" type="jump" coverage="50%" />
+                <condition number="166" type="jump" coverage="100%" />
               </conditions>
             </line>
-            <line number="15" hits="0" branch="False" />
+            <line number="15" hits="1" branch="False" />
             <line number="16" hits="1" branch="False" />
             <line number="17" hits="1" branch="False" />
             <line number="18" hits="1" branch="False" />
@@ -7373,7 +7717,7 @@
             <line number="23" hits="1" branch="False" />
             <line number="24" hits="1" branch="False" />
             <line number="25" hits="1" branch="False" />
-            <line number="26" hits="1" branch="False" />
+            <line number="26" hits="2" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.DeleteAssetPriceHandler" filename="AfinApp.ApiService/Features/AssetPrices/DeleteAssetPriceHandler.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -7570,72 +7914,72 @@
           <methods>
             <method name="get_AssetId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="10" branch="False" />
+                <line number="6" hits="13" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="10" branch="False" />
+            <line number="6" hits="13" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.Requests.DeleteAssetPriceRequest" filename="AfinApp.ApiService/Features/AssetPrices/Requests/DeleteAssetPriceRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.Requests.GetAllAssetPricesRequest" filename="AfinApp.ApiService/Features/AssetPrices/Requests/GetAllAssetPricesRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="2" branch="False" />
+                <line number="5" hits="3" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="2" branch="False" />
+            <line number="5" hits="3" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.Requests.GetAssetPriceByIdRequest" filename="AfinApp.ApiService/Features/AssetPrices/Requests/GetAssetPriceByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.AssetPrices.Requests.UpdateAssetPriceRequest" filename="AfinApp.ApiService/Features/AssetPrices/Requests/UpdateAssetPriceRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="9" branch="False" />
+                <line number="6" hits="14" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="9" branch="False" />
+            <line number="6" hits="14" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.AccountExtensions" filename="AfinApp.ApiService/Features/Accounts/AccountExtensions.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="ConvertToResponse" signature="(AfinApp.Data.Entities.Account)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="6" branch="False" />
+                <line number="7" hits="10" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="6" branch="False" />
+            <line number="7" hits="10" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.AccountModule" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="0" branch-rate="1" complexity="1">
@@ -7650,45 +7994,6 @@
                 <line number="17" hits="0" branch="False" />
                 <line number="18" hits="0" branch="False" />
                 <line number="19" hits="0" branch="False" />
-                <line number="20" hits="0" branch="False" />
-                <line number="21" hits="0" branch="False" />
-                <line number="22" hits="0" branch="False" />
-                <line number="23" hits="0" branch="False" />
-                <line number="24" hits="0" branch="False" />
-                <line number="25" hits="0" branch="False" />
-                <line number="26" hits="0" branch="False" />
-                <line number="27" hits="0" branch="False" />
-                <line number="28" hits="0" branch="False" />
-                <line number="29" hits="0" branch="False" />
-                <line number="30" hits="0" branch="False" />
-                <line number="31" hits="0" branch="False" />
-                <line number="32" hits="0" branch="False" />
-                <line number="33" hits="0" branch="False" />
-                <line number="34" hits="0" branch="False" />
-                <line number="35" hits="0" branch="False" />
-                <line number="36" hits="0" branch="False" />
-                <line number="37" hits="0" branch="False" />
-                <line number="38" hits="0" branch="False" />
-                <line number="39" hits="0" branch="False" />
-                <line number="40" hits="0" branch="False" />
-                <line number="41" hits="0" branch="False" />
-                <line number="42" hits="0" branch="False" />
-                <line number="43" hits="0" branch="False" />
-                <line number="44" hits="0" branch="False" />
-                <line number="45" hits="0" branch="False" />
-                <line number="46" hits="0" branch="False" />
-                <line number="47" hits="0" branch="False" />
-                <line number="48" hits="0" branch="False" />
-                <line number="49" hits="0" branch="False" />
-                <line number="50" hits="0" branch="False" />
-                <line number="51" hits="0" branch="False" />
-                <line number="52" hits="0" branch="False" />
-                <line number="53" hits="0" branch="False" />
-                <line number="54" hits="0" branch="False" />
-                <line number="55" hits="0" branch="False" />
-                <line number="56" hits="0" branch="False" />
-                <line number="57" hits="0" branch="False" />
-                <line number="58" hits="0" branch="False" />
               </lines>
             </method>
           </methods>
@@ -7701,73 +8006,150 @@
             <line number="17" hits="0" branch="False" />
             <line number="18" hits="0" branch="False" />
             <line number="19" hits="0" branch="False" />
-            <line number="20" hits="0" branch="False" />
-            <line number="21" hits="0" branch="False" />
-            <line number="22" hits="0" branch="False" />
-            <line number="23" hits="0" branch="False" />
-            <line number="24" hits="0" branch="False" />
-            <line number="25" hits="0" branch="False" />
-            <line number="26" hits="0" branch="False" />
-            <line number="27" hits="0" branch="False" />
-            <line number="28" hits="0" branch="False" />
-            <line number="29" hits="0" branch="False" />
-            <line number="30" hits="0" branch="False" />
-            <line number="31" hits="0" branch="False" />
-            <line number="32" hits="0" branch="False" />
-            <line number="33" hits="0" branch="False" />
-            <line number="34" hits="0" branch="False" />
-            <line number="35" hits="0" branch="False" />
-            <line number="36" hits="0" branch="False" />
-            <line number="37" hits="0" branch="False" />
-            <line number="38" hits="0" branch="False" />
-            <line number="39" hits="0" branch="False" />
-            <line number="40" hits="0" branch="False" />
-            <line number="41" hits="0" branch="False" />
-            <line number="42" hits="0" branch="False" />
-            <line number="43" hits="0" branch="False" />
-            <line number="44" hits="0" branch="False" />
-            <line number="45" hits="0" branch="False" />
-            <line number="46" hits="0" branch="False" />
-            <line number="47" hits="0" branch="False" />
-            <line number="48" hits="0" branch="False" />
-            <line number="49" hits="0" branch="False" />
-            <line number="50" hits="0" branch="False" />
-            <line number="51" hits="0" branch="False" />
-            <line number="52" hits="0" branch="False" />
-            <line number="53" hits="0" branch="False" />
-            <line number="54" hits="0" branch="False" />
-            <line number="55" hits="0" branch="False" />
-            <line number="56" hits="0" branch="False" />
-            <line number="57" hits="0" branch="False" />
-            <line number="58" hits="0" branch="False" />
           </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_1&gt;d" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;Create&gt;d__3" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="33" hits="2" branch="False" />
+                <line number="34" hits="2" branch="False" />
+                <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="171" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="36" hits="2" branch="False" />
+                <line number="37" hits="2" branch="False" />
+                <line number="38" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="33" hits="2" branch="False" />
+            <line number="34" hits="2" branch="False" />
+            <line number="35" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="171" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="36" hits="2" branch="False" />
+            <line number="37" hits="2" branch="False" />
+            <line number="38" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_2&gt;d" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;Delete&gt;d__5" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="49" hits="2" branch="False" />
+                <line number="50" hits="2" branch="False" />
+                <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="52" hits="2" branch="False" />
+                <line number="53" hits="2" branch="False" />
+                <line number="54" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="49" hits="2" branch="False" />
+            <line number="50" hits="2" branch="False" />
+            <line number="51" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="52" hits="2" branch="False" />
+            <line number="53" hits="2" branch="False" />
+            <line number="54" hits="2" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_3&gt;d" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;GetAll&gt;d__1" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="1" complexity="1">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="22" hits="1" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="22" hits="1" branch="False" />
+          </lines>
         </class>
-        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;&gt;c/&lt;&lt;AddRoutes&gt;b__0_4&gt;d" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="0" complexity="2">
-          <methods />
-          <lines />
+        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;GetById&gt;d__2" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="25" hits="2" branch="False" />
+                <line number="26" hits="2" branch="False" />
+                <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="176" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="28" hits="2" branch="False" />
+                <line number="29" hits="2" branch="False" />
+                <line number="30" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="25" hits="2" branch="False" />
+            <line number="26" hits="2" branch="False" />
+            <line number="27" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="176" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="28" hits="2" branch="False" />
+            <line number="29" hits="2" branch="False" />
+            <line number="30" hits="2" branch="False" />
+          </lines>
+        </class>
+        <class name="AfinApp.ApiService.Features.Accounts.AccountModule/&lt;Update&gt;d__4" filename="AfinApp.ApiService/Features/Accounts/AccountModule.cs" line-rate="1" branch-rate="1" complexity="2">
+          <methods>
+            <method name="MoveNext" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="41" hits="2" branch="False" />
+                <line number="42" hits="2" branch="False" />
+                <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+                  <conditions>
+                    <condition number="189" type="jump" coverage="100%" />
+                  </conditions>
+                </line>
+                <line number="44" hits="2" branch="False" />
+                <line number="45" hits="2" branch="False" />
+                <line number="46" hits="2" branch="False" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="41" hits="2" branch="False" />
+            <line number="42" hits="2" branch="False" />
+            <line number="43" hits="2" branch="True" condition-coverage="100% (2/2)">
+              <conditions>
+                <condition number="189" type="jump" coverage="100%" />
+              </conditions>
+            </line>
+            <line number="44" hits="2" branch="False" />
+            <line number="45" hits="2" branch="False" />
+            <line number="46" hits="2" branch="False" />
+          </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.AccountResponse" filename="AfinApp.ApiService/Features/Accounts/AccountResponse.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="31" branch="False" />
+                <line number="5" hits="62" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="31" branch="False" />
+            <line number="5" hits="62" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.AccountValidator" filename="AfinApp.ApiService/Features/Accounts/AccountValidator.cs" line-rate="1" branch-rate="1" complexity="1">
@@ -8042,60 +8424,60 @@
           <methods>
             <method name="get_FamilyId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="25" branch="False" />
+                <line number="7" hits="29" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="25" branch="False" />
+            <line number="7" hits="29" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.Requests.DeleteAccountRequest" filename="AfinApp.ApiService/Features/Accounts/Requests/DeleteAccountRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.Requests.GetAccountByIdRequest" filename="AfinApp.ApiService/Features/Accounts/Requests/GetAccountByIdRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="4" branch="False" />
+                <line number="6" hits="7" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="4" branch="False" />
+            <line number="6" hits="7" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.Requests.GetAllAccountsRequest" filename="AfinApp.ApiService/Features/Accounts/Requests/GetAllAccountsRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="2" branch="False" />
+                <line number="5" hits="3" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="2" branch="False" />
+            <line number="5" hits="3" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.ApiService.Features.Accounts.Requests.UpdateAccountRequest" filename="AfinApp.ApiService/Features/Accounts/Requests/UpdateAccountRequest.cs" line-rate="1" branch-rate="1" complexity="1">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="11" branch="False" />
+                <line number="7" hits="17" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="7" hits="11" branch="False" />
+            <line number="7" hits="17" branch="False" />
           </lines>
         </class>
       </classes>
@@ -8118,7 +8500,7 @@
           <methods>
             <method name="get_Type" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="13" hits="83" branch="False" />
+                <line number="13" hits="185" branch="False" />
               </lines>
             </method>
             <method name=".cctor" signature="()" line-rate="0" branch-rate="1" complexity="1">
@@ -8128,7 +8510,7 @@
             </method>
           </methods>
           <lines>
-            <line number="13" hits="83" branch="False" />
+            <line number="13" hits="185" branch="False" />
             <line number="15" hits="0" branch="False" />
           </lines>
         </class>
@@ -8136,12 +8518,12 @@
           <methods>
             <method name="get_IsSuccess" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="5" hits="68" branch="False" />
+                <line number="5" hits="127" branch="False" />
               </lines>
             </method>
             <method name="get_Error" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="74" branch="False" />
+                <line number="6" hits="108" branch="False" />
               </lines>
             </method>
             <method name="get_IsFailure" signature="()" line-rate="0" branch-rate="1" complexity="1">
@@ -8151,7 +8533,7 @@
             </method>
             <method name="Success" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="15" hits="9" branch="False" />
+                <line number="15" hits="16" branch="False" />
               </lines>
             </method>
             <method name="Success" signature="(T)" line-rate="1" branch-rate="1" complexity="1">
@@ -8161,7 +8543,7 @@
             </method>
             <method name="Failure" signature="(AfinApp.Data.Shared.Error)" line-rate="1" branch-rate="0.5" complexity="2">
               <lines>
-                <line number="17" hits="11" branch="True" condition-coverage="50% (1/2)">
+                <line number="17" hits="18" branch="True" condition-coverage="50% (1/2)">
                   <conditions>
                     <condition number="3" type="jump" coverage="50%" />
                   </conditions>
@@ -8175,223 +8557,223 @@
             </method>
             <method name=".ctor" signature="(System.Boolean,AfinApp.Data.Shared.Error)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="68" branch="False" />
-                <line number="10" hits="68" branch="False" />
-                <line number="11" hits="68" branch="False" />
-                <line number="12" hits="68" branch="False" />
-                <line number="13" hits="68" branch="False" />
+                <line number="9" hits="127" branch="False" />
+                <line number="10" hits="127" branch="False" />
+                <line number="11" hits="127" branch="False" />
+                <line number="12" hits="127" branch="False" />
+                <line number="13" hits="127" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="5" hits="68" branch="False" />
-            <line number="6" hits="74" branch="False" />
+            <line number="5" hits="127" branch="False" />
+            <line number="6" hits="108" branch="False" />
             <line number="7" hits="0" branch="False" />
-            <line number="15" hits="9" branch="False" />
+            <line number="15" hits="16" branch="False" />
             <line number="16" hits="2" branch="False" />
-            <line number="17" hits="11" branch="True" condition-coverage="50% (1/2)">
+            <line number="17" hits="18" branch="True" condition-coverage="50% (1/2)">
               <conditions>
                 <condition number="3" type="jump" coverage="50%" />
               </conditions>
             </line>
             <line number="19" hits="7" branch="False" />
-            <line number="9" hits="68" branch="False" />
-            <line number="10" hits="68" branch="False" />
-            <line number="11" hits="68" branch="False" />
-            <line number="12" hits="68" branch="False" />
-            <line number="13" hits="68" branch="False" />
+            <line number="9" hits="127" branch="False" />
+            <line number="10" hits="127" branch="False" />
+            <line number="11" hits="127" branch="False" />
+            <line number="12" hits="127" branch="False" />
+            <line number="13" hits="127" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.Data.Shared.Result`1" filename="AfinApp.Data/Shared/Result.cs" line-rate="1" branch-rate="1" complexity="4">
           <methods>
             <method name="get_Value" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="25" hits="102" branch="False" />
+                <line number="25" hits="130" branch="False" />
               </lines>
             </method>
             <method name="op_Implicit" signature="(T)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="29" hits="21" branch="False" />
+                <line number="29" hits="42" branch="False" />
               </lines>
             </method>
             <method name="op_Implicit" signature="(AfinApp.Data.Shared.Error)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="31" hits="25" branch="False" />
+                <line number="31" hits="49" branch="False" />
               </lines>
             </method>
             <method name=".ctor" signature="(T)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="27" hits="121" branch="False" />
+                <line number="27" hits="235" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="25" hits="102" branch="False" />
-            <line number="29" hits="21" branch="False" />
-            <line number="31" hits="25" branch="False" />
-            <line number="27" hits="121" branch="False" />
+            <line number="25" hits="130" branch="False" />
+            <line number="29" hits="42" branch="False" />
+            <line number="31" hits="49" branch="False" />
+            <line number="27" hits="235" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.Data.Entities.Account" filename="AfinApp.Data/Entities/Account.cs" line-rate="1" branch-rate="1" complexity="8">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="8" hits="21" branch="False" />
+                <line number="8" hits="29" branch="False" />
               </lines>
             </method>
             <method name="get_FamilyId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="16" branch="False" />
+                <line number="9" hits="24" branch="False" />
               </lines>
             </method>
             <method name="get_Name" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="22" branch="False" />
+                <line number="10" hits="34" branch="False" />
               </lines>
             </method>
             <method name="get_Type" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="11" hits="14" branch="False" />
+                <line number="11" hits="22" branch="False" />
               </lines>
             </method>
             <method name="get_Currency" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="12" hits="22" branch="False" />
+                <line number="12" hits="34" branch="False" />
               </lines>
             </method>
             <method name="get_InitialBalance" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="13" hits="11" branch="False" />
+                <line number="13" hits="19" branch="False" />
               </lines>
             </method>
             <method name="get_Transactions" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="15" hits="7" branch="False" />
+                <line number="15" hits="11" branch="False" />
               </lines>
             </method>
             <method name="get_Holdings" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="16" hits="7" branch="False" />
+                <line number="16" hits="11" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="8" hits="21" branch="False" />
-            <line number="9" hits="16" branch="False" />
-            <line number="10" hits="22" branch="False" />
-            <line number="11" hits="14" branch="False" />
-            <line number="12" hits="22" branch="False" />
-            <line number="13" hits="11" branch="False" />
-            <line number="15" hits="7" branch="False" />
-            <line number="16" hits="7" branch="False" />
+            <line number="8" hits="29" branch="False" />
+            <line number="9" hits="24" branch="False" />
+            <line number="10" hits="34" branch="False" />
+            <line number="11" hits="22" branch="False" />
+            <line number="12" hits="34" branch="False" />
+            <line number="13" hits="19" branch="False" />
+            <line number="15" hits="11" branch="False" />
+            <line number="16" hits="11" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.Data.Entities.Asset" filename="AfinApp.Data/Entities/Asset.cs" line-rate="1" branch-rate="1" complexity="6">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="20" branch="False" />
+                <line number="6" hits="28" branch="False" />
               </lines>
             </method>
             <method name="get_Ticker" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="21" branch="False" />
+                <line number="7" hits="33" branch="False" />
               </lines>
             </method>
             <method name="get_Name" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="8" hits="21" branch="False" />
+                <line number="8" hits="33" branch="False" />
               </lines>
             </method>
             <method name="get_AssetType" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="14" branch="False" />
+                <line number="9" hits="22" branch="False" />
               </lines>
             </method>
             <method name="get_Holdings" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="11" hits="7" branch="False" />
+                <line number="11" hits="11" branch="False" />
               </lines>
             </method>
             <method name="get_PriceHistory" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="12" hits="7" branch="False" />
+                <line number="12" hits="11" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="20" branch="False" />
-            <line number="7" hits="21" branch="False" />
-            <line number="8" hits="21" branch="False" />
-            <line number="9" hits="14" branch="False" />
-            <line number="11" hits="7" branch="False" />
-            <line number="12" hits="7" branch="False" />
+            <line number="6" hits="28" branch="False" />
+            <line number="7" hits="33" branch="False" />
+            <line number="8" hits="33" branch="False" />
+            <line number="9" hits="22" branch="False" />
+            <line number="11" hits="11" branch="False" />
+            <line number="12" hits="11" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.Data.Entities.AssetPrice" filename="AfinApp.Data/Entities/AssetPrice.cs" line-rate="1" branch-rate="1" complexity="5">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="21" branch="False" />
+                <line number="6" hits="29" branch="False" />
               </lines>
             </method>
             <method name="get_AssetId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="16" branch="False" />
+                <line number="7" hits="24" branch="False" />
               </lines>
             </method>
             <method name="get_Date" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="8" hits="14" branch="False" />
+                <line number="8" hits="22" branch="False" />
               </lines>
             </method>
             <method name="get_ClosePrice" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="14" branch="False" />
+                <line number="9" hits="22" branch="False" />
               </lines>
             </method>
             <method name="get_Asset" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="11" hits="7" branch="False" />
+                <line number="11" hits="11" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="21" branch="False" />
-            <line number="7" hits="16" branch="False" />
-            <line number="8" hits="14" branch="False" />
-            <line number="9" hits="14" branch="False" />
-            <line number="11" hits="7" branch="False" />
+            <line number="6" hits="29" branch="False" />
+            <line number="7" hits="24" branch="False" />
+            <line number="8" hits="22" branch="False" />
+            <line number="9" hits="22" branch="False" />
+            <line number="11" hits="11" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.Data.Entities.Category" filename="AfinApp.Data/Entities/Category.cs" line-rate="1" branch-rate="1" complexity="4">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="20" branch="False" />
+                <line number="6" hits="28" branch="False" />
               </lines>
             </method>
             <method name="get_Name" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="21" branch="False" />
+                <line number="7" hits="33" branch="False" />
               </lines>
             </method>
             <method name="get_Type" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="8" hits="13" branch="False" />
+                <line number="8" hits="21" branch="False" />
               </lines>
             </method>
             <method name="get_HexColor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="20" branch="False" />
+                <line number="9" hits="32" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="20" branch="False" />
-            <line number="7" hits="21" branch="False" />
-            <line number="8" hits="13" branch="False" />
-            <line number="9" hits="20" branch="False" />
+            <line number="6" hits="28" branch="False" />
+            <line number="7" hits="33" branch="False" />
+            <line number="8" hits="21" branch="False" />
+            <line number="9" hits="32" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.Data.Entities.Family" filename="AfinApp.Data/Entities/Family.cs" line-rate="1" branch-rate="1" complexity="3">
@@ -8422,95 +8804,95 @@
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="20" branch="False" />
+                <line number="6" hits="28" branch="False" />
               </lines>
             </method>
             <method name="get_AccountId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="16" branch="False" />
+                <line number="7" hits="24" branch="False" />
               </lines>
             </method>
             <method name="get_AssetId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="8" hits="16" branch="False" />
+                <line number="8" hits="24" branch="False" />
               </lines>
             </method>
             <method name="get_Quantity" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="14" branch="False" />
+                <line number="9" hits="22" branch="False" />
               </lines>
             </method>
             <method name="get_AverageCostBasis" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="14" branch="False" />
+                <line number="10" hits="22" branch="False" />
               </lines>
             </method>
             <method name="get_Account" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="12" hits="7" branch="False" />
+                <line number="12" hits="11" branch="False" />
               </lines>
             </method>
             <method name="get_Asset" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="13" hits="7" branch="False" />
+                <line number="13" hits="11" branch="False" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="6" hits="20" branch="False" />
-            <line number="7" hits="16" branch="False" />
-            <line number="8" hits="16" branch="False" />
-            <line number="9" hits="14" branch="False" />
-            <line number="10" hits="14" branch="False" />
-            <line number="12" hits="7" branch="False" />
-            <line number="13" hits="7" branch="False" />
+            <line number="6" hits="28" branch="False" />
+            <line number="7" hits="24" branch="False" />
+            <line number="8" hits="24" branch="False" />
+            <line number="9" hits="22" branch="False" />
+            <line number="10" hits="22" branch="False" />
+            <line number="12" hits="11" branch="False" />
+            <line number="13" hits="11" branch="False" />
           </lines>
         </class>
         <class name="AfinApp.Data.Entities.Transaction" filename="AfinApp.Data/Entities/Transaction.cs" line-rate="0.9" branch-rate="1" complexity="10">
           <methods>
             <method name="get_Id" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="6" hits="22" branch="False" />
+                <line number="6" hits="30" branch="False" />
               </lines>
             </method>
             <method name="get_AccountId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="7" hits="18" branch="False" />
+                <line number="7" hits="26" branch="False" />
               </lines>
             </method>
             <method name="get_CategoryId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="8" hits="15" branch="False" />
+                <line number="8" hits="23" branch="False" />
               </lines>
             </method>
             <method name="get_Amount" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="9" hits="16" branch="False" />
+                <line number="9" hits="24" branch="False" />
               </lines>
             </method>
             <method name="get_Date" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="16" branch="False" />
+                <line number="10" hits="24" branch="False" />
               </lines>
             </method>
             <method name="get_Description" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="11" hits="23" branch="False" />
+                <line number="11" hits="35" branch="False" />
               </lines>
             </method>
             <method name="get_Type" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="12" hits="16" branch="False" />
+                <line number="12" hits="24" branch="False" />
               </lines>
             </method>
             <method name="get_TargetAccountId" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="15" hits="15" branch="False" />
+                <line number="15" hits="23" branch="False" />
               </lines>
             </method>
             <method name="get_Account" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="17" hits="8" branch="False" />
+                <line number="17" hits="12" branch="False" />
               </lines>
             </method>
             <method name="get_Category" signature="()" line-rate="0" branch-rate="1" complexity="1">
@@ -8520,15 +8902,15 @@
             </method>
           </methods>
           <lines>
-            <line number="6" hits="22" branch="False" />
-            <line number="7" hits="18" branch="False" />
-            <line number="8" hits="15" branch="False" />
-            <line number="9" hits="16" branch="False" />
-            <line number="10" hits="16" branch="False" />
-            <line number="11" hits="23" branch="False" />
-            <line number="12" hits="16" branch="False" />
-            <line number="15" hits="15" branch="False" />
-            <line number="17" hits="8" branch="False" />
+            <line number="6" hits="30" branch="False" />
+            <line number="7" hits="26" branch="False" />
+            <line number="8" hits="23" branch="False" />
+            <line number="9" hits="24" branch="False" />
+            <line number="10" hits="24" branch="False" />
+            <line number="11" hits="35" branch="False" />
+            <line number="12" hits="24" branch="False" />
+            <line number="15" hits="23" branch="False" />
+            <line number="17" hits="12" branch="False" />
             <line number="18" hits="0" branch="False" />
           </lines>
         </class>

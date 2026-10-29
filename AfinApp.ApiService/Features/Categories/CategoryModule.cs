@@ -1,4 +1,4 @@
-﻿using Carter;
+using Carter;
 using Mediator;
 using AfinApp.Data.Shared;
 using AfinApp.ApiService.Helpers;
@@ -17,46 +17,45 @@ public class CategoryModule : ICarterModule
     public void AddRoutes(IEndpointRouteBuilder app)
     {
         var end = app.MapGroup(Const.apiCategories).RequireAuthorization();
-        end.MapGet("", async (IMediator m) => Results.Ok(await m.Send(new GetAllCategoriesRequest())));
-        end.MapGet(
-                "{id}",
-                async (Guid id, IMediator m) =>
-                {
-                    var r = await m.Send(new GetCategoryByIdRequest(id));
-                    return r.IsSuccess
-                    ? Results.Ok(r.Value)
-                    : ApiResultHelper.HandleError(r.Error, "Error");
-                }
-                );
-        end.MapPost(
-                "",
-                async (CreateCategoryRequest req, IMediator m) =>
-                {
-                    var r = await m.Send(req);
-                    return r.IsSuccess
-                    ? Results.Created($"{Const.apiCategories}/{r.Value!.Id}", r.Value)
-                    : ApiResultHelper.HandleError(r.Error, "Error");
-                }
-                );
-        end.MapPut(
-                "{id}",
-                async (Guid id, UpdateCategoryRequest req, IMediator m) =>
-                {
-                    var r = await m.Send(req with { Id = id });
-                    return r.IsSuccess
-                    ? Results.Ok(r.Value)
-                    : ApiResultHelper.HandleError(r.Error, "Error");
-                }
-                );
-        end.MapDelete(
-                "{id}",
-                async (Guid id, IMediator m) =>
-                {
-                    var r = await m.Send(new DeleteCategoryRequest(id));
-                    return r.IsSuccess
-                    ? Results.NoContent()
-                    : ApiResultHelper.HandleError(r.Error, "Error");
-                }
-                );
+        end.MapGet("", GetAll);
+        end.MapGet("{id}", GetById);
+        end.MapPost("", Create);
+        end.MapPut("{id}", Update);
+        end.MapDelete("{id}", Delete);
+    }
+
+    public static async Task<IResult> GetAll(IMediator m) =>
+        Results.Ok(await m.Send(new GetAllCategoriesRequest()));
+
+    public static async Task<IResult> GetById(Guid id, IMediator m)
+    {
+        var r = await m.Send(new GetCategoryByIdRequest(id));
+        return r.IsSuccess
+            ? Results.Ok(r.Value)
+            : ApiResultHelper.HandleError(r.Error, "Error");
+    }
+
+    public static async Task<IResult> Create(CreateCategoryRequest req, IMediator m)
+    {
+        var r = await m.Send(req);
+        return r.IsSuccess
+            ? Results.Created($"{Const.apiCategories}/{r.Value!.Id}", r.Value)
+            : ApiResultHelper.HandleError(r.Error, "Error");
+    }
+
+    public static async Task<IResult> Update(Guid id, UpdateCategoryRequest req, IMediator m)
+    {
+        var r = await m.Send(req with { Id = id });
+        return r.IsSuccess
+            ? Results.Ok(r.Value)
+            : ApiResultHelper.HandleError(r.Error, "Error");
+    }
+
+    public static async Task<IResult> Delete(Guid id, IMediator m)
+    {
+        var r = await m.Send(new DeleteCategoryRequest(id));
+        return r.IsSuccess
+            ? Results.NoContent()
+            : ApiResultHelper.HandleError(r.Error, "Error");
     }
 }

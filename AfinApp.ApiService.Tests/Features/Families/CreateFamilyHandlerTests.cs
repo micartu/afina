@@ -21,6 +21,21 @@ public class CreateFamilyHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenValidationFails_ReturnsFailureWithoutSaving()
+    {
+        var request = new CreateFamilyRequest(string.Empty);
+        _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
+            .Returns(new ValidationResult([new ValidationFailure("Name", "Name is required")]));
+
+        var result = await _handler.Handle(request, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error.ShouldNotBeNull();
+        result.Error.Code.ShouldBe("Validation.Failed");
+        await _context.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_ValidRequest_CreatesFamilySuccessfully()
     {
         var request = new CreateFamilyRequest("Smith Household");
