@@ -69,6 +69,8 @@ var frontend = builder.AddNpmApp("webfrontend", "../AfinApp.frontend/", "dev")
     .WithEnvironment("KEYCLOAK_SCOPE", keycloakScope)
     .WaitFor(apiService)
     .WithReference(apiService)
+    // Browser-side code cannot read APISERVICE_HTTP (server-only), so expose it explicitly.
+    .WithEnvironment("NEXT_PUBLIC_APISERVICE_HTTP", apiService.GetEndpoint("http"))
     .WaitFor(keycloak)
     .WithReference(keycloak)
     .WithReference(database)

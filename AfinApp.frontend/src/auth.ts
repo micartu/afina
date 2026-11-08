@@ -18,28 +18,27 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         authorized({ auth, request: { nextUrl } }) {
             const isLoggedIn = !!auth?.user;
             const isOnLogin = nextUrl.pathname === "/login";
-            const isOnHome = nextUrl.pathname === "/";
+            const isOnRoot = nextUrl.pathname === "/";
+            const isOnDashboard = nextUrl.pathname.startsWith("/dashboard");
 
             if (isLoggedIn) {
-                // Redirect from Login or Home to Dashboard
-                if (isOnLogin || isOnHome) {
+                // Logged-in users never need the login page (or the bare root).
+                if (isOnLogin || isOnRoot) {
                     return Response.redirect(new URL("/dashboard", nextUrl));
                 }
-                // allow all other routes
                 return true;
             }
 
-            // not logged in
-            if (!isLoggedIn) {
-                // allow only home or login routes
-                if (isOnHome || isOnLogin) {
-                    return true;
-                }
-                // all other routes redirect to home
-                return Response.redirect(new URL("/", nextUrl));
+            // Not logged in: only the login page is public.
+            if (isOnLogin) {
+                return true;
             }
 
-            return true;
+            if (isOnRoot || isOnDashboard) {
+                return Response.redirect(new URL("/login", nextUrl));
+            }
+
+            return Response.redirect(new URL("/login", nextUrl));
         },
         jwt: async ({ token, account }) => {
             if (account) {

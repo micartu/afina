@@ -9,12 +9,10 @@ async function request<T>(
     method: HttpMethod,
     endpoint: string,
     accessToken: string | null,
-    data?: any,
+    data?: unknown,
     retry = true
 ): Promise<T> {
     const url = `${API_URL}${endpoint}`
-
-    console.log(`[API] ${method} ${url}`, data ?? '')
 
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -28,12 +26,12 @@ async function request<T>(
         method,
         headers,
         body: data ? JSON.stringify(data) : undefined,
+        cache: 'no-store',
     })
 
     if (response.status === 401 && retry) {
-        console.log("[API] 401 → refreshing session...")
-
-        const session = await getSession() // triggers jwt callback
+        // Ask next-auth for a refreshed token (triggers the jwt callback) and retry once.
+        const session = await getSession()
 
         if (!session?.accessToken) {
             throw new Error("Session expired. Please log in again.")
@@ -43,7 +41,10 @@ async function request<T>(
     }
 
     if (!response.ok) {
-        throw new Error(`API error: ${response.status} ${response.statusText}`)
+        const body = await response.text().catch(() => '')
+        throw new Error(
+            `API error: ${response.status} ${response.statusText}${body ? ` – ${body}` : ''}`
+        )
     }
 
     // Handle empty responses (e.g. DELETE)
@@ -59,11 +60,11 @@ export const api = {
         return request<T>('GET', endpoint, accessToken)
     },
 
-    post<T>(endpoint: string, accessToken: string | null, data: any): Promise<T> {
+    post<T>(endpoint: string, accessToken: string | null, data: unknown): Promise<T> {
         return request<T>('POST', endpoint, accessToken, data)
     },
 
-    put<T>(endpoint: string, accessToken: string | null, data: any): Promise<T> {
+    put<T>(endpoint: string, accessToken: string | null, data: unknown): Promise<T> {
         return request<T>('PUT', endpoint, accessToken, data)
     },
 

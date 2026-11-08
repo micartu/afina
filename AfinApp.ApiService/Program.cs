@@ -43,7 +43,7 @@ public class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication()
-            .AddKeycloakJwtBearer("keycloak", realm: "cartechma", options =>
+            .AddKeycloakJwtBearer("keycloak", realm: configuration["Keycloak:Realm"] ?? "afinapp", options =>
                     {
                         var cfg = configuration.GetSection("Keycloak");
                         var keycloak = cfg["Url"] ?? "";
