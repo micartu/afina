@@ -1,4 +1,4 @@
-using AfinApp.ApiService.Features.Transactions;
+﻿using AfinApp.ApiService.Features.Transactions;
 using AfinApp.ApiService.Features.Transactions.Requests;
 using AfinApp.ApiService.Tests.Helpers;
 using AfinApp.Data.Entities;
@@ -72,8 +72,8 @@ public class TransactionModuleTests
             .Returns(ValueTask.FromResult<Result<TransactionResponse>>(Response()));
 
         var http = await TransactionModule.Create(
-            new CreateTransactionRequest(Guid.NewGuid(), null, 42m, DateTime.UtcNow, "Groceries", TransactionType.Expense, null),
-            _mediator);
+                new CreateTransactionRequest(Guid.NewGuid(), null, null, 42m, DateTime.UtcNow, "Groceries", TransactionType.Expense, null),
+                _mediator);
 
         await http.ShouldHaveStatusCode(StatusCodes.Status201Created);
     }
@@ -86,7 +86,7 @@ public class TransactionModuleTests
                 new Error(ErrorType.Validation, "Validation.Failed", "Validation failed")));
 
         var http = await TransactionModule.Create(
-            new CreateTransactionRequest(Guid.NewGuid(), null, 0m, DateTime.UtcNow, "", TransactionType.Expense, null),
+            new CreateTransactionRequest(Guid.NewGuid(), null, null, 0m, DateTime.UtcNow, "", TransactionType.Expense, null),
             _mediator);
 
         await http.ShouldHaveStatusCode(StatusCodes.Status400BadRequest);
@@ -102,6 +102,7 @@ public class TransactionModuleTests
         var http = await TransactionModule.Update(
             id,
             new UpdateTransactionRequest(
+                Guid.NewGuid(),
                 Guid.NewGuid(),
                 Guid.NewGuid(),
                 Guid.NewGuid(),
@@ -128,6 +129,7 @@ public class TransactionModuleTests
         var http = await TransactionModule.Update(
             Guid.NewGuid(),
             new UpdateTransactionRequest(
+                Guid.NewGuid(),
                 Guid.NewGuid(),
                 Guid.NewGuid(),
                 null,

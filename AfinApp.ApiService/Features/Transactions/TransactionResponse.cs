@@ -6,6 +6,7 @@ public record TransactionResponse(
         Guid Id,
         Guid AccountId,
         Guid? CategoryId,
+        Guid? ActorUserId,
         decimal Amount,
         DateTime Date,
         string Description,

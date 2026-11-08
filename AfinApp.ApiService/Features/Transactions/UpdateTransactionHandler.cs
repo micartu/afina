@@ -17,6 +17,7 @@ public class UpdateTransactionHandler(ITransactionRelevantContext ctx, IValidato
             return new Error(ErrorType.NotFound, "Transaction.NotFound", "Not found");
         item.AccountId = req.AccountId;
         item.CategoryId = req.CategoryId;
+        item.ActorUserId = req.ActorUserId;
         item.Amount = req.Amount;
         item.Date = req.Date;
         item.Description = req.Description;

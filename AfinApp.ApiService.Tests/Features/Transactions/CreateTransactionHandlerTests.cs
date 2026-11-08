@@ -1,4 +1,4 @@
-using AfinApp.ApiService.Features.Transactions;
+﻿using AfinApp.ApiService.Features.Transactions;
 using AfinApp.ApiService.Features.Transactions.Requests;
 using AfinApp.Data.Context;
 using AfinApp.Data.Entities;
@@ -27,6 +27,7 @@ public class CreateTransactionHandlerTests
         var request = new CreateTransactionRequest(
             Guid.NewGuid(),
             Guid.NewGuid(),
+            null,
             0m,
             DateTime.UtcNow,
             "Groceries",
@@ -50,6 +51,7 @@ public class CreateTransactionHandlerTests
         var request = new CreateTransactionRequest(
             Guid.NewGuid(),
             Guid.NewGuid(),
+            null,
             50.00m,
             DateTime.UtcNow,
             "Supermarket shopping",

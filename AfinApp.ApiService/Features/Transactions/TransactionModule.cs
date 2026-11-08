@@ -1,4 +1,4 @@
-using Carter;
+﻿using Carter;
 using Mediator;
 using AfinApp.Data.Shared;
 using AfinApp.ApiService.Helpers;

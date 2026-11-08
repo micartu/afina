@@ -8,6 +8,7 @@ public static class TransactionExtensions
             i.Id,
             i.AccountId,
             i.CategoryId,
+            i.ActorUserId,
             i.Amount,
             i.Date,
             i.Description,

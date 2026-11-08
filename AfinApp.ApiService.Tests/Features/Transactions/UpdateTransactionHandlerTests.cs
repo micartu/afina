@@ -1,4 +1,4 @@
-using AfinApp.ApiService.Features.Transactions;
+﻿using AfinApp.ApiService.Features.Transactions;
 using AfinApp.ApiService.Features.Transactions.Requests;
 using AfinApp.Data.Context;
 using AfinApp.Data.Entities;
@@ -29,6 +29,7 @@ public class UpdateTransactionHandlerTests
             Guid.NewGuid(),
             Guid.NewGuid(),
             Guid.NewGuid(),
+            null,
             0m,
             DateTime.UtcNow,
             "Groceries",
@@ -54,6 +55,7 @@ public class UpdateTransactionHandlerTests
             Guid.NewGuid(),
             Guid.NewGuid(),
             Guid.NewGuid(),
+            null,
             50.00m,
             DateTime.UtcNow,
             "Groceries",
@@ -93,6 +95,7 @@ public class UpdateTransactionHandlerTests
             transaction.Id,
             Guid.NewGuid(),
             Guid.NewGuid(),
+            null,
             75.50m,
             date,
             "Transfer to savings",

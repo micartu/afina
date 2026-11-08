@@ -5,7 +5,9 @@ using AfinApp.ApiService.Features.Transactions.Requests;
 
 namespace AfinApp.ApiService.Features.Transactions;
 
-public class GetAllTransactionsHandler(ITransactionRelevantContext ctx) : IRequestHandler<GetAllTransactionsRequest, IEnumerable<TransactionResponse>>
+public class GetAllTransactionsHandler(
+        ITransactionRelevantContext ctx
+        ) : IRequestHandler<GetAllTransactionsRequest, IEnumerable<TransactionResponse>>
 {
     public async ValueTask<IEnumerable<TransactionResponse>> Handle(GetAllTransactionsRequest req, CancellationToken ct)
     {

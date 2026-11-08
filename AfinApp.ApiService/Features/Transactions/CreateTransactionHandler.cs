@@ -7,7 +7,10 @@ using AfinApp.ApiService.Features.Transactions.Requests;
 
 namespace AfinApp.ApiService.Features.Transactions;
 
-public class CreateTransactionHandler(ITransactionRelevantContext ctx, IValidator<ITransactionRequest> val) : IRequestHandler<CreateTransactionRequest, Result<TransactionResponse>>
+public class CreateTransactionHandler(
+        ITransactionRelevantContext ctx,
+        IValidator<ITransactionRequest> val
+        ) : IRequestHandler<CreateTransactionRequest, Result<TransactionResponse>>
 {
     public async ValueTask<Result<TransactionResponse>> Handle(CreateTransactionRequest req, CancellationToken ct)
     {
@@ -18,6 +21,7 @@ public class CreateTransactionHandler(ITransactionRelevantContext ctx, IValidato
             Id = Guid.NewGuid(),
             AccountId = req.AccountId,
             CategoryId = req.CategoryId,
+            ActorUserId = req.ActorUserId,
             Amount = req.Amount,
             Date = req.Date,
             Description = req.Description,
