@@ -1,5 +1,7 @@
 ﻿var builder = DistributedApplication.CreateBuilder(args);
 
+builder.AddDockerComposeEnvironment("env");
+
 /// parameters/secrets for services
 var keycloakRealm = builder.AddParameter("keycloak-realm", "afinapp");
 var keycloakURL = builder.AddParameter("keycloak-url", "http://localhost:8080");
@@ -27,11 +29,14 @@ var database = builder.AddPostgres("postgres")
     .WithLifetime(ContainerLifetime.Persistent)
     .AddDatabase("AfinAppDB", "AfinAppDB");
 
+var keycloak = builder.AddConnectionString("keycloak");
+/*
 var keycloak = builder.AddKeycloak("keycloak", 8080)
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent)
     .WithExternalHttpEndpoints()
     .WithRealmImport("./KeycloakRealms");
+*/
 
 var worker = builder.AddProject<Projects.AfinApp_Worker>("afinapp-worker")
     .WithReference(database)

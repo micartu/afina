@@ -43,7 +43,7 @@ public class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication()
-            .AddKeycloakJwtBearer("keycloak", realm: configuration["Keycloak:Realm"] ?? "afinapp", options =>
+            .AddKeycloakJwtBearer("keycloak", realm: configuration["Keycloak:Realm"] ?? "apiservice", options =>
                     {
                         var cfg = configuration.GetSection("Keycloak");
                         var keycloak = cfg["Url"] ?? "";
@@ -80,11 +80,14 @@ public class Program
         builder.Services.AddScoped<ICategoryRelevantContext, AfinAppContext>();
         builder.Services.AddScoped<IAssetContext, AfinAppContext>();
         builder.Services.AddScoped<IAssetRelevantContext, AfinAppContext>();
+        builder.Services.AddScoped<IAssetPriceRelevantContext, AfinAppContext>();
         builder.Services.AddScoped<IHoldingContext, AfinAppContext>();
         builder.Services.AddScoped<IHoldingRelevantContext, AfinAppContext>();
 
         builder.Services.AddMediator(options => options.ServiceLifetime = ServiceLifetime.Transient);
         builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<AfinApp.ApiService.Features.Users.ICurrentUserAccessor,
+            AfinApp.ApiService.Features.Users.HttpCurrentUserAccessor>();
 
         var app = builder.Build();
 

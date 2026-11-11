@@ -13,6 +13,8 @@ public class AfinAppContext(DbContextOptions<AfinAppContext> options) : DbContex
     ICategoryContext,
     IAssetContext,
     IAssetRelevantContext,
+    IAssetPriceContext,
+    IAssetPriceRelevantContext,
     IHoldingContext,
     IHoldingRelevantContext,
     IFamilyRelevantContext,

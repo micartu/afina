@@ -4,4 +4,9 @@
 .sw*
 bin/
 obj/
+deploy/
 node_modules/
+aspire-output/
+coverage-report/
+coverage.cobertura.xml
+result.cobertura.xml

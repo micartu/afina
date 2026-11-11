@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="AfinApp.ApiService.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AfinApp.ServiceDefaults\AfinApp.ServiceDefaults.csproj" />
     <ProjectReference Include="..\AfinApp.Data\AfinApp.Data.csproj" />
   </ItemGroup>

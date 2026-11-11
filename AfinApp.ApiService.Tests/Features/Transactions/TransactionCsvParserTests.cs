@@ -1,0 +1,179 @@
+using AfinApp.ApiService.Features.Transactions;
+using Shouldly;
+using Xunit;
+
+namespace AfinApp.ApiService.Tests.Features.Transactions;
+
+public class TransactionCsvParserTests
+{
+    [Fact]
+    public void Parse_SampleFile_ReadsEveryNonEmptyDataRow()
+    {
+        var doc = TransactionCsvParser.Parse(TestCsv.Sample);
+
+        doc.Errors.ShouldBeEmpty();
+        // 20 card rows + 1 income + 3 transfer pairs (6 rows) + 1 income = 28
+        doc.Rows.Count.ShouldBe(28);
+    }
+
+    [Fact]
+    public void Parse_SampleFile_MapsColumns()
+    {
+        var doc = TransactionCsvParser.Parse(TestCsv.Sample);
+
+        var first = doc.Rows[0];
+        first.AccountName.ShouldBe("Credit");
+        first.Amount.ShouldBe(-149.00m);
+        first.Currency.ShouldBe("RUB");
+        first.CategoryName.ShouldBe("VPN/Internet");
+        first.Payee.ShouldBe("michael");
+        first.Location.ShouldBe("Y.M*PHANTOM 9360");
+        first.Notes.ShouldBe("VPN NIZHNEVARTOVS RUS");
+        first.Date.ShouldBe(new DateTime(2026, 11, 7, 17, 7, 0));
+    }
+
+    [Fact]
+    public void Parse_TransferRows_ExposeMarkerInProjectColumn()
+    {
+        var doc = TransactionCsvParser.Parse(TestCsv.Sample);
+
+        var transferIn = doc.Rows.Single(r => r.AccountName == "GazFourteenPersTwoMonth" && r.Amount == 19000m);
+        var transferOut = doc.Rows.Single(r => r.AccountName == "Sovok" && r.Amount == -19000m);
+
+        transferIn.Project.ShouldBe("Transfer In");
+        transferIn.Notes.ShouldBeNull();
+        transferOut.Project.ShouldBe("Transfer Out");
+        transferOut.Notes.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Parse_IncomeRow_HasCategory()
+    {
+        var doc = TransactionCsvParser.Parse(TestCsv.Sample);
+
+        var income = doc.Rows.Single(r => r.Amount == 312765.05m);
+        income.CategoryName.ShouldBe("Income");
+        income.Notes.ShouldBe("BORK");
+        income.Project.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Parse_Empty_ReturnsNoRows()
+    {
+        var doc = TransactionCsvParser.Parse("");
+
+        doc.Rows.ShouldBeEmpty();
+        doc.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Parse_WithoutHeader_ReportsError()
+    {
+        var doc = TransactionCsvParser.Parse("2026-11-07,17:07,Credit,-149.00");
+
+        doc.Rows.ShouldBeEmpty();
+        doc.Errors.ShouldContain(e => e.Contains("header"));
+    }
+
+    [Fact]
+    public void Parse_MissingRequiredColumn_ReportsError()
+    {
+        var doc = TransactionCsvParser.Parse("date,category\n2026-11-07,Food");
+
+        doc.Rows.ShouldBeEmpty();
+        doc.Errors.ShouldContain(e => e.Contains("account") && e.Contains("amount"));
+    }
+
+    [Fact]
+    public void Parse_RepeatedHeaderBlock_IsSkipped()
+    {
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B\n"
+                  + TestCsv.Header + "\n2026-11-02,10:00,Credit,-20.00,RUB,,,Food,,x,C,D";
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Errors.ShouldBeEmpty();
+        doc.Rows.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Parse_QuotedFieldContainingComma_IsOneCell()
+    {
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,\"Shop, Inc\",\"Moscow, RU\"";
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Errors.ShouldBeEmpty();
+        doc.Rows.Single().Payee.ShouldBe("Shop, Inc");
+        doc.Rows.Single().Location.ShouldBe("Moscow, RU");
+    }
+
+    [Fact]
+    public void Parse_InvalidDate_ReportsErrorAndSkipsRow()
+    {
+        var csv = TestCsv.Header + "\nnot-a-date,10:00,Credit,-10.00,RUB,,,Food,,x,A,B";
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Rows.ShouldBeEmpty();
+        doc.Errors.ShouldContain(e => e.Contains("invalid date"));
+    }
+
+    [Fact]
+    public void Parse_InvalidAmount_ReportsErrorAndSkipsRow()
+    {
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,abc,RUB,,,Food,,x,A,B";
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Rows.ShouldBeEmpty();
+        doc.Errors.ShouldContain(e => e.Contains("invalid amount"));
+    }
+
+    [Fact]
+    public void Parse_ZeroAmountRow_IsIgnored()
+    {
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,0.00,RUB,,,Food,,x,A,B";
+
+        TransactionCsvParser.Parse(csv).Rows.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Parse_HandlesCarriageReturns()
+    {
+        var csv = (TestCsv.Header + "\r\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B\r\n");
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Rows.Count.ShouldBe(1);
+        doc.Rows[0].Payee.ShouldBe("x");
+    }
+
+    [Theory]
+    [InlineData("-149.00", -149.00)]
+    [InlineData("19000.00", 19000.00)]
+    [InlineData("1,234.56", 1234.56)]
+    [InlineData("1.234,56", 1234.56)]
+    [InlineData("  42  ", 42)]
+    public void TryParseAmount_HandlesFormats(string input, decimal expected)
+    {
+        TransactionCsvParser.TryParseAmount(input, out var amount).ShouldBeTrue();
+        amount.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("2026-11-07", "17:07", 2026, 11, 7, 17, 7)]
+    [InlineData("07.11.2026", "17:07", 2026, 11, 7, 17, 7)]
+    [InlineData("2026-11-07", "", 2026, 11, 7, 0, 0)]
+    public void TryParseDate_HandlesFormats(string date, string time, int y, int mo, int d, int h, int mi)
+    {
+        TransactionCsvParser.TryParseDate(date, time, out var parsed).ShouldBeTrue();
+        parsed.ShouldBe(new DateTime(y, mo, d, h, mi, 0));
+    }
+
+    [Fact]
+    public void SplitLine_HandlesEscapedQuotes()
+    {
+        TransactionCsvParser.SplitLine("a,\"b\"\"c\",d").ShouldBe(["a", "b\"c", "d"]);
+    }
+}
