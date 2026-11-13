@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { TransactionsView } from "@/components/transactions/TransactionsView";
 import { SecureLogoutButton } from "@/components/auth/secure-logout-button";
 
@@ -21,6 +22,13 @@ export default async function DashboardPage() {
 						<span className="hidden text-sm text-gray-500 sm:inline">Transactions</span>
 					</div>
 					<div className="flex items-center gap-4">
+						<Link
+							href="/dashboard/import"
+							data-testid="import-csv-link"
+							className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+						>
+							Import CSV
+						</Link>
 						<span className="hidden text-sm text-gray-600 sm:inline">{displayName}</span>
 						<SecureLogoutButton />
 					</div>

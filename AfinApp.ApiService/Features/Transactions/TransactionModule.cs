@@ -1,5 +1,6 @@
 ﻿using Carter;
 using Mediator;
+using System.Text.Json;
 using AfinApp.Data.Shared;
 using AfinApp.ApiService.Helpers;
 using AfinApp.ApiService.Features.Transactions.Requests;
@@ -43,6 +44,23 @@ public class TransactionModule : ICarterModule
         {
             using var reader = new StreamReader(http.Body);
             csv = await reader.ReadToEndAsync();
+        }
+
+        // The web frontend posts `ImportTransactionsRequest { csv }` as JSON, mirroring the
+        // C# record. Bind it explicitly: a record with a single string property cannot be
+        // inferred as an [FromBody] parameter here because the handler owns the HttpRequest.
+        if (string.IsNullOrWhiteSpace(csv) &&
+            http.ContentType?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            try
+            {
+                var req = await http.ReadFromJsonAsync<ImportTransactionsRequest>();
+                csv = req?.Csv;
+            }
+            catch (JsonException)
+            {
+                return Results.BadRequest("Malformed JSON body; expected { \"csv\": \"...\" }.");
+            }
         }
 
         if (string.IsNullOrWhiteSpace(csv))

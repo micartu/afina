@@ -43,6 +43,14 @@ export interface TransactionFilters {
     accountId?: string;
 }
 
+/** Mirrors AfinApp.ApiService/Features/Transactions/TransactionImportBuilder.cs `ImportResult`. */
+export interface ImportResult {
+    imported: number;
+    skipped: number;
+    transfers: number;
+    errors: string[];
+}
+
 export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
     Income: "Income",
     Expense: "Expense",

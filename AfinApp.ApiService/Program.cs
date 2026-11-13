@@ -28,13 +28,28 @@ public class Program
                     options.AddPolicy(corsPolicy, policy =>
                             {
                                 var cors = Environment.GetEnvironmentVariable("WEB_FRONTEND_CORS");
-                                if (cors != null)
+
+                                // Aspire seeds parameters from user-secrets; a mistyped value (e.g. the
+                                // auto-generated parameter *name* instead of a URL) must not silently
+                                // disable CORS. Keep only absolute http(s) origins and warn about the rest.
+                                var urls = (cors ?? string.Empty)
+                                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                    .Where(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) &&
+                                                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                                    .ToArray();
+
+                                if (urls.Length == 0)
                                 {
-                                    var urls = cors.Split(",");
-                                    policy.WithOrigins(urls)
-                                        .AllowAnyHeader()
-                                        .AllowAnyMethod();
+                                    // Last resort so the frontend keeps working in local development.
+                                    urls = ["http://localhost:3000"];
+                                    Console.WriteLine(
+                                        $"WARNING: WEB_FRONTEND_CORS ('{cors}') contains no valid origin; " +
+                                        $"falling back to {string.Join(", ", urls)}.");
                                 }
+
+                                policy.WithOrigins(urls)
+                                    .AllowAnyHeader()
+                                    .AllowAnyMethod();
                             });
                 });
 
@@ -105,13 +120,16 @@ public class Program
             app.UseHttpsRedirection();
         }
 
-        // Add CORS middleware - should be before authentication/authorization
+        // Add CORS middleware - must run before authentication/authorization and before
+        // routing, otherwise preflight requests are answered by the auth middleware (401) and
+        // the browser never sees the Access-Control-Allow-* headers.
         app.UseCors(corsPolicy);
+
+        app.UseAuthentication();
+        app.UseAuthorization();
 
         app.MapControllers();
         app.MapCarter();
-        app.UseAuthentication();
-        app.UseAuthorization();
         app.MapDefaultEndpoints();
 
         app.Run();

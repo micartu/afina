@@ -117,6 +117,7 @@ public sealed class TransactionImportBuilder
             {
                 Id = Guid.NewGuid(),
                 AccountId = source.Id,
+                Account = source,
                 TargetAccountId = partner.Target.Id,
                 Amount = amount,
                 Date = outRow.Date,
@@ -147,7 +148,11 @@ public sealed class TransactionImportBuilder
             {
                 Id = Guid.NewGuid(),
                 AccountId = account.Id,
+                // Set the navigation too: it is what lets EF order the INSERTs (accounts first,
+                // then transactions) when a brand new account is created by this import.
+                Account = account,
                 CategoryId = category?.Id,
+                Category = category,
                 Amount = row.Amount,
                 Date = row.Date,
                 Description = Describe(row),

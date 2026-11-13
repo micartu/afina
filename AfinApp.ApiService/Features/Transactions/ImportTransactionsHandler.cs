@@ -42,10 +42,17 @@ public class ImportTransactionsHandler(
         var builder = new TransactionImportBuilder(existingAccounts, existingCategories, existingTransactions);
         var result = builder.Build(familyId, parsed.Rows);
 
+        // New accounts and categories have to hit the database before the transactions that
+        // reference them. EF normally infers this from the navigation properties, but the
+        // graph here only sets the FK *values* (no navigations), so it would otherwise insert
+        // the transactions first and fail with FK_Transactions_Accounts_AccountId.
         accounts.Accounts.AddRange(builder.CreatedAccounts);
-        categories.Categories.AddRange(builder.CreatedCategories);
-        transactions.Transactions.AddRange(builder.Transactions);
+        await transactions.SaveChangesAsync(ct);
 
+        categories.Categories.AddRange(builder.CreatedCategories);
+        await transactions.SaveChangesAsync(ct);
+
+        transactions.Transactions.AddRange(builder.Transactions);
         await transactions.SaveChangesAsync(ct);
 
         allErrors.AddRange(result.Errors);
