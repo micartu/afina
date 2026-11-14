@@ -1,5 +1,6 @@
 using AfinApp.ApiService.Features.Transactions;
 using AfinApp.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
 
@@ -264,5 +265,73 @@ public class TransactionImportBuilderTests
         builder.Transactions
             .Where(t => t.Type == TransactionType.Transfer)
             .ShouldAllBe(t => t.CategoryId == null);
+    }
+
+    /// <summary>
+    /// Regression: the import handler seeds the builder from entities loaded by one context
+    /// and then stores the produced graph with `DbSet.AddRange`. EF treats an untracked
+    /// entity that reaches the graph through a *navigation* as new, even when its primary key
+    /// already exists — which used to make the import re-INSERT existing categories and fail
+    /// with `duplicate key value violates unique constraint "PK_Categories"`.
+    ///
+    /// Only newly created entities may travel through navigations; reused ones contribute
+    /// their foreign key value alone.
+    /// </summary>
+    [Fact]
+    public void Build_ReusedAccountAndCategory_AreNotMarkedAsNew()
+    {
+        var existingAccount = new Account { Id = Guid.NewGuid(), FamilyId = _familyId, Name = "Credit", Currency = "RUB" };
+        var existingCategory = new Category
+        {
+            Id = Guid.NewGuid(),
+            Name = "Food",
+            Type = TransactionType.Expense,
+            HexColor = "#64748b"
+        };
+
+        var builder = new TransactionImportBuilder([existingAccount], [existingCategory], []);
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B";
+        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        var options = new DbContextOptionsBuilder<ImportTestContext>()
+            .UseInMemoryDatabase($"import-{Guid.NewGuid()}")
+            .Options;
+        using var ctx = new ImportTestContext(options);
+        ctx.Categories.Add(existingCategory);
+        ctx.Accounts.Add(existingAccount);
+        ctx.SaveChanges();
+        ctx.ChangeTracker.Clear();
+
+        ctx.Transactions.AddRange(builder.Transactions);
+
+        ctx.ChangeTracker.Entries<Transaction>().ShouldAllBe(e => e.State == EntityState.Added);
+        ctx.ChangeTracker.Entries<Category>().ShouldBeEmpty();
+        ctx.ChangeTracker.Entries<Account>().ShouldBeEmpty();
+    }
+
+    /// <summary>Entities created by the import still have to reach the store.</summary>
+    [Fact]
+    public void Build_NewAccountAndCategory_AreMarkedAsNew()
+    {
+        var builder = EmptyBuilder();
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Fresh,10.00,RUB,,,Brand New,,x,A,B";
+        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        var options = new DbContextOptionsBuilder<ImportTestContext>()
+            .UseInMemoryDatabase($"import-{Guid.NewGuid()}")
+            .Options;
+        using var ctx = new ImportTestContext(options);
+
+        ctx.Transactions.AddRange(builder.Transactions);
+
+        ctx.ChangeTracker.Entries<Category>().ShouldAllBe(e => e.State == EntityState.Added);
+        ctx.ChangeTracker.Entries<Account>().ShouldAllBe(e => e.State == EntityState.Added);
+    }
+
+    private sealed class ImportTestContext(DbContextOptions<ImportTestContext> options) : DbContext(options)
+    {
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Account> Accounts => Set<Account>();
+        public DbSet<Transaction> Transactions => Set<Transaction>();
     }
 }

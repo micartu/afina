@@ -45,6 +45,15 @@ public sealed class TransactionImportBuilder
     private readonly List<Account> _createdAccounts = [];
     private readonly List<Category> _createdCategories = [];
 
+    /// <summary>
+    /// Ids of the entities this import creates. Only these may be linked through navigation
+    /// properties: the caller persists the graph with a plain <c>AddRange</c>, and EF marks
+    /// every untracked entity that is reachable through a navigation as `Added` — including
+    /// ones that already exist, which collides on the primary key.
+    /// </summary>
+    private readonly HashSet<Guid> _newAccountIds = [];
+    private readonly HashSet<Guid> _newCategoryIds = [];
+
     public TransactionImportBuilder(
         IEnumerable<Account> accounts,
         IEnumerable<Category> categories,
@@ -117,7 +126,9 @@ public sealed class TransactionImportBuilder
             {
                 Id = Guid.NewGuid(),
                 AccountId = source.Id,
-                Account = source,
+                // Only a freshly created account may be attached; an existing one is already
+                // in the store and is referenced by id alone.
+                Account = _newAccountIds.Contains(source.Id) ? source : null!,
                 TargetAccountId = partner.Target.Id,
                 Amount = amount,
                 Date = outRow.Date,
@@ -148,11 +159,15 @@ public sealed class TransactionImportBuilder
             {
                 Id = Guid.NewGuid(),
                 AccountId = account.Id,
-                // Set the navigation too: it is what lets EF order the INSERTs (accounts first,
-                // then transactions) when a brand new account is created by this import.
-                Account = account,
+                // Navigations are set for entities created by this import only: they are what
+                // lets EF order the INSERTs (accounts and categories first, then the
+                // transactions). Reused entities are already stored and are referenced by
+                // their foreign key alone, otherwise EF would try to INSERT them again.
+                Account = _newAccountIds.Contains(account.Id) ? account : null!,
                 CategoryId = category?.Id,
-                Category = category,
+                Category = category is not null && _newCategoryIds.Contains(category.Id)
+                    ? category
+                    : null,
                 Amount = row.Amount,
                 Date = row.Date,
                 Description = Describe(row),
@@ -188,6 +203,7 @@ public sealed class TransactionImportBuilder
 
         _accounts[name.Trim()] = account;
         _createdAccounts.Add(account);
+        _newAccountIds.Add(account.Id);
         return account;
     }
 
@@ -210,6 +226,7 @@ public sealed class TransactionImportBuilder
 
         _categories[key] = category;
         _createdCategories.Add(category);
+        _newCategoryIds.Add(category.Id);
         return category;
     }
 
