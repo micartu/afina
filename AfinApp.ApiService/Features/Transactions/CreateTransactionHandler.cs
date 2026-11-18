@@ -9,16 +9,19 @@ namespace AfinApp.ApiService.Features.Transactions;
 
 public class CreateTransactionHandler(
         ITransactionRelevantContext ctx,
-        IValidator<ITransactionRequest> val
+        IValidator<ITransactionRequest> val,
+        ITransactionActorGuard actors
         ) : IRequestHandler<CreateTransactionRequest, Result<TransactionResponse>>
 {
     public async ValueTask<Result<TransactionResponse>> Handle(CreateTransactionRequest req, CancellationToken ct)
     {
         if (!(await val.ValidateAsync(req, ct)).IsValid)
             return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
+        if (await actors.FindViolationAsync(req, ct) is { } actorViolation)
+            return actorViolation;
         var item = new Transaction
         {
-            Id = Guid.NewGuid(),
+            Id = req.Id is { } id && id != Guid.Empty ? id : Guid.NewGuid(),
             AccountId = req.AccountId,
             CategoryId = req.CategoryId,
             ActorUserId = req.ActorUserId,

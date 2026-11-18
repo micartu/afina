@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace
+   version = "1.0">
+   <FileRef
+      location = "container:packages/KeyValueStorage">
+   </FileRef>
+   <FileRef
+      location = "container:packages/LocaFun">
+   </FileRef>
+   <FileRef
+      location = "container:packages/CommonFun">
+   </FileRef>
+   <FileRef
+      location = "container:packages/Caching">
+   </FileRef>
+   <FileRef
+      location = "container:packages/StorageKit">
+   </FileRef>
+   <FileRef
+      location = "container:packages/CommonNetworking">
+   </FileRef>
+   <FileRef
+      location = "container:packages/Networking">
+   </FileRef>
+   <FileRef
+      location = "container:packages/AfinaNet">
+   </FileRef>
+   <FileRef
+      location = "container:Afina.xcodeproj">
+   </FileRef>
+</Workspace>

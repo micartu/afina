@@ -103,6 +103,12 @@ public class Program
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<AfinApp.ApiService.Features.Users.ICurrentUserAccessor,
             AfinApp.ApiService.Features.Users.HttpCurrentUserAccessor>();
+        builder.Services.AddScoped<AfinApp.ApiService.Features.Users.IFamilyResolver,
+            AfinApp.ApiService.Features.Users.FamilyResolver>();
+        builder.Services.AddScoped<AfinApp.ApiService.Features.Users.IFamilyLookup,
+            AfinApp.ApiService.Features.Users.FamilyLookup>();
+        builder.Services.AddScoped<AfinApp.ApiService.Features.Transactions.ITransactionActorGuard,
+            AfinApp.ApiService.Features.Transactions.TransactionActorGuard>();
 
         var app = builder.Build();
 

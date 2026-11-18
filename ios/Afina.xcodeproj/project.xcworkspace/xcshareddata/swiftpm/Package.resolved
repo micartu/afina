@@ -1,0 +1,24 @@
+{
+  "originHash" : "394333fe29820b9f985511a2447c2d4a194280ac881b9115248a8d18cea1bc9f",
+  "pins" : [
+    {
+      "identity" : "atlantis",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ProxymanApp/atlantis",
+      "state" : {
+        "revision" : "cc059013de8778072b4fea6453b45e964e4202fe",
+        "version" : "2.0.0"
+      }
+    },
+    {
+      "identity" : "needle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/uber/needle.git",
+      "state" : {
+        "revision" : "69f7a889d2736f2621c6083ac29e0a75d158f249",
+        "version" : "0.25.1"
+      }
+    }
+  ],
+  "version" : 3
+}

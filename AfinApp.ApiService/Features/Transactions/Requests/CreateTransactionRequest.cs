@@ -12,5 +12,8 @@ public record CreateTransactionRequest(
         DateTime Date,
         string Description,
         TransactionType Type,
-        Guid? TargetAccountId
+        Guid? TargetAccountId,
+        // Clients that work offline generate the id themselves, so a record created
+        // on the device keeps its identity once it reaches the cloud.
+        Guid? Id = null
         ) : ITransactionRequest, IRequest<Result<TransactionResponse>>;

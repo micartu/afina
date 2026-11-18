@@ -19,8 +19,7 @@ public class ImportTransactionsHandler(
         ITransactionRelevantContext transactions,
         IAccountRelevantContext accounts,
         ICategoryRelevantContext categories,
-        IFamilyRelevantContext families,
-        ICurrentUserAccessor currentUser
+        IFamilyResolver families
         ) : IRequestHandler<ImportTransactionsRequest, Result<ImportResult>>
 {
     public async ValueTask<Result<ImportResult>> Handle(ImportTransactionsRequest req, CancellationToken ct)
@@ -30,7 +29,7 @@ public class ImportTransactionsHandler(
         if (parsed.Rows.Count == 0 && parsed.Errors.Count > 0)
             return new ImportResult(0, 0, 0, parsed.Errors);
 
-        var familyId = await ResolveFamilyId(ct);
+        var familyId = await families.ResolveFamilyIdAsync(ct);
         var allErrors = new List<string>(parsed.Errors);
 
         var existingAccounts = await accounts.Accounts
@@ -58,41 +57,5 @@ public class ImportTransactionsHandler(
         allErrors.AddRange(result.Errors);
 
         return new ImportResult(result.Imported, result.Skipped, result.Transfers, allErrors);
-    }
-
-    private async ValueTask<Guid> ResolveFamilyId(CancellationToken ct)
-    {
-        var user = currentUser.Get();
-
-        if (!string.IsNullOrWhiteSpace(user.LookupKey))
-        {
-            var existingUser = await families.Users
-                .Where(u => u.Email == user.LookupKey)
-                .Select(u => (Guid?)u.FamilyId)
-                .FirstOrDefaultAsync(ct);
-
-            if (existingUser.HasValue)
-                return existingUser.Value;
-        }
-
-        var anyFamily = await families.Families.Select(f => (Guid?)f.Id).FirstOrDefaultAsync(ct);
-        if (anyFamily.HasValue)
-            return anyFamily.Value;
-
-        var family = new Family { Id = Guid.NewGuid(), Name = user.Name ?? "Family" };
-        families.Families.Add(family);
-
-        if (!string.IsNullOrWhiteSpace(user.LookupKey))
-        {
-            families.Users.Add(new User
-            {
-                Id = user.Id ?? Guid.NewGuid(),
-                FamilyId = family.Id,
-                Email = user.LookupKey!,
-                DisplayName = user.Name ?? user.LookupKey!
-            });
-        }
-
-        return family.Id;
     }
 }

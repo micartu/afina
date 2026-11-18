@@ -6,12 +6,14 @@ using AfinApp.ApiService.Features.Transactions.Requests;
 
 namespace AfinApp.ApiService.Features.Transactions;
 
-public class UpdateTransactionHandler(ITransactionRelevantContext ctx, IValidator<ITransactionRequest> val) : IRequestHandler<UpdateTransactionRequest, Result<TransactionResponse>>
+public class UpdateTransactionHandler(ITransactionRelevantContext ctx, IValidator<ITransactionRequest> val, ITransactionActorGuard actors) : IRequestHandler<UpdateTransactionRequest, Result<TransactionResponse>>
 {
     public async ValueTask<Result<TransactionResponse>> Handle(UpdateTransactionRequest req, CancellationToken ct)
     {
         if (!(await val.ValidateAsync(req, ct)).IsValid)
             return new Error(ErrorType.Validation, "Validation.Failed", "Validation failed");
+        if (await actors.FindViolationAsync(req, ct) is { } actorViolation)
+            return actorViolation;
         var item = await ctx.Transactions.FindAsync([req.Id], ct);
         if (item == null)
             return new Error(ErrorType.NotFound, "Transaction.NotFound", "Not found");

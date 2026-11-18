@@ -1,0 +1,973 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4C93D93830AB3B21001CADFE /* AfinaNet in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6202130A9E00000F3D7C0 /* AfinaNet */; };
+		4C93D93930AB3B21001CADFE /* Caching in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201D30A9D7C000F3D7C0 /* Caching */; };
+		4C93D93A30AB3B21001CADFE /* Atlantis in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC61FDE30A9BDFC00F3D7C0 /* Atlantis */; };
+		4C93D93B30AB3B21001CADFE /* NeedleFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC61FE130A9BE3A00F3D7C0 /* NeedleFoundation */; };
+		4C93D93C30AB3B21001CADFE /* CommonFun in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6200F30A9D68A00F3D7C0 /* CommonFun */; };
+		4C93D93D30AB3B21001CADFE /* LocaFun in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201130A9D69100F3D7C0 /* LocaFun */; };
+		4C93D93E30AB3B21001CADFE /* StorageKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201330A9D69900F3D7C0 /* StorageKit */; };
+		4C93D93F30AB3B21001CADFE /* CommonNetworking in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201730A9D6A500F3D7C0 /* CommonNetworking */; };
+		4C93D94030AB3B21001CADFE /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201930A9D6AB00F3D7C0 /* Networking */; };
+		4C93D94130AB3B21001CADFE /* KeyValueStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201B30A9D6B400F3D7C0 /* KeyValueStorage */; };
+		4CC61FDF30A9BDFC00F3D7C0 /* Atlantis in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC61FDE30A9BDFC00F3D7C0 /* Atlantis */; };
+		4CC61FE230A9BE3A00F3D7C0 /* NeedleFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC61FE130A9BE3A00F3D7C0 /* NeedleFoundation */; };
+		4CC6201030A9D68A00F3D7C0 /* CommonFun in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6200F30A9D68A00F3D7C0 /* CommonFun */; };
+		4CC6201230A9D69100F3D7C0 /* LocaFun in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201130A9D69100F3D7C0 /* LocaFun */; };
+		4CC6201430A9D69900F3D7C0 /* StorageKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201330A9D69900F3D7C0 /* StorageKit */; };
+		4CC6201630A9D69F00F3D7C0 /* Caching in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201530A9D69F00F3D7C0 /* Caching */; };
+		4CC6201830A9D6A500F3D7C0 /* CommonNetworking in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201730A9D6A500F3D7C0 /* CommonNetworking */; };
+		4CC6201A30A9D6AB00F3D7C0 /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201930A9D6AB00F3D7C0 /* Networking */; };
+		4CC6201C30A9D6B400F3D7C0 /* KeyValueStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201B30A9D6B400F3D7C0 /* KeyValueStorage */; };
+		AF0000000000000000C00001 /* AfinaNet in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00001 /* AfinaNet */; };
+		AF0000000000000000C00002 /* Atlantis in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00002 /* Atlantis */; };
+		AF0000000000000000C00003 /* NeedleFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00003 /* NeedleFoundation */; };
+		AF0000000000000000C00004 /* CommonFun in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00004 /* CommonFun */; };
+		AF0000000000000000C00005 /* LocaFun in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00005 /* LocaFun */; };
+		AF0000000000000000C00006 /* StorageKit in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00006 /* StorageKit */; };
+		AF0000000000000000C00007 /* Caching in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00007 /* Caching */; };
+		AF0000000000000000C00008 /* CommonNetworking in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00008 /* CommonNetworking */; };
+		AF0000000000000000C00009 /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B00009 /* Networking */; };
+		AF0000000000000000C0000A /* KeyValueStorage in Frameworks */ = {isa = PBXBuildFile; productRef = AF0000000000000000B0000A /* KeyValueStorage */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4CD275FE30939125008B8DE0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4CD275E330939124008B8DE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4CD275EA30939124008B8DE0;
+			remoteInfo = Afina;
+		};
+		4CD2760830939126008B8DE0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4CD275E330939124008B8DE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4CD275EA30939124008B8DE0;
+			remoteInfo = Afina;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		4CD275EB30939124008B8DE0 /* Afina.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Afina.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4CD275FD30939125008B8DE0 /* AfinaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AfinaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4CD2760730939126008B8DE0 /* AfinaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AfinaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AF0000000000000000A00005 /* Afina.alpha.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Afina.alpha.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4CD275ED30939124008B8DE0 /* Afina */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Afina;
+			sourceTree = "<group>";
+		};
+		4CD2760030939126008B8DE0 /* AfinaTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AfinaTests;
+			sourceTree = "<group>";
+		};
+		4CD2760A30939126008B8DE0 /* AfinaUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AfinaUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4CD275E830939124008B8DE0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				4C93D93830AB3B21001CADFE /* AfinaNet in Frameworks */,
+				4CC6201630A9D69F00F3D7C0 /* Caching in Frameworks */,
+				4CC61FE230A9BE3A00F3D7C0 /* NeedleFoundation in Frameworks */,
+				4CC6201A30A9D6AB00F3D7C0 /* Networking in Frameworks */,
+				4CC6201030A9D68A00F3D7C0 /* CommonFun in Frameworks */,
+				4CC6201430A9D69900F3D7C0 /* StorageKit in Frameworks */,
+				4CC6201830A9D6A500F3D7C0 /* CommonNetworking in Frameworks */,
+				4CC61FDF30A9BDFC00F3D7C0 /* Atlantis in Frameworks */,
+				4CC6201C30A9D6B400F3D7C0 /* KeyValueStorage in Frameworks */,
+				4CC6201230A9D69100F3D7C0 /* LocaFun in Frameworks */,
+			);
+		};
+		4CD275FA30939125008B8DE0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				4C93D93D30AB3B21001CADFE /* LocaFun in Frameworks */,
+				4C93D93A30AB3B21001CADFE /* Atlantis in Frameworks */,
+				4C93D94030AB3B21001CADFE /* Networking in Frameworks */,
+				4C93D93B30AB3B21001CADFE /* NeedleFoundation in Frameworks */,
+				4C93D93930AB3B21001CADFE /* Caching in Frameworks */,
+				4C93D93F30AB3B21001CADFE /* CommonNetworking in Frameworks */,
+				4C93D93C30AB3B21001CADFE /* CommonFun in Frameworks */,
+				4C93D94130AB3B21001CADFE /* KeyValueStorage in Frameworks */,
+				4C93D93E30AB3B21001CADFE /* StorageKit in Frameworks */,
+			);
+		};
+		4CD2760430939126008B8DE0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		AF0000000000000000A00003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				AF0000000000000000C00001 /* AfinaNet in Frameworks */,
+				AF0000000000000000C00002 /* Atlantis in Frameworks */,
+				AF0000000000000000C00003 /* NeedleFoundation in Frameworks */,
+				AF0000000000000000C00004 /* CommonFun in Frameworks */,
+				AF0000000000000000C00005 /* LocaFun in Frameworks */,
+				AF0000000000000000C00006 /* StorageKit in Frameworks */,
+				AF0000000000000000C00007 /* Caching in Frameworks */,
+				AF0000000000000000C00008 /* CommonNetworking in Frameworks */,
+				AF0000000000000000C00009 /* Networking in Frameworks */,
+				AF0000000000000000C0000A /* KeyValueStorage in Frameworks */,
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4CC6200E30A9D68A00F3D7C0 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		4CD275E230939124008B8DE0 = {
+			isa = PBXGroup;
+			children = (
+				4CD275ED30939124008B8DE0 /* Afina */,
+				4CD2760030939126008B8DE0 /* AfinaTests */,
+				4CD2760A30939126008B8DE0 /* AfinaUITests */,
+				4CC6200E30A9D68A00F3D7C0 /* Frameworks */,
+				4CD275EC30939124008B8DE0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4CD275EC30939124008B8DE0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4CD275EB30939124008B8DE0 /* Afina.app */,
+				AF0000000000000000A00005 /* Afina.alpha.app */,
+				4CD275FD30939125008B8DE0 /* AfinaTests.xctest */,
+				4CD2760730939126008B8DE0 /* AfinaUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4CD275EA30939124008B8DE0 /* Afina */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4CD2760F30939126008B8DE0 /* Build configuration list for PBXNativeTarget "Afina" */;
+			buildPhases = (
+				4CD275E730939124008B8DE0 /* Sources */,
+				4CD275E830939124008B8DE0 /* Frameworks */,
+				4CD275E930939124008B8DE0 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				4CD275ED30939124008B8DE0 /* Afina */,
+			);
+			name = Afina;
+			packageProductDependencies = (
+				4CC6202130A9E00000F3D7C0 /* AfinaNet */,
+				4CC61FDE30A9BDFC00F3D7C0 /* Atlantis */,
+				4CC61FE130A9BE3A00F3D7C0 /* NeedleFoundation */,
+				4CC6200F30A9D68A00F3D7C0 /* CommonFun */,
+				4CC6201130A9D69100F3D7C0 /* LocaFun */,
+				4CC6201330A9D69900F3D7C0 /* StorageKit */,
+				4CC6201530A9D69F00F3D7C0 /* Caching */,
+				4CC6201730A9D6A500F3D7C0 /* CommonNetworking */,
+				4CC6201930A9D6AB00F3D7C0 /* Networking */,
+				4CC6201B30A9D6B400F3D7C0 /* KeyValueStorage */,
+			);
+			productName = Afina;
+			productReference = 4CD275EB30939124008B8DE0 /* Afina.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4CD275FC30939125008B8DE0 /* AfinaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4CD2761230939126008B8DE0 /* Build configuration list for PBXNativeTarget "AfinaTests" */;
+			buildPhases = (
+				4CD275F930939125008B8DE0 /* Sources */,
+				4CD275FA30939125008B8DE0 /* Frameworks */,
+				4CD275FB30939125008B8DE0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4CD275FF30939125008B8DE0 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4CD2760030939126008B8DE0 /* AfinaTests */,
+			);
+			name = AfinaTests;
+			packageProductDependencies = (
+				4CC6201D30A9D7C000F3D7C0 /* Caching */,
+				4CC61FDE30A9BDFC00F3D7C0 /* Atlantis */,
+				4CC61FE130A9BE3A00F3D7C0 /* NeedleFoundation */,
+				4CC6200F30A9D68A00F3D7C0 /* CommonFun */,
+				4CC6201130A9D69100F3D7C0 /* LocaFun */,
+				4CC6201330A9D69900F3D7C0 /* StorageKit */,
+				4CC6201730A9D6A500F3D7C0 /* CommonNetworking */,
+				4CC6201930A9D6AB00F3D7C0 /* Networking */,
+				4CC6201B30A9D6B400F3D7C0 /* KeyValueStorage */,
+			);
+			productName = AfinaTests;
+			productReference = 4CD275FD30939125008B8DE0 /* AfinaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4CD2760630939126008B8DE0 /* AfinaUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4CD2761530939126008B8DE0 /* Build configuration list for PBXNativeTarget "AfinaUITests" */;
+			buildPhases = (
+				4CD2760330939126008B8DE0 /* Sources */,
+				4CD2760430939126008B8DE0 /* Frameworks */,
+				4CD2760530939126008B8DE0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4CD2760930939126008B8DE0 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4CD2760A30939126008B8DE0 /* AfinaUITests */,
+			);
+			name = AfinaUITests;
+			productName = AfinaUITests;
+			productReference = 4CD2760730939126008B8DE0 /* AfinaUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		AF0000000000000000A00001 /* Afina.alpha */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AF0000000000000000A00006 /* Build configuration list for PBXNativeTarget "Afina.alpha" */;
+			buildPhases = (
+				AF0000000000000000A00002 /* Sources */,
+				AF0000000000000000A00003 /* Frameworks */,
+				AF0000000000000000A00004 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				4CD275ED30939124008B8DE0 /* Afina */,
+			);
+			name = Afina.alpha;
+			packageProductDependencies = (
+				AF0000000000000000B00001 /* AfinaNet */,
+				AF0000000000000000B00002 /* Atlantis */,
+				AF0000000000000000B00003 /* NeedleFoundation */,
+				AF0000000000000000B00004 /* CommonFun */,
+				AF0000000000000000B00005 /* LocaFun */,
+				AF0000000000000000B00006 /* StorageKit */,
+				AF0000000000000000B00007 /* Caching */,
+				AF0000000000000000B00008 /* CommonNetworking */,
+				AF0000000000000000B00009 /* Networking */,
+				AF0000000000000000B0000A /* KeyValueStorage */,
+			);
+			productName = Afina.alpha;
+			productReference = AF0000000000000000A00005 /* Afina.alpha.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4CD275E330939124008B8DE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2710;
+				LastUpgradeCheck = 2710;
+				TargetAttributes = {
+					4CD275EA30939124008B8DE0 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					4CD275FC30939125008B8DE0 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = 4CD275EA30939124008B8DE0;
+					};
+					4CD2760630939126008B8DE0 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = 4CD275EA30939124008B8DE0;
+					};
+				};
+			};
+			buildConfigurationList = 4CD275E630939124008B8DE0 /* Build configuration list for PBXProject "Afina" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4CD275E230939124008B8DE0;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4CC61FDD30A9BDFC00F3D7C0 /* XCRemoteSwiftPackageReference "atlantis" */,
+				4CC61FE030A9BE3A00F3D7C0 /* XCRemoteSwiftPackageReference "needle" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4CD275EC30939124008B8DE0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4CD275EA30939124008B8DE0 /* Afina */,
+				AF0000000000000000A00001 /* Afina.alpha */,
+				4CD275FC30939125008B8DE0 /* AfinaTests */,
+				4CD2760630939126008B8DE0 /* AfinaUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4CD275E930939124008B8DE0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		4CD275FB30939125008B8DE0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		4CD2760530939126008B8DE0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		AF0000000000000000A00004 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4CD275E730939124008B8DE0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		4CD275F930939125008B8DE0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		4CD2760330939126008B8DE0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		AF0000000000000000A00002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4CD275FF30939125008B8DE0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4CD275EA30939124008B8DE0 /* Afina */;
+			targetProxy = 4CD275FE30939125008B8DE0 /* PBXContainerItemProxy */;
+		};
+		4CD2760930939126008B8DE0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4CD275EA30939124008B8DE0 /* Afina */;
+			targetProxy = 4CD2760830939126008B8DE0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4CD2760D30939126008B8DE0 /* Debug configuration for PBXProject "Afina" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		4CD2760E30939126008B8DE0 /* Release configuration for PBXProject "Afina" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		4CD2761030939126008B8DE0 /* Debug configuration for PBXNativeTarget "Afina" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				AFINA_API_BASE_URL = "http://localhost:5455";
+				AFINA_DISPLAY_NAME = Afina;
+				AFINA_KEYCLOAK_CLIENT_ID = webfrontend;
+				AFINA_KEYCLOAK_CLIENT_SECRET = O94wFQrYPY4Eg2AZvMUQFR71203FwC1r;
+				AFINA_KEYCLOAK_REALM = afinapp;
+				AFINA_KEYCLOAK_URL = "http://localhost:8080";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.Afina;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		4CD2761130939126008B8DE0 /* Release configuration for PBXNativeTarget "Afina" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				AFINA_API_BASE_URL = "http://localhost:5455";
+				AFINA_DISPLAY_NAME = Afina;
+				AFINA_KEYCLOAK_CLIENT_ID = webfrontend;
+				AFINA_KEYCLOAK_CLIENT_SECRET = O94wFQrYPY4Eg2AZvMUQFR71203FwC1r;
+				AFINA_KEYCLOAK_REALM = afinapp;
+				AFINA_KEYCLOAK_URL = "http://localhost:8080";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.Afina;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		4CD2761330939126008B8DE0 /* Debug configuration for PBXNativeTarget "AfinaTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.AfinaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Afina.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Afina";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		4CD2761430939126008B8DE0 /* Release configuration for PBXNativeTarget "AfinaTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.AfinaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Afina.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Afina";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		4CD2761630939126008B8DE0 /* Debug configuration for PBXNativeTarget "AfinaUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.AfinaUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_TARGET_NAME = Afina;
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		4CD2761730939126008B8DE0 /* Release configuration for PBXNativeTarget "AfinaUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.AfinaUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_TARGET_NAME = Afina;
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		AF0000000000000000A00007 /* Debug configuration for PBXNativeTarget "Afina.alpha" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				AFINA_API_BASE_URL = "http://localhost:5455";
+				AFINA_DISPLAY_NAME = "Afina α";
+				AFINA_KEYCLOAK_CLIENT_ID = webfrontend;
+				AFINA_KEYCLOAK_CLIENT_SECRET = O94wFQrYPY4Eg2AZvMUQFR71203FwC1r;
+				AFINA_KEYCLOAK_REALM = afinapp;
+				AFINA_KEYCLOAK_URL = "http://localhost:8080";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 0.1;
+				OTHER_SWIFT_FLAGS = "-DALPHA";
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.Afina.alpha;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		AF0000000000000000A00008 /* Release configuration for PBXNativeTarget "Afina.alpha" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				AFINA_API_BASE_URL = "http://localhost:5455";
+				AFINA_DISPLAY_NAME = "Afina α";
+				AFINA_KEYCLOAK_CLIENT_ID = webfrontend;
+				AFINA_KEYCLOAK_CLIENT_SECRET = O94wFQrYPY4Eg2AZvMUQFR71203FwC1r;
+				AFINA_KEYCLOAK_REALM = afinapp;
+				AFINA_KEYCLOAK_URL = "http://localhost:8080";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76ZPG43W79;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 0.1;
+				OTHER_SWIFT_FLAGS = "-DALPHA";
+				PRODUCT_BUNDLE_IDENTIFIER = com.bearmoni.Afina.alpha;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4CD275E630939124008B8DE0 /* Build configuration list for PBXProject "Afina" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CD2760D30939126008B8DE0 /* Debug configuration for PBXProject "Afina" */,
+				4CD2760E30939126008B8DE0 /* Release configuration for PBXProject "Afina" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		4CD2760F30939126008B8DE0 /* Build configuration list for PBXNativeTarget "Afina" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CD2761030939126008B8DE0 /* Debug configuration for PBXNativeTarget "Afina" */,
+				4CD2761130939126008B8DE0 /* Release configuration for PBXNativeTarget "Afina" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		4CD2761230939126008B8DE0 /* Build configuration list for PBXNativeTarget "AfinaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CD2761330939126008B8DE0 /* Debug configuration for PBXNativeTarget "AfinaTests" */,
+				4CD2761430939126008B8DE0 /* Release configuration for PBXNativeTarget "AfinaTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		4CD2761530939126008B8DE0 /* Build configuration list for PBXNativeTarget "AfinaUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CD2761630939126008B8DE0 /* Debug configuration for PBXNativeTarget "AfinaUITests" */,
+				4CD2761730939126008B8DE0 /* Release configuration for PBXNativeTarget "AfinaUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		AF0000000000000000A00006 /* Build configuration list for PBXNativeTarget "Afina.alpha" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AF0000000000000000A00007 /* Debug configuration for PBXNativeTarget "Afina.alpha" */,
+				AF0000000000000000A00008 /* Release configuration for PBXNativeTarget "Afina.alpha" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4CC61FDD30A9BDFC00F3D7C0 /* XCRemoteSwiftPackageReference "atlantis" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ProxymanApp/atlantis";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+		4CC61FE030A9BE3A00F3D7C0 /* XCRemoteSwiftPackageReference "needle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/uber/needle.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.24.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4CC61FDE30A9BDFC00F3D7C0 /* Atlantis */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CC61FDD30A9BDFC00F3D7C0 /* XCRemoteSwiftPackageReference "atlantis" */;
+			productName = Atlantis;
+		};
+		4CC61FE130A9BE3A00F3D7C0 /* NeedleFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CC61FE030A9BE3A00F3D7C0 /* XCRemoteSwiftPackageReference "needle" */;
+			productName = NeedleFoundation;
+		};
+		4CC6200F30A9D68A00F3D7C0 /* CommonFun */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CommonFun;
+		};
+		4CC6201130A9D69100F3D7C0 /* LocaFun */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LocaFun;
+		};
+		4CC6201330A9D69900F3D7C0 /* StorageKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = StorageKit;
+		};
+		4CC6201530A9D69F00F3D7C0 /* Caching */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Caching;
+		};
+		4CC6201730A9D6A500F3D7C0 /* CommonNetworking */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CommonNetworking;
+		};
+		4CC6201930A9D6AB00F3D7C0 /* Networking */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Networking;
+		};
+		4CC6201B30A9D6B400F3D7C0 /* KeyValueStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyValueStorage;
+		};
+		4CC6201D30A9D7C000F3D7C0 /* Caching */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Caching;
+		};
+		4CC6202130A9E00000F3D7C0 /* AfinaNet */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AfinaNet;
+		};
+		AF0000000000000000B00001 /* AfinaNet */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AfinaNet;
+		};
+		AF0000000000000000B00002 /* Atlantis */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Atlantis;
+		};
+		AF0000000000000000B00003 /* NeedleFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NeedleFoundation;
+		};
+		AF0000000000000000B00004 /* CommonFun */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CommonFun;
+		};
+		AF0000000000000000B00005 /* LocaFun */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LocaFun;
+		};
+		AF0000000000000000B00006 /* StorageKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = StorageKit;
+		};
+		AF0000000000000000B00007 /* Caching */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Caching;
+		};
+		AF0000000000000000B00008 /* CommonNetworking */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CommonNetworking;
+		};
+		AF0000000000000000B00009 /* Networking */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Networking;
+		};
+		AF0000000000000000B0000A /* KeyValueStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyValueStorage;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4CD275E330939124008B8DE0 /* Project object */;
+	validationLevel = 1;
+}

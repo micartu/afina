@@ -10,3 +10,4 @@ aspire-output/
 coverage-report/
 coverage.cobertura.xml
 result.cobertura.xml
+.postman

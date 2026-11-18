@@ -14,11 +14,12 @@ public class CreateTransactionHandlerTests
 {
     private readonly ITransactionRelevantContext _context = Substitute.For<ITransactionRelevantContext>();
     private readonly IValidator<ITransactionRequest> _validator = Substitute.For<IValidator<ITransactionRequest>>();
+    private readonly ITransactionActorGuard _actors = Substitute.For<ITransactionActorGuard>();
     private readonly CreateTransactionHandler _handler;
 
     public CreateTransactionHandlerTests()
     {
-        _handler = new CreateTransactionHandler(_context, _validator);
+        _handler = new CreateTransactionHandler(_context, _validator, _actors);
     }
 
     [Fact]
