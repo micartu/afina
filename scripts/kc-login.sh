@@ -1,12 +1,15 @@
-﻿#!/bin/bash
+#!/bin/bash
 
 # Obtain a Keycloak access token for the AfinApp `webfrontend` client via the
 # Resource Owner Password Credentials grant — handy for exercising the .NET API
 # with curl without driving a browser through the NextAuth flow.
 #
+# Only works for confidential clients with "Direct Access Grants" enabled; the
+# realm currently has users but no demo password, so reset one first:
+#   ./scripts/kc-login.sh michael afina123
+#
 # Usage:
-#   ./scripts/kc-login.sh                      # prints the token
-#   ./scripts/kc-login.sh user pass            # other credentials
+#   ./scripts/kc-login.sh user pass            # credentials are required
 #   TOKEN=$(./scripts/kc-login.sh)             # capture for later calls
 #
 # Environment overrides:
@@ -21,8 +24,13 @@ KC_URL="${KC_URL:-http://localhost:8080}"
 KC_REALM="${KC_REALM:-afinapp}"
 KC_CLIENT="${KC_CLIENT:-webfrontend}"
 
-USERNAME="${1}"
-PASSWORD="${2}"
+if [[ $# -lt 2 ]]; then
+    echo "usage: $(basename "$0") <username> <password>" >&2
+    exit 2
+fi
+
+USERNAME="$1"
+PASSWORD="$2"
 
 # Fall back to the frontend's .env.local so the secret is not duplicated here.
 if [[ -z "${KC_SECRET:-}" ]]; then
