@@ -14,7 +14,7 @@ public class FamilyModuleTests
 {
     private readonly IMediator _mediator = Substitute.For<IMediator>();
 
-    private static FamilyResponse Response() => new(Guid.NewGuid(), "Smith Household");
+    private static FamilyResponse Response() => new(Guid.NewGuid(), "Smith Household", "kc-subject-of-the-caller");
 
     [Fact]
     public async Task GetAll_ReturnsOk()

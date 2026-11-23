@@ -2,10 +2,7 @@ using AfinApp.ApiService.Features.Transactions;
 using AfinApp.ApiService.Features.Transactions.Requests;
 using AfinApp.ApiService.Features.Users;
 using AfinApp.ApiService.Tests.Helpers;
-using AfinApp.Data.Context;
 using AfinApp.Data.Entities;
-using Microsoft.EntityFrameworkCore;
-using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -13,16 +10,7 @@ namespace AfinApp.ApiService.Tests.Features.Transactions;
 
 public class TransactionActorGuardTests
 {
-    private readonly IFamilyRelevantContext _context = Substitute.For<IFamilyRelevantContext>();
-    private readonly IFamilyLookup _families = Substitute.For<IFamilyLookup>();
-    private readonly DbSet<User> _users = Substitute.For<DbSet<User>, IAsyncEnumerable<User>>();
-    private readonly TransactionActorGuard _guard;
-
-    public TransactionActorGuardTests()
-    {
-        _context.Users.Returns(_users);
-        _guard = new TransactionActorGuard(_context, _families);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     private static CreateTransactionRequest RequestWithActor(Guid? actorId) => new(
         Guid.NewGuid(), null, actorId, -10m, DateTime.UtcNow, "Coffee", TransactionType.Expense, null);
@@ -30,45 +18,65 @@ public class TransactionActorGuardTests
     [Fact]
     public async Task WhenNoMemberIsAttributed_NoViolation()
     {
-        var violation = await _guard.FindViolationAsync(
-            RequestWithActor(null), CancellationToken.None);
+        using var context = TestContext.Create();
+        var guard = new TransactionActorGuard(context, _owner);
+
+        var violation = await guard.FindViolationAsync(RequestWithActor(null), CancellationToken.None);
 
         violation.ShouldBeNull();
     }
 
     [Fact]
-    public async Task WhenTheMemberBelongsToTheFamily_NoViolation()
+    public async Task WhenTheMemberBelongsToTheCaller_NoViolation()
     {
-        var familyId = Guid.NewGuid();
-        var member = new User { Id = Guid.NewGuid(), FamilyId = familyId, Email = "a@b.c", DisplayName = "Anna" };
-        _families.FindFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(familyId);
-        ((IAsyncEnumerable<User>)_users).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<User>(new[] { member }));
+        using var context = TestContext.Create();
+        var member = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Email = "a@b.c",
+            DisplayName = "Anna"
+        };
+        context.Users.Add(member);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var violation = await _guard.FindViolationAsync(
-            RequestWithActor(member.Id), CancellationToken.None);
+        var guard = new TransactionActorGuard(context, _owner);
+        var violation = await guard.FindViolationAsync(RequestWithActor(member.Id), CancellationToken.None);
 
         violation.ShouldBeNull();
     }
 
     [Fact]
-    public async Task WhenTheMemberBelongsToAnotherFamily_ItIsRejected()
+    public async Task WhenTheMemberBelongsToSomebodyElse_ItIsRejected()
     {
-        var mine = Guid.NewGuid();
+        using var context = TestContext.Create();
         var somebodyElse = new User
         {
             Id = Guid.NewGuid(),
             FamilyId = Guid.NewGuid(),
+            OwnerId = "somebody-else",
             Email = "x@y.z",
             DisplayName = "Stranger"
         };
-        _families.FindFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(mine);
-        ((IAsyncEnumerable<User>)_users).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<User>(new[] { somebodyElse }));
+        context.Users.Add(somebodyElse);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var violation = await _guard.FindViolationAsync(
-            RequestWithActor(somebodyElse.Id), CancellationToken.None);
+        var guard = new TransactionActorGuard(context, _owner);
+        var violation = await guard.FindViolationAsync(RequestWithActor(somebodyElse.Id), CancellationToken.None);
 
         violation.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task WhenTheCallerIsAnonymous_ItIsRejected()
+    {
+        using var context = TestContext.Create();
+        var guard = new TransactionActorGuard(context, OwnerAccessorStub.Anonymous());
+
+        var violation = await guard.FindViolationAsync(RequestWithActor(Guid.NewGuid()), CancellationToken.None);
+
+        violation.ShouldNotBeNull();
+        violation!.Code.ShouldBe("Auth.Unauthorized");
     }
 }

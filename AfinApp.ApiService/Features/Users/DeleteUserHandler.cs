@@ -8,19 +8,20 @@ namespace AfinApp.ApiService.Features.Users;
 
 /// <summary>
 /// Removes a family member. Transactions they were attributed to keep the reference,
-/// so the history stays intact.
+/// so the history stays intact. Only members owned by the caller can be removed.
 /// </summary>
-public class DeleteUserHandler(IFamilyRelevantContext ctx, IFamilyLookup families)
+public class DeleteUserHandler(IFamilyRelevantContext ctx, IOwnerAccessor owner)
     : IRequestHandler<DeleteUserRequest, Result<bool>>
 {
     public async ValueTask<Result<bool>> Handle(DeleteUserRequest req, CancellationToken ct)
     {
-        var familyId = await families.FindFamilyIdAsync(ct);
-        if (familyId is not { } id)
-            return new Error(ErrorType.NotFound, "User.NotFound", "Family member not found");
+        var ownership = owner.GetOwner();
+        if (ownership is not { IsSuccess: true })
+            return ownership.Error!;
+        var ownerId = ownership.Value!;
 
         var users = await ctx.Users.ToListAsync(ct);
-        var item = users.FirstOrDefault(u => u.Id == req.Id && u.FamilyId == id);
+        var item = users.FirstOrDefault(u => u.Id == req.Id && u.OwnerId == ownerId);
         if (item is null)
             return new Error(ErrorType.NotFound, "User.NotFound", "Family member not found");
 

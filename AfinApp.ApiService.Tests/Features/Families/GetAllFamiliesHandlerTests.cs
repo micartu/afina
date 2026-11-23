@@ -1,10 +1,8 @@
 using AfinApp.ApiService.Features.Families;
 using AfinApp.ApiService.Features.Families.Requests;
+using AfinApp.ApiService.Features.Users;
 using AfinApp.ApiService.Tests.Helpers;
-using AfinApp.Data.Context;
 using AfinApp.Data.Entities;
-using Microsoft.EntityFrameworkCore;
-using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -12,25 +10,35 @@ namespace AfinApp.ApiService.Tests.Features.Families;
 
 public class GetAllFamiliesHandlerTests
 {
-    private readonly IFamilyRelevantContext _context = Substitute.For<IFamilyRelevantContext>();
-    private readonly DbSet<Family> _families = Substitute.For<DbSet<Family>, IAsyncEnumerable<Family>>();
-    private readonly GetAllFamiliesHandler _handler;
-
-    public GetAllFamiliesHandlerTests()
-    {
-        _context.Families.Returns(_families);
-        _handler = new GetAllFamiliesHandler(_context);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     [Fact]
-    public async Task Handle_WhenFamiliesExist_ReturnsAllFamiliesMapped()
+    public async Task Handle_ReturnsOnlyTheCallersFamilies()
     {
-        var smiths = new Family { Id = Guid.NewGuid(), Name = "Smith Household" };
-        var does = new Family { Id = Guid.NewGuid(), Name = "Doe Household" };
-        ((IAsyncEnumerable<Family>)_families).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<Family>(new[] { smiths, does }));
+        using var context = TestContext.Create();
+        var smiths = new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Smith Household"
+        };
+        var does = new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Doe Household"
+        };
+        var somebodyElses = new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            Name = "Their Household"
+        };
+        context.Families.AddRange(smiths, does, somebodyElses);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await _handler.Handle(new GetAllFamiliesRequest(), CancellationToken.None);
+        var handler = new GetAllFamiliesHandler(context, _owner);
+        var result = await handler.Handle(new GetAllFamiliesRequest(), CancellationToken.None);
 
         var responses = result.ToList();
         responses.Count.ShouldBe(2);
@@ -39,12 +47,19 @@ public class GetAllFamiliesHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenNoFamiliesExist_ReturnsEmptyCollection()
+    public async Task Handle_WhenTheCallerIsAnonymous_ReturnsNothing()
     {
-        ((IAsyncEnumerable<Family>)_families).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<Family>(Array.Empty<Family>()));
+        using var context = TestContext.Create();
+        context.Families.Add(new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Smith Household"
+        });
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await _handler.Handle(new GetAllFamiliesRequest(), CancellationToken.None);
+        var handler = new GetAllFamiliesHandler(context, OwnerAccessorStub.Anonymous());
+        var result = await handler.Handle(new GetAllFamiliesRequest(), CancellationToken.None);
 
         result.ShouldBeEmpty();
     }

@@ -1,7 +1,6 @@
 using AfinApp.ApiService.Features.Users;
 using AfinApp.ApiService.Features.Users.Requests;
 using AfinApp.ApiService.Tests.Helpers;
-using AfinApp.Data.Context;
 using AfinApp.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -12,43 +11,45 @@ namespace AfinApp.ApiService.Tests.Features.Users;
 
 public class GetAllUsersHandlerTests
 {
-    private readonly IFamilyRelevantContext _context = Substitute.For<IFamilyRelevantContext>();
-    private readonly IFamilyLookup _families = Substitute.For<IFamilyLookup>();
-    private readonly DbSet<User> _users = Substitute.For<DbSet<User>, IAsyncEnumerable<User>>();
-    private readonly GetAllUsersHandler _handler;
-
-    public GetAllUsersHandlerTests()
-    {
-        _context.Users.Returns(_users);
-        _handler = new GetAllUsersHandler(_context, _families);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     [Fact]
-    public async Task Handle_WhenTheCallerHasNoFamily_ReturnsNoMembers()
+    public async Task Handle_WhenTheCallerIsAnonymous_ReturnsNoMembers()
     {
-        _families.FindFamilyIdAsync(Arg.Any<CancellationToken>()).Returns((Guid?)null);
+        using var context = TestContext.Create();
+        var handler = new GetAllUsersHandler(context, OwnerAccessorStub.Anonymous());
 
-        var result = (await _handler.Handle(new GetAllUsersRequest(), CancellationToken.None)).ToList();
+        var result = (await handler.Handle(new GetAllUsersRequest(), CancellationToken.None)).ToList();
 
         result.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task Handle_WhenTheFamilyHasMembers_ReturnsThemMapped()
+    public async Task Handle_ReturnsOnlyTheCallersOwnMembers()
     {
+        using var context = TestContext.Create();
         var familyId = Guid.NewGuid();
         var michael = new User
         {
             Id = Guid.NewGuid(),
             FamilyId = familyId,
+            OwnerId = OwnerAccessorStub.DefaultOwner,
             Email = "michael@example.com",
             DisplayName = "Michael"
         };
-        _families.FindFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(familyId);
-        ((IAsyncEnumerable<User>)_users).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<User>(new[] { michael }));
+        var somebodyElse = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            Email = "x@example.com",
+            DisplayName = "Stranger"
+        };
+        context.Users.AddRange(michael, somebodyElse);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = (await _handler.Handle(new GetAllUsersRequest(), CancellationToken.None)).ToList();
+        var handler = new GetAllUsersHandler(context, _owner);
+        var result = (await handler.Handle(new GetAllUsersRequest(), CancellationToken.None)).ToList();
 
         result.Count.ShouldBe(1);
         result[0].Id.ShouldBe(michael.Id);
@@ -59,55 +60,89 @@ public class GetAllUsersHandlerTests
 
 public class CreateUserHandlerTests
 {
-    private readonly IFamilyRelevantContext _context = Substitute.For<IFamilyRelevantContext>();
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
     private readonly IFamilyResolver _families = Substitute.For<IFamilyResolver>();
-    private readonly DbSet<User> _users = Substitute.For<DbSet<User>, IAsyncEnumerable<User>>();
-    private readonly CreateUserHandler _handler;
-
-    public CreateUserHandlerTests()
-    {
-        _context.Users.Returns(_users);
-        _handler = new CreateUserHandler(_context, _families);
-    }
 
     [Fact]
     public async Task Handle_WhenOnlyANameIsGiven_CreatesTheMemberInTheCallersFamily()
     {
+        using var context = TestContext.Create();
         var familyId = Guid.NewGuid();
         _families.ResolveFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(familyId);
-        ((IAsyncEnumerable<User>)_users).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<User>(Array.Empty<User>()));
 
-        var result = await _handler.Handle(new CreateUserRequest(" Anna "), CancellationToken.None);
+        var handler = new CreateUserHandler(context, _families, _owner);
+        var result = await handler.Handle(new CreateUserRequest(" Anna "), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value!.FamilyId.ShouldBe(familyId);
         // a member who never signs in still needs a stable unique key
         result.Value.Email.ShouldNotBeNullOrEmpty();
         result.Value.DisplayName.ShouldBe("Anna");
+        // the member belongs to the caller, so only they can see or delete it
+        var stored = await context.Users.SingleAsync();
+        stored.FamilyId.ShouldBe(familyId);
+        stored.OwnerId.ShouldBe(OwnerAccessorStub.DefaultOwner);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheCallerIsAnonymous_IsUnauthorized()
+    {
+        using var context = TestContext.Create();
+        var handler = new CreateUserHandler(context, _families, OwnerAccessorStub.Anonymous());
+
+        var result = await handler.Handle(new CreateUserRequest("Anna"), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Type.ShouldBe(AfinApp.Data.Shared.ErrorType.Unauthorized);
     }
 }
 
 public class DeleteUserHandlerTests
 {
-    private readonly IFamilyRelevantContext _context = Substitute.For<IFamilyRelevantContext>();
-    private readonly IFamilyLookup _families = Substitute.For<IFamilyLookup>();
-    private readonly DbSet<User> _users = Substitute.For<DbSet<User>, IAsyncEnumerable<User>>();
-    private readonly DeleteUserHandler _handler;
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
-    public DeleteUserHandlerTests()
+    [Fact]
+    public async Task Handle_WhenTheMemberBelongsToSomebodyElse_ReportsNotFound()
     {
-        _context.Users.Returns(_users);
-        _handler = new DeleteUserHandler(_context, _families);
+        using var context = TestContext.Create();
+        var member = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            Email = "other@example.com",
+            DisplayName = "Other"
+        };
+        context.Users.Add(member);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new DeleteUserHandler(context, _owner);
+        var result = await handler.Handle(new DeleteUserRequest(member.Id), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Type.ShouldBe(AfinApp.Data.Shared.ErrorType.NotFound);
+        (await context.Users.CountAsync()).ShouldBe(1);
     }
 
     [Fact]
-    public async Task Handle_WhenTheCallerHasNoFamily_ReportsNotFound()
+    public async Task Handle_WhenTheMemberIsTheCallers_RemovesIt()
     {
-        _families.FindFamilyIdAsync(Arg.Any<CancellationToken>()).Returns((Guid?)null);
+        using var context = TestContext.Create();
+        var member = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Email = "anna@example.com",
+            DisplayName = "Anna"
+        };
+        context.Users.Add(member);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await _handler.Handle(new DeleteUserRequest(Guid.NewGuid()), CancellationToken.None);
+        var handler = new DeleteUserHandler(context, _owner);
+        var result = await handler.Handle(new DeleteUserRequest(member.Id), CancellationToken.None);
 
-        result.IsSuccess.ShouldBeFalse();
+        result.IsSuccess.ShouldBeTrue();
+        (await context.Users.CountAsync()).ShouldBe(0);
     }
 }

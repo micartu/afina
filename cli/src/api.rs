@@ -10,6 +10,9 @@ use crate::config::Settings;
 #[derive(Debug, Clone, Deserialize)]
 pub struct Transaction {
     pub id: String,
+    /// Keycloak subject of the user who owns the row.
+    #[serde(rename = "ownerId", default)]
+    pub owner_id: String,
     #[serde(rename = "accountId")]
     pub account_id: String,
     #[serde(rename = "categoryId")]
@@ -28,6 +31,11 @@ pub struct Transaction {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Account {
     pub id: String,
+    #[serde(rename = "familyId", default)]
+    pub family_id: String,
+    /// Keycloak subject of the user who owns the row.
+    #[serde(rename = "ownerId", default)]
+    pub owner_id: String,
     pub name: String,
     /// `Checking` / `Savings` / `Cash` / `CreditCard` / `Investment`.
     #[serde(rename = "type", deserialize_with = "de_account_type")]
@@ -38,6 +46,9 @@ pub struct Account {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Category {
     pub id: String,
+    /// Keycloak subject of the user who owns the row.
+    #[serde(rename = "ownerId", default)]
+    pub owner_id: String,
     pub name: String,
 }
 

@@ -13,6 +13,7 @@ public static class TransactionExtensions
             i.Date,
             i.Description,
             i.Type,
-            i.TargetAccountId
+            i.TargetAccountId,
+            i.OwnerId
             );
 }

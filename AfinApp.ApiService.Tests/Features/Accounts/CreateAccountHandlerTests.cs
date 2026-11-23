@@ -1,9 +1,11 @@
-﻿using AfinApp.ApiService.Features.Accounts;
+using AfinApp.ApiService.Features.Accounts;
 using AfinApp.ApiService.Features.Accounts.Requests;
-using AfinApp.Data.Context;
+using AfinApp.ApiService.Features.Users;
+using AfinApp.ApiService.Tests.Helpers;
 using AfinApp.Data.Entities;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using Shouldly;
 using Xunit;
@@ -12,46 +14,48 @@ namespace AfinApp.ApiService.Tests.Features.Accounts;
 
 public class CreateAccountHandlerTests
 {
-    private readonly IAccountRelevantContext _context = Substitute.For<IAccountRelevantContext>();
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
+    private readonly IFamilyResolver _families = Substitute.For<IFamilyResolver>();
     private readonly IValidator<IAccountRequest> _validator = Substitute.For<IValidator<IAccountRequest>>();
-    private readonly CreateAccountHandler _handler;
-
-    public CreateAccountHandlerTests()
-    {
-        _handler = new CreateAccountHandler(_context, _validator);
-    }
 
     [Fact]
     public async Task Handle_WhenValidationFails_ReturnsFailureWithoutSaving()
     {
+        using var context = TestContext.Create();
+        var handler = new CreateAccountHandler(context, _validator, _families, _owner);
         var request = new CreateAccountRequest(Guid.NewGuid(), "", AccountType.Checking, "USD", 0m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult([new ValidationFailure("Name", "Name is required")]));
 
-        var result = await _handler.Handle(request, CancellationToken.None);
+        var result = await handler.Handle(request, CancellationToken.None);
 
         result.IsSuccess.ShouldBeFalse();
         result.Error.ShouldNotBeNull();
         result.Error.Code.ShouldBe("Validation.Failed");
-        await _context.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        (await context.Accounts.CountAsync()).ShouldBe(0);
     }
 
     [Fact]
-    public async Task Handle_WhenValid_AddsAccountAndSaves()
+    public async Task Handle_WhenValid_PutsTheAccountInTheCallersFamily()
     {
-        var request = new CreateAccountRequest(Guid.NewGuid(), "Savings", AccountType.Savings, "USD", 100m);
-        _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
+        using var context = TestContext.Create();
+        var myFamily = Guid.NewGuid();
+        _families.ResolveFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(myFamily);
+        _validator.ValidateAsync(Arg.Any<IAccountRequest>(), Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
 
-        _context.SaveChangesAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(1));
+        var handler = new CreateAccountHandler(context, _validator, _families, _owner);
+        // the client asks for somebody else's family; the handler must ignore it
+        var request = new CreateAccountRequest(Guid.NewGuid(), "Savings", AccountType.Savings, "USD", 100m);
 
-        var result = await _handler.Handle(request, CancellationToken.None);
+        var result = await handler.Handle(request, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
         result.Value.Name.ShouldBe("Savings");
         result.Value.Currency.ShouldBe("USD");
-        await _context.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        result.Value.FamilyId.ShouldBe(myFamily);
+        result.Value.OwnerId.ShouldBe(OwnerAccessorStub.DefaultOwner);
+        (await context.Accounts.CountAsync()).ShouldBe(1);
     }
 }

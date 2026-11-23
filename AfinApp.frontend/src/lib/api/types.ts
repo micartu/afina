@@ -4,6 +4,8 @@ export type AccountType = "Checking" | "Savings" | "Cash" | "CreditCard" | "Inve
 
 export interface Transaction {
     id: string;
+    /** Keycloak subject of the user who owns the row; always the signed-in user. */
+    ownerId: string;
     accountId: string;
     categoryId: string | null;
     actorUserId: string | null;
@@ -17,6 +19,8 @@ export interface Transaction {
 export interface Account {
     id: string;
     familyId: string;
+    /** Keycloak subject of the user who owns the row; always the signed-in user. */
+    ownerId: string;
     name: string;
     type: AccountType;
     currency: string;
@@ -25,6 +29,8 @@ export interface Account {
 
 export interface Category {
     id: string;
+    /** Keycloak subject of the user who owns the row; always the signed-in user. */
+    ownerId: string;
     name: string;
     type: TransactionType;
     hexColor: string;
@@ -32,6 +38,8 @@ export interface Category {
 
 export interface Family {
     id: string;
+    /** Keycloak subject of the user who owns the row; always the signed-in user. */
+    ownerId: string;
     name: string;
 }
 

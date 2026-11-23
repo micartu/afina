@@ -1,6 +1,7 @@
 using AfinApp.ApiService.Features.Transactions;
 using AfinApp.Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using AfinApp.ApiService.Tests.Helpers;
 using Shouldly;
 using Xunit;
 
@@ -9,6 +10,7 @@ namespace AfinApp.ApiService.Tests.Features.Transactions;
 public class TransactionImportBuilderTests
 {
     private readonly Guid _familyId = Guid.NewGuid();
+    private readonly string _ownerId = "kc-subject-of-the-caller";
 
     private static TransactionImportBuilder EmptyBuilder() =>
         new([], [], []);
@@ -19,7 +21,7 @@ public class TransactionImportBuilderTests
         var doc = TransactionCsvParser.Parse(TestCsv.Sample);
 
         var builder = EmptyBuilder();
-        var result = builder.Build(_familyId, doc.Rows);
+        var result = builder.Build(_familyId, _ownerId, doc.Rows);
 
         result.Errors.ShouldBeEmpty();
         // 28 rows: 3 transfer pairs stay 6 rows (one per account and per sign)
@@ -36,7 +38,7 @@ public class TransactionImportBuilderTests
         var doc = TransactionCsvParser.Parse(TestCsv.Sample);
         var builder = EmptyBuilder();
 
-        builder.Build(_familyId, doc.Rows);
+        builder.Build(_familyId, _ownerId, doc.Rows);
 
         // A transfer moves money between two accounts, so it is stored as a negative row on the
         // source and a positive row on the target: the two amounts cancel out.
@@ -65,7 +67,7 @@ public class TransactionImportBuilderTests
     {
         var builder = EmptyBuilder();
         var rows = TransactionCsvParser.Parse(TestCsv.Sample).Rows;
-        builder.Build(_familyId, rows);
+        builder.Build(_familyId, _ownerId, rows);
 
         // Every transfer leg is mirrored by another leg of the opposite sign, so transfers never
         // create or destroy money overall — previously a single +amount row credited the target
@@ -84,7 +86,7 @@ public class TransactionImportBuilderTests
     public void Build_NeverCreatesAPositiveOnlyTransfer()
     {
         var builder = EmptyBuilder();
-        builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         var transfers = builder.Transactions.Where(t => t.Type == TransactionType.Transfer).ToList();
         transfers.Count.ShouldBe(6);
@@ -96,7 +98,7 @@ public class TransactionImportBuilderTests
     public void Build_NegativeAmountsBecomeExpenses_PositiveBecomeIncome()
     {
         var builder = EmptyBuilder();
-        builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         builder.Transactions.Where(t => t.Type != TransactionType.Transfer).ShouldAllBe(t =>
             t.Type == (t.Amount > 0 ? TransactionType.Income : TransactionType.Expense));
@@ -106,7 +108,7 @@ public class TransactionImportBuilderTests
     public void Build_CreatesMissingAccountsOncePerName()
     {
         var builder = EmptyBuilder();
-        builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         builder.CreatedAccounts.Select(a => a.Name).ShouldBeUnique();
         builder.CreatedAccounts.ShouldAllBe(a => a.FamilyId == _familyId);
@@ -121,7 +123,7 @@ public class TransactionImportBuilderTests
         var existing = new Account { Id = Guid.NewGuid(), FamilyId = _familyId, Name = "Credit", Currency = "RUB" };
         var builder = new TransactionImportBuilder([existing], [], []);
 
-        builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         builder.CreatedAccounts.ShouldNotContain(a => a.Name == "Credit");
         builder.Transactions
@@ -133,7 +135,7 @@ public class TransactionImportBuilderTests
     public void Build_CreatesCategoriesForReferencedNames()
     {
         var builder = EmptyBuilder();
-        builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         builder.CreatedCategories.Select(c => c.Name).ShouldContain("Food");
         builder.CreatedCategories.Select(c => c.Name).ShouldContain("Renovation");
@@ -158,7 +160,7 @@ public class TransactionImportBuilderTests
         };
 
         var builder = new TransactionImportBuilder([existingAccount], [], [existingTx]);
-        var result = builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        var result = builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         result.Skipped.ShouldBe(1);
         result.Imported.ShouldBe(27);
@@ -179,7 +181,7 @@ public class TransactionImportBuilderTests
                   // an identical repeated line is still a duplicate of the first one
                   + "\n2026-11-01,10:20,Credit,-48.00,RUB,,,FoodElite,,alina,VV_8438_KCO_3 9406,MOSCOW RUS";
 
-        var result = EmptyBuilder().Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Imported.ShouldBe(2);
         result.Skipped.ShouldBe(1);
@@ -192,7 +194,7 @@ public class TransactionImportBuilderTests
                   + "\n2026-11-01,10:00,Credit,-48.00,RUB,,,Food,,alina,VV_8438_KCO_3 9406,MOSCOW RUS"
                   + "\n2026-11-01,10:00,Black,-48.00,RUB,,,Food,,alina,VV_8438_KCO_3 9406,MOSCOW RUS";
 
-        var result = EmptyBuilder().Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Imported.ShouldBe(2);
     }
@@ -213,7 +215,7 @@ public class TransactionImportBuilderTests
 
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-48.00,RUB,,,Food,,alina,VV_8438_KCO_3 9406,MOSCOW RUS";
         var builder = new TransactionImportBuilder([existingAccount], [], [existingTx]);
-        var result = builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Imported.ShouldBe(1);
         result.Skipped.ShouldBe(0);
@@ -234,7 +236,7 @@ public class TransactionImportBuilderTests
         };
 
         var builder = new TransactionImportBuilder([existingAccount], [], [existingTx]);
-        var result = builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        var result = builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         result.Skipped.ShouldBe(0);
     }
@@ -245,7 +247,7 @@ public class TransactionImportBuilderTests
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B"
                   + "\n2026-11-01,11:00,Credit,-10.00,RUB,,,Food,,x,A,B";
 
-        var result = EmptyBuilder().Build(_familyId, TransactionCsvParser.Parse(csv).Rows);
+        var result = EmptyBuilder().Build(_familyId, _ownerId, TransactionCsvParser.Parse(csv).Rows);
 
         result.Imported.ShouldBe(1);
         result.Skipped.ShouldBe(1);
@@ -257,12 +259,12 @@ public class TransactionImportBuilderTests
         var doc = TransactionCsvParser.Parse(TestCsv.Sample);
 
         var first = EmptyBuilder();
-        first.Build(_familyId, doc.Rows);
+        first.Build(_familyId, _ownerId, doc.Rows);
         var accounts = first.CreatedAccounts;
         var categories = first.CreatedCategories;
 
         var second = new TransactionImportBuilder(accounts, categories, first.Transactions);
-        var result = second.Build(_familyId, doc.Rows);
+        var result = second.Build(_familyId, _ownerId, doc.Rows);
 
         result.Imported.ShouldBe(0);
         second.Transactions.ShouldBeEmpty();
@@ -277,7 +279,7 @@ public class TransactionImportBuilderTests
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,,Transfer Out,No project,";
 
         var builder = EmptyBuilder();
-        var result = builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Imported.ShouldBe(0);
         result.Errors.ShouldContain(e => e.Contains("no matching 'Transfer In'"));
@@ -289,7 +291,7 @@ public class TransactionImportBuilderTests
     {
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Gaz,500.00,RUB,,,,,,Transfer In,No project,";
 
-        var result = EmptyBuilder().Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Imported.ShouldBe(0);
         result.Errors.ShouldContain(e => e.Contains("'Transfer In' without a matching 'Transfer Out'"));
@@ -304,7 +306,7 @@ public class TransactionImportBuilderTests
                   + "\n2026-11-02,10:00,Sovok,-700.00,RUB,,,,,,Transfer Out,No project,"
                   + "\n2026-11-02,10:00,Gaz,900.00,RUB,,,,,,Transfer In,No project,";
 
-        var result = EmptyBuilder().Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Transfers.ShouldBe(1);
         result.Errors.ShouldNotBeEmpty();
@@ -316,7 +318,7 @@ public class TransactionImportBuilderTests
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,ACME,Somewhere RUS";
 
         var builder = EmptyBuilder();
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         builder.Transactions.Single().Description.ShouldBe("ACME · Somewhere RUS");
     }
@@ -327,7 +329,7 @@ public class TransactionImportBuilderTests
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,,,";
 
         var builder = EmptyBuilder();
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         builder.Transactions.Single().Description.ShouldBe("Credit");
     }
@@ -338,7 +340,7 @@ public class TransactionImportBuilderTests
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Wise,-10.00,EUR,,,Food,,x,A,B";
 
         var builder = EmptyBuilder();
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         builder.CreatedAccounts.Single().Currency.ShouldBe("EUR");
     }
@@ -347,7 +349,7 @@ public class TransactionImportBuilderTests
     public void Build_AssignsNoCategoryToTransfers()
     {
         var builder = EmptyBuilder();
-        builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
+        builder.Build(_familyId, _ownerId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         builder.Transactions
             .Where(t => t.Type == TransactionType.Transfer)
@@ -367,7 +369,7 @@ public class TransactionImportBuilderTests
 
         var builder = new TransactionImportBuilder([], [], [], [existing]);
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,michael,A,B";
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         builder.Transactions.Single().ActorUserId.ShouldBe(existing.Id);
         builder.CreatedUsers.ShouldBeEmpty();
@@ -388,7 +390,7 @@ public class TransactionImportBuilderTests
 
         var builder = new TransactionImportBuilder([], [], [], [existing]);
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,michael,A,B";
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         builder.Transactions.Single().ActorUserId.ShouldBe(existing.Id);
         builder.CreatedUsers.ShouldBeEmpty();
@@ -403,7 +405,7 @@ public class TransactionImportBuilderTests
                   + "\n2026-11-02,10:00,Credit,-20.00,RUB,,,Food,,olga,C,D"
                   + "\n2026-11-03,10:00,Credit,-30.00,RUB,,,Food,,dmitry,E,F";
 
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         builder.CreatedUsers.Select(u => u.DisplayName).ShouldBe(["olga", "dmitry"], ignoreOrder: true);
         builder.CreatedUsers.ShouldAllBe(u => u.FamilyId == _familyId);
@@ -422,7 +424,7 @@ public class TransactionImportBuilderTests
                   + "\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,alina,Transfer Out,No project,"
                   + "\n2026-11-01,10:00,Gaz,500.00,RUB,,,,,alina,Transfer In,No project,";
 
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         var transfers = builder.Transactions.Where(t => t.Type == TransactionType.Transfer).ToList();
         transfers.Count.ShouldBe(2);
@@ -438,7 +440,7 @@ public class TransactionImportBuilderTests
                   + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Robots,," + "OOO 9360" + ",A,B"
                   + "\n2026-11-02,10:00,Credit,-20.00,RUB,,,Food,,,,C,D";
 
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         builder.Transactions.ShouldAllBe(t => t.ActorUserId == null);
         builder.CreatedUsers.ShouldBeEmpty();
@@ -468,7 +470,7 @@ public class TransactionImportBuilderTests
 
         var builder = new TransactionImportBuilder([existingAccount], [existingCategory], []);
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B";
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         var options = new DbContextOptionsBuilder<ImportTestContext>()
             .UseInMemoryDatabase($"import-{Guid.NewGuid()}")
@@ -492,7 +494,7 @@ public class TransactionImportBuilderTests
     {
         var builder = EmptyBuilder();
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Fresh,10.00,RUB,,,Brand New,,x,A,B";
-        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         var options = new DbContextOptionsBuilder<ImportTestContext>()
             .UseInMemoryDatabase($"import-{Guid.NewGuid()}")

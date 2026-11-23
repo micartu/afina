@@ -107,6 +107,9 @@ public class Program
             AfinApp.ApiService.Features.Users.FamilyResolver>();
         builder.Services.AddScoped<AfinApp.ApiService.Features.Users.IFamilyLookup,
             AfinApp.ApiService.Features.Users.FamilyLookup>();
+        // Every private record stores the Keycloak subject of its owner; reads filter on it.
+        builder.Services.AddScoped<AfinApp.ApiService.Features.Users.IOwnerAccessor,
+            AfinApp.ApiService.Features.Users.OwnerAccessor>();
         builder.Services.AddScoped<AfinApp.ApiService.Features.Transactions.ITransactionActorGuard,
             AfinApp.ApiService.Features.Transactions.TransactionActorGuard>();
 

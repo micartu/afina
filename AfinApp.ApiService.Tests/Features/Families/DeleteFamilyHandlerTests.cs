@@ -1,8 +1,9 @@
 using AfinApp.ApiService.Features.Families;
 using AfinApp.ApiService.Features.Families.Requests;
-using AfinApp.Data.Context;
+using AfinApp.ApiService.Features.Users;
+using AfinApp.ApiService.Tests.Helpers;
 using AfinApp.Data.Entities;
-using NSubstitute;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
 
@@ -10,42 +11,70 @@ namespace AfinApp.ApiService.Tests.Features.Families;
 
 public class DeleteFamilyHandlerTests
 {
-    private readonly IFamilyRelevantContext _context = Substitute.For<IFamilyRelevantContext>();
-    private readonly DeleteFamilyHandler _handler;
-
-    public DeleteFamilyHandlerTests()
-    {
-        _handler = new DeleteFamilyHandler(_context);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     [Fact]
     public async Task Handle_WhenFamilyDoesNotExist_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
-        _context.Families.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Family?>((Family?)null));
+        using var context = TestContext.Create();
+        var handler = new DeleteFamilyHandler(context, _owner);
 
-        var result = await _handler.Handle(new DeleteFamilyRequest(id), CancellationToken.None);
+        var result = await handler.Handle(new DeleteFamilyRequest(Guid.NewGuid()), CancellationToken.None);
 
         result.IsSuccess.ShouldBeFalse();
         result.Error.ShouldNotBeNull();
         result.Error.Code.ShouldBe("Family.NotFound");
-        await _context.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_WhenFamilyExists_RemovesAndSaves()
+    public async Task Handle_WhenFamilyExists_RemovesItAndItsMembers()
     {
-        var family = new Family { Id = Guid.NewGuid(), Name = "Smith Household" };
-        _context.Families.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Family?>(family));
-        _context.SaveChangesAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(1));
+        using var context = TestContext.Create();
+        var family = new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Smith Household"
+        };
+        var member = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = family.Id,
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Email = "anna@example.com",
+            DisplayName = "Anna"
+        };
+        context.Families.Add(family);
+        context.Users.Add(member);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await _handler.Handle(new DeleteFamilyRequest(family.Id), CancellationToken.None);
+        var handler = new DeleteFamilyHandler(context, _owner);
+        var result = await handler.Handle(new DeleteFamilyRequest(family.Id), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
-        _context.Families.Received(1).Remove(family);
-        await _context.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        // no cascade is configured, so the members have to be removed explicitly
+        (await context.Families.CountAsync()).ShouldBe(0);
+        (await context.Users.CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheFamilyBelongsToSomebodyElse_LeavesItAlone()
+    {
+        using var context = TestContext.Create();
+        var family = new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            Name = "Their Household"
+        };
+        context.Families.Add(family);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new DeleteFamilyHandler(context, _owner);
+        var result = await handler.Handle(new DeleteFamilyRequest(family.Id), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Code.ShouldBe("Family.NotFound");
+        (await context.Families.CountAsync()).ShouldBe(1);
     }
 }

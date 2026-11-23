@@ -1,8 +1,8 @@
 using AfinApp.ApiService.Features.Families;
 using AfinApp.ApiService.Features.Families.Requests;
-using AfinApp.Data.Context;
+using AfinApp.ApiService.Features.Users;
+using AfinApp.ApiService.Tests.Helpers;
 using AfinApp.Data.Entities;
-using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -10,22 +10,15 @@ namespace AfinApp.ApiService.Tests.Features.Families;
 
 public class GetFamilyByIdHandlerTests
 {
-    private readonly IFamilyRelevantContext _context = Substitute.For<IFamilyRelevantContext>();
-    private readonly GetFamilyByIdHandler _handler;
-
-    public GetFamilyByIdHandlerTests()
-    {
-        _handler = new GetFamilyByIdHandler(_context);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     [Fact]
     public async Task Handle_WhenFamilyNotFound_ReturnsNotFoundError()
     {
-        var id = Guid.NewGuid();
-        _context.Families.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Family?>((Family?)null));
+        using var context = TestContext.Create();
+        var handler = new GetFamilyByIdHandler(context, _owner);
 
-        var result = await _handler.Handle(new GetFamilyByIdRequest(id), CancellationToken.None);
+        var result = await handler.Handle(new GetFamilyByIdRequest(Guid.NewGuid()), CancellationToken.None);
 
         result.IsSuccess.ShouldBeFalse();
         result.Error.ShouldNotBeNull();
@@ -35,16 +28,42 @@ public class GetFamilyByIdHandlerTests
     [Fact]
     public async Task Handle_WhenFamilyExists_ReturnsFamilyResponse()
     {
-        var family = new Family { Id = Guid.NewGuid(), Name = "Smith Household" };
+        using var context = TestContext.Create();
+        var family = new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Smith Household"
+        };
+        context.Families.Add(family);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        _context.Families.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Family?>(family));
-
-        var result = await _handler.Handle(new GetFamilyByIdRequest(family.Id), CancellationToken.None);
+        var handler = new GetFamilyByIdHandler(context, _owner);
+        var result = await handler.Handle(new GetFamilyByIdRequest(family.Id), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
         result.Value.Id.ShouldBe(family.Id);
         result.Value.Name.ShouldBe("Smith Household");
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheFamilyBelongsToSomebodyElse_ReportsNotFound()
+    {
+        using var context = TestContext.Create();
+        var family = new Family
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            Name = "Their Household"
+        };
+        context.Families.Add(family);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new GetFamilyByIdHandler(context, _owner);
+        var result = await handler.Handle(new GetFamilyByIdRequest(family.Id), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Code.ShouldBe("Family.NotFound");
     }
 }

@@ -694,6 +694,8 @@ mod tests {
     fn account(id: &str, name: &str, kind: &str) -> Account {
         Account {
             id: id.into(),
+            family_id: "family-1".into(),
+            owner_id: "kc-subject".into(),
             name: name.into(),
             kind: kind.into(),
             currency: "EUR".into(),
@@ -703,6 +705,7 @@ mod tests {
     fn category(id: &str, name: &str) -> Category {
         Category {
             id: id.into(),
+            owner_id: "kc-subject".into(),
             name: name.into(),
         }
     }
@@ -717,6 +720,7 @@ mod tests {
     ) -> Transaction {
         Transaction {
             id: format!("id-{account}-{date}-{amount}"),
+            owner_id: "kc-subject".into(),
             account_id: account.into(),
             category_id: category.map(str::to_string),
             amount,

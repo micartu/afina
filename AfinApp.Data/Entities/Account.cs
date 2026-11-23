@@ -7,6 +7,11 @@ public class Account
 {
     public Guid Id { get; set; }
     public Guid FamilyId { get; set; } // Shared across the family
+    /// <summary>
+    /// Owner of the record: the Keycloak <c>sub</c> of the account that created it
+    /// (see <c>CurrentUser.Subject</c>). Every read is filtered on it.
+    /// </summary>
+    public string OwnerId { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty; // e.g., "Chase Checking", "Vanguard Brokerage"
     public AccountType Type { get; set; }
     public string Currency { get; set; } = "RUB";

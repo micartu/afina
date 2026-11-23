@@ -9,14 +9,24 @@ namespace AfinApp.ApiService.Features.Users;
 
 /// <summary>
 /// Adds a family member without a Keycloak account: a household member who never signs in
-/// still has to be attributable on a transaction.
+/// still has to be attributable on a transaction. The member belongs to the caller and is only
+/// ever visible to the caller (<see cref="User.OwnerId"/>).
 /// </summary>
-public class CreateUserHandler(IFamilyRelevantContext ctx, IFamilyResolver families)
+public class CreateUserHandler(IFamilyRelevantContext ctx, IFamilyResolver families, IOwnerAccessor owner)
     : IRequestHandler<CreateUserRequest, Result<UserResponse>>
 {
     public async ValueTask<Result<UserResponse>> Handle(CreateUserRequest req, CancellationToken ct)
     {
-        var familyId = await families.ResolveFamilyIdAsync(ct);
+        var ownership = owner.GetOwner();
+        if (ownership is not { IsSuccess: true })
+            return ownership.Error!;
+        var ownerId = ownership.Value!;
+
+        var resolved = await families.ResolveFamilyIdAsync(ct);
+        if (resolved is not { IsSuccess: true })
+            return resolved.Error!;
+
+        var familyId = resolved.Value!;
         var displayName = req.DisplayName.Trim();
 
         // a synthetic email keeps the family lookup unique when none was given
@@ -24,8 +34,8 @@ public class CreateUserHandler(IFamilyRelevantContext ctx, IFamilyResolver famil
             ? $"{Guid.NewGuid():N}@local.afina"
             : req.Email.Trim();
 
-        var users = await ctx.Users.ToListAsync(ct);
-        var exists = users.Any(u => u.FamilyId == familyId && u.Email == email);
+        var exists = await ctx.Users.AnyAsync(
+            u => u.FamilyId == familyId && u.Email == email, ct);
         if (exists)
             return new Error(ErrorType.Validation, "User.Exists", "A family member with this email already exists");
 
@@ -33,6 +43,7 @@ public class CreateUserHandler(IFamilyRelevantContext ctx, IFamilyResolver famil
         {
             Id = Guid.NewGuid(),
             FamilyId = familyId,
+            OwnerId = ownerId,
             Email = email,
             DisplayName = displayName
         };

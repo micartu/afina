@@ -9,42 +9,55 @@ using Microsoft.EntityFrameworkCore;
 namespace AfinApp.ApiService.Features.Transactions;
 
 /// <summary>
-/// Imports the CSV export into the accounts of the current user's family.
+/// Imports the CSV export into the accounts of the current user.
 ///
-/// The caller's family is resolved from the Keycloak e-mail claim. When the user is not known
-/// to the database yet, an existing family is used (or one is created) so the import still lands
-/// on a consistent set of accounts.
+/// The caller's family is resolved from the Keycloak subject (see <see cref="IOwnerAccessor"/>).
+/// A user who has no family yet gets one of their own, so an import never lands on the accounts
+/// of somebody else.
 /// </summary>
 public class ImportTransactionsHandler(
         ITransactionRelevantContext transactions,
         IAccountRelevantContext accounts,
         ICategoryRelevantContext categories,
-        IFamilyResolver families
+        IFamilyResolver families,
+        IOwnerAccessor owner
         ) : IRequestHandler<ImportTransactionsRequest, Result<ImportResult>>
 {
     public async ValueTask<Result<ImportResult>> Handle(ImportTransactionsRequest req, CancellationToken ct)
     {
+        var ownership = owner.GetOwner();
+        if (ownership is not { IsSuccess: true })
+            return ownership.Error!;
+        var ownerId = ownership.Value!;
+
         var parsed = TransactionCsvParser.Parse(req.Csv);
 
         if (parsed.Rows.Count == 0 && parsed.Errors.Count > 0)
             return new ImportResult(0, 0, 0, parsed.Errors);
 
-        var familyId = await families.ResolveFamilyIdAsync(ct);
+        var resolvedFamily = await families.ResolveFamilyIdAsync(ct);
+        if (resolvedFamily is not { IsSuccess: true })
+            return resolvedFamily.Error!;
+
+        var familyId = resolvedFamily.Value!;
         var allErrors = new List<string>(parsed.Errors);
 
+        // Only the caller's own data may be reused or de-duplicated against.
         var existingAccounts = await accounts.Accounts
-            .Where(a => a.FamilyId == familyId)
+            .Where(a => a.OwnerId == ownerId)
             .ToListAsync(ct);
         var existingCategories = await categories.Categories.ToListAsync(ct);
-        var existingTransactions = await transactions.Transactions.ToListAsync(ct);
+        var existingTransactions = await transactions.Transactions
+            .Where(t => t.OwnerId == ownerId)
+            .ToListAsync(ct);
 
         // The payee column names the family member who made the movement.
         var existingUsers = await accounts.Users
-            .Where(u => u.FamilyId == familyId)
+            .Where(u => u.OwnerId == ownerId)
             .ToListAsync(ct);
 
         var builder = new TransactionImportBuilder(existingAccounts, existingCategories, existingTransactions, existingUsers);
-        var result = builder.Build(familyId, parsed.Rows);
+        var result = builder.Build(familyId, ownerId, parsed.Rows);
 
         // Accounts, categories and the family members named by the payee column have to be in
         // place before the transactions that reference them. EF normally infers that order from

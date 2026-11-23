@@ -1,10 +1,8 @@
 using AfinApp.ApiService.Features.Accounts;
 using AfinApp.ApiService.Features.Accounts.Requests;
+using AfinApp.ApiService.Features.Users;
 using AfinApp.ApiService.Tests.Helpers;
-using AfinApp.Data.Context;
 using AfinApp.Data.Entities;
-using Microsoft.EntityFrameworkCore;
-using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -12,64 +10,62 @@ namespace AfinApp.ApiService.Tests.Features.Accounts;
 
 public class GetAllAccountsHandlerTests
 {
-    private readonly IAccountRelevantContext _context = Substitute.For<IAccountRelevantContext>();
-    private readonly DbSet<Account> _accounts = Substitute.For<DbSet<Account>, IAsyncEnumerable<Account>>();
-    private readonly GetAllAccountsHandler _handler;
-
-    public GetAllAccountsHandlerTests()
-    {
-        _context.Accounts.Returns(_accounts);
-        _handler = new GetAllAccountsHandler(_context);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     [Fact]
-    public async Task Handle_WhenAccountsExist_ReturnsAllAccountsMapped()
+    public async Task Handle_ReturnsOnlyTheCallersAccounts()
     {
+        using var context = TestContext.Create();
         var checking = new Account
         {
             Id = Guid.NewGuid(),
             FamilyId = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
             Name = "Checking Account",
             Type = AccountType.Checking,
             Currency = "USD",
             InitialBalance = 100m
         };
-        var savings = new Account
+        var somebodyElses = new Account
         {
             Id = Guid.NewGuid(),
             FamilyId = Guid.NewGuid(),
-            Name = "Savings Account",
+            OwnerId = "somebody-else",
+            Name = "Their Account",
             Type = AccountType.Savings,
             Currency = "EUR",
             InitialBalance = 250m
         };
-        ((IAsyncEnumerable<Account>)_accounts).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<Account>(new[] { checking, savings }));
+        context.Accounts.AddRange(checking, somebodyElses);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await _handler.Handle(new GetAllAccountsRequest(), CancellationToken.None);
+        var handler = new GetAllAccountsHandler(context, _owner);
+        var result = await handler.Handle(new GetAllAccountsRequest(), CancellationToken.None);
 
         var responses = result.ToList();
-        responses.Count.ShouldBe(2);
-
-        var checkingResponse = responses.Single(x => x.Name == "Checking Account");
-        checkingResponse.Id.ShouldBe(checking.Id);
-        checkingResponse.FamilyId.ShouldBe(checking.FamilyId);
-        checkingResponse.Type.ShouldBe(AccountType.Checking);
-        checkingResponse.Currency.ShouldBe("USD");
-        checkingResponse.InitialBalance.ShouldBe(100m);
-
-        var savingsResponse = responses.Single(x => x.Name == "Savings Account");
-        savingsResponse.Id.ShouldBe(savings.Id);
-        savingsResponse.Currency.ShouldBe("EUR");
+        responses.Count.ShouldBe(1);
+        responses[0].Id.ShouldBe(checking.Id);
+        responses[0].Name.ShouldBe("Checking Account");
+        responses[0].OwnerId.ShouldBe(OwnerAccessorStub.DefaultOwner);
     }
 
     [Fact]
-    public async Task Handle_WhenNoAccountsExist_ReturnsEmptyCollection()
+    public async Task Handle_WhenTheCallerIsAnonymous_ReturnsNothing()
     {
-        ((IAsyncEnumerable<Account>)_accounts).GetAsyncEnumerator(Arg.Any<CancellationToken>())
-            .Returns(new AsyncEnumeratorStub<Account>(Array.Empty<Account>()));
+        using var context = TestContext.Create();
+        context.Accounts.Add(new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Checking Account",
+            Type = AccountType.Checking,
+            Currency = "USD"
+        });
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await _handler.Handle(new GetAllAccountsRequest(), CancellationToken.None);
+        var handler = new GetAllAccountsHandler(context, OwnerAccessorStub.Anonymous());
+        var result = await handler.Handle(new GetAllAccountsRequest(), CancellationToken.None);
 
         result.ShouldBeEmpty();
     }

@@ -1,20 +1,25 @@
 ﻿using Mediator;
 using AfinApp.Data.Shared;
 using AfinApp.Data.Context;
+using AfinApp.ApiService.Features.Users;
 using FluentValidation;
 using AfinApp.ApiService.Features.Transactions.Requests;
 
 namespace AfinApp.ApiService.Features.Transactions;
 
 public class GetTransactionByIdHandler(
-        ITransactionRelevantContext ctx
+        ITransactionRelevantContext ctx,
+        IOwnerAccessor owner
         ) : IRequestHandler<GetTransactionByIdRequest, Result<TransactionResponse>>
 {
     public async ValueTask<Result<TransactionResponse>> Handle(GetTransactionByIdRequest req, CancellationToken ct)
     {
         var item = await ctx.Transactions.FindAsync([req.Id], ct);
-        return item != null
+
+        // A row of another user is reported as missing rather than forbidden: the caller has no
+        // business learning that somebody else's transaction id exists.
+        return item != null && item.OwnerId.IsOwnedBy(owner)
             ? item.ConvertToResponse()
-            : new Error(ErrorType.NotFound, "Transaction.NotFound", "Not found");
+            : OwnershipExtensions.NotFound("Transaction.NotFound", "Not found");
     }
 }

@@ -102,9 +102,11 @@ public sealed class TransactionImportBuilder
     public List<Transaction> Transactions { get; } = [];
 
     /// <summary>
-    /// Builds entities for the supplied rows. <paramref name="familyId"/> owns all newly created records.
+    /// Builds entities for the supplied rows. <paramref name="familyId"/> and
+    /// <paramref name="ownerId"/> are stamped on every record the import creates, so the rows
+    /// stay private to the user who imported them.
     /// </summary>
-    public ImportResult Build(Guid familyId, IEnumerable<CsvTransactionRow> rows)
+    public ImportResult Build(Guid familyId, string ownerId, IEnumerable<CsvTransactionRow> rows)
     {
         var errors = new List<string>();
         var all = rows.ToList();
@@ -118,9 +120,9 @@ public sealed class TransactionImportBuilder
         foreach (var row in all)
         {
             if (TransactionCsvParser.IsMarker(row.TransferMarker, TransactionCsvParser.TransferOut))
-                transferOutRows.Add((row, GetOrCreateAccount(familyId, row.AccountName, row.Currency)));
+                transferOutRows.Add((row, GetOrCreateAccount(familyId, ownerId, row.AccountName, row.Currency)));
             else if (TransactionCsvParser.IsMarker(row.TransferMarker, TransactionCsvParser.TransferIn))
-                transferInRows.Add((row, GetOrCreateAccount(familyId, row.AccountName, row.Currency)));
+                transferInRows.Add((row, GetOrCreateAccount(familyId, ownerId, row.AccountName, row.Currency)));
             else
                 plainRows.Add(row);
         }
@@ -180,7 +182,8 @@ public sealed class TransactionImportBuilder
                 Description = description,
                 Type = TransactionType.Transfer,
                 CategoryId = null,
-                ActorUserId = GetOrCreateUser(familyId, outRow.ActorName)?.Id
+                OwnerId = ownerId,
+                ActorUserId = GetOrCreateUser(familyId, ownerId, outRow.ActorName)?.Id
             });
 
             Transactions.Add(new Transaction
@@ -194,7 +197,8 @@ public sealed class TransactionImportBuilder
                 Description = description,
                 Type = TransactionType.Transfer,
                 CategoryId = null,
-                ActorUserId = GetOrCreateUser(familyId, partner.Row.ActorName)?.Id
+                OwnerId = ownerId,
+                ActorUserId = GetOrCreateUser(familyId, ownerId, partner.Row.ActorName)?.Id
             });
 
             transfers++;
@@ -206,9 +210,9 @@ public sealed class TransactionImportBuilder
         // 2. Everything else is a plain income/expense movement.
         foreach (var row in plainRows)
         {
-            var account = GetOrCreateAccount(familyId, row.AccountName, row.Currency);
+            var account = GetOrCreateAccount(familyId, ownerId, row.AccountName, row.Currency);
             var type = row.Amount > 0 ? TransactionType.Income : TransactionType.Expense;
-            var category = GetOrCreateCategory(row.CategoryName, type);
+            var category = GetOrCreateCategory(ownerId, row.CategoryName, type);
 
             if (!TryReserve(KeyFor(row.Date, row.Amount, account.Id, Describe(row))))
             {
@@ -234,7 +238,8 @@ public sealed class TransactionImportBuilder
                 Description = Describe(row),
                 Type = type,
                 TargetAccountId = null,
-                ActorUserId = GetOrCreateUser(familyId, row.ActorName)?.Id
+                OwnerId = ownerId,
+                ActorUserId = GetOrCreateUser(familyId, ownerId, row.ActorName)?.Id
             });
         }
 
@@ -252,7 +257,7 @@ public sealed class TransactionImportBuilder
     private static CategoryKey Key(string name, TransactionType type) =>
         new(name.Trim().ToLowerInvariant(), type);
 
-    private Account GetOrCreateAccount(Guid familyId, string name, string currency)
+    private Account GetOrCreateAccount(Guid familyId, string ownerId, string name, string currency)
     {
         if (_accounts.TryGetValue(name.Trim(), out var existing))
             return existing;
@@ -261,6 +266,7 @@ public sealed class TransactionImportBuilder
         {
             Id = Guid.NewGuid(),
             FamilyId = familyId,
+            OwnerId = ownerId,
             Name = name.Trim(),
             Type = AccountType.Checking,
             Currency = string.IsNullOrWhiteSpace(currency) ? "RUB" : currency.Trim(),
@@ -273,7 +279,7 @@ public sealed class TransactionImportBuilder
         return account;
     }
 
-    private Category? GetOrCreateCategory(string? name, TransactionType type)
+    private Category? GetOrCreateCategory(string ownerId, string? name, TransactionType type)
     {
         if (string.IsNullOrWhiteSpace(name))
             return null;
@@ -285,6 +291,7 @@ public sealed class TransactionImportBuilder
         var category = new Category
         {
             Id = Guid.NewGuid(),
+            OwnerId = ownerId,
             Name = name.Trim(),
             Type = type,
             HexColor = DefaultCategoryColor
@@ -311,7 +318,7 @@ public sealed class TransactionImportBuilder
     /// Created members get a synthetic e-mail (the same convention
     /// <c>CreateUserHandler</c> uses) because they never sign in through Keycloak.
     /// </summary>
-    private User? GetOrCreateUser(Guid familyId, string? name)
+    private User? GetOrCreateUser(Guid familyId, string ownerId, string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
             return null;
@@ -324,6 +331,7 @@ public sealed class TransactionImportBuilder
         {
             Id = Guid.NewGuid(),
             FamilyId = familyId,
+            OwnerId = ownerId,
             Email = $"{Guid.NewGuid():N}@local.afina",
             DisplayName = trimmed
         };

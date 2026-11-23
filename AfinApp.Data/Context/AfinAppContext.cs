@@ -1,4 +1,4 @@
-﻿namespace AfinApp.Data.Context;
+namespace AfinApp.Data.Context;
 
 using AfinApp.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -29,4 +29,22 @@ public class AfinAppContext(DbContextOptions<AfinAppContext> options) : DbContex
     public DbSet<Asset> Assets { get; set; }
     public DbSet<Holding> Holdings { get; set; }
     public DbSet<AssetPrice> AssetPrices { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Every private table is read by its owner, so each one is indexed on it. Only the
+        // signed-in members of a family carry a Keycloak subject, and it is unique: one person
+        // must not end up with two member rows.
+        modelBuilder.Entity<Family>().HasIndex(f => f.OwnerId);
+        modelBuilder.Entity<User>().HasIndex(u => u.OwnerId);
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.KeycloakSubject)
+            .IsUnique()
+            .HasFilter("\"KeycloakSubject\" IS NOT NULL");
+        modelBuilder.Entity<Account>().HasIndex(a => a.OwnerId);
+        modelBuilder.Entity<Category>().HasIndex(c => c.OwnerId);
+        modelBuilder.Entity<Transaction>().HasIndex(t => t.OwnerId);
+    }
 }

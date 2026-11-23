@@ -1,8 +1,8 @@
-﻿using AfinApp.ApiService.Features.Categories;
+using AfinApp.ApiService.Features.Categories;
 using AfinApp.ApiService.Features.Categories.Requests;
-using AfinApp.Data.Context;
+using AfinApp.ApiService.Features.Users;
+using AfinApp.ApiService.Tests.Helpers;
 using AfinApp.Data.Entities;
-using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -10,22 +10,15 @@ namespace AfinApp.ApiService.Tests.Features.Categories;
 
 public class GetCategoryByIdHandlerTests
 {
-    private readonly ICategoryRelevantContext _context = Substitute.For<ICategoryRelevantContext>();
-    private readonly GetCategoryByIdHandler _handler;
-
-    public GetCategoryByIdHandlerTests()
-    {
-        _handler = new GetCategoryByIdHandler(_context);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     [Fact]
     public async Task Handle_WhenNotFound_ReturnsNotFoundError()
     {
-        var categoryId = Guid.NewGuid();
-        _context.Categories.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Category?>((Category?)null));
+        using var context = TestContext.Create();
+        var handler = new GetCategoryByIdHandler(context, _owner);
 
-        var result = await _handler.Handle(new GetCategoryByIdRequest(categoryId), CancellationToken.None);
+        var result = await handler.Handle(new GetCategoryByIdRequest(Guid.NewGuid()), CancellationToken.None);
 
         result.IsSuccess.ShouldBeFalse();
         result.Error.ShouldNotBeNull();
@@ -35,20 +28,42 @@ public class GetCategoryByIdHandlerTests
     [Fact]
     public async Task Handle_WhenExists_ReturnsCategoryResponse()
     {
+        using var context = TestContext.Create();
         var category = new Category
         {
             Id = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
             Name = "Utilities"
         };
+        context.Categories.Add(category);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        _context.Categories.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Category?>(category));
-
-        var result = await _handler.Handle(new GetCategoryByIdRequest(category.Id), CancellationToken.None);
+        var handler = new GetCategoryByIdHandler(context, _owner);
+        var result = await handler.Handle(new GetCategoryByIdRequest(category.Id), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
         result.Value.Id.ShouldBe(category.Id);
         result.Value.Name.ShouldBe("Utilities");
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheCategoryBelongsToSomebodyElse_ReportsNotFound()
+    {
+        using var context = TestContext.Create();
+        var category = new Category
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            Name = "Their Category"
+        };
+        context.Categories.Add(category);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new GetCategoryByIdHandler(context, _owner);
+        var result = await handler.Handle(new GetCategoryByIdRequest(category.Id), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Code.ShouldBe("Category.NotFound");
     }
 }

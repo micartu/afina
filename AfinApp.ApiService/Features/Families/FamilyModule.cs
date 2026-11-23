@@ -1,4 +1,4 @@
-using Carter;
+﻿using Carter;
 using Mediator;
 using AfinApp.Data.Shared;
 using AfinApp.ApiService.Helpers;
@@ -10,10 +10,10 @@ namespace AfinApp.ApiService.Features.Families;
 
 public static class FamilyExtensions
 {
-    public static FamilyResponse ConvertToResponse(this Family i) => new(i.Id, i.Name);
+    public static FamilyResponse ConvertToResponse(this Family i) => new(i.Id, i.Name, i.OwnerId);
 }
 
-public record FamilyResponse(Guid Id, string Name);
+public record FamilyResponse(Guid Id, string Name, string OwnerId);
 
 public class FamilyValidator : AbstractValidator<IFamilyRequest>
 {

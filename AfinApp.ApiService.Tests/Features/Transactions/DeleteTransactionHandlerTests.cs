@@ -1,8 +1,9 @@
-﻿using AfinApp.ApiService.Features.Transactions;
+using AfinApp.ApiService.Features.Transactions;
 using AfinApp.ApiService.Features.Transactions.Requests;
-using AfinApp.Data.Context;
+using AfinApp.ApiService.Features.Users;
+using AfinApp.ApiService.Tests.Helpers;
 using AfinApp.Data.Entities;
-using NSubstitute;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
 
@@ -10,50 +11,65 @@ namespace AfinApp.ApiService.Tests.Features.Transactions;
 
 public class DeleteTransactionHandlerTests
 {
-    private readonly ITransactionRelevantContext _context = Substitute.For<ITransactionRelevantContext>();
-    private readonly DeleteTransactionHandler _handler;
-
-    public DeleteTransactionHandlerTests()
-    {
-        _handler = new DeleteTransactionHandler(_context);
-    }
+    private readonly IOwnerAccessor _owner = OwnerAccessorStub.SignedIn();
 
     [Fact]
     public async Task Handle_WhenTransactionDoesNotExist_ReturnsNotFound()
     {
-        var id = Guid.NewGuid();
-        _context.Transactions.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Transaction?>((Transaction?)null));
+        using var context = TestContext.Create();
+        var handler = new DeleteTransactionHandler(context, _owner);
 
-        var result = await _handler.Handle(new DeleteTransactionRequest(id), CancellationToken.None);
+        var result = await handler.Handle(new DeleteTransactionRequest(Guid.NewGuid()), CancellationToken.None);
 
         result.IsSuccess.ShouldBeFalse();
         result.Error.ShouldNotBeNull();
         result.Error.Code.ShouldBe("Transaction.NotFound");
-        await _context.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Handle_WhenTransactionExists_RemovesAndSaves()
     {
+        using var context = TestContext.Create();
         var transaction = new Transaction
         {
             Id = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
             AccountId = Guid.NewGuid(),
             Amount = 100,
             Date = DateTime.UtcNow,
             Type = TransactionType.Income
         };
+        context.Transactions.Add(transaction);
+        await context.SaveChangesAsync(CancellationToken.None);
 
-        _context.Transactions.FindAsync(Arg.Any<object[]>(), Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Transaction?>(transaction));
-        _context.SaveChangesAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(1));
-
-        var result = await _handler.Handle(new DeleteTransactionRequest(transaction.Id), CancellationToken.None);
+        var handler = new DeleteTransactionHandler(context, _owner);
+        var result = await handler.Handle(new DeleteTransactionRequest(transaction.Id), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
-        _context.Transactions.Received(1).Remove(transaction);
-        await _context.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        (await context.Transactions.CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheTransactionBelongsToSomebodyElse_LeavesItAlone()
+    {
+        using var context = TestContext.Create();
+        var transaction = new Transaction
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            AccountId = Guid.NewGuid(),
+            Amount = 100,
+            Date = DateTime.UtcNow,
+            Type = TransactionType.Income
+        };
+        context.Transactions.Add(transaction);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new DeleteTransactionHandler(context, _owner);
+        var result = await handler.Handle(new DeleteTransactionRequest(transaction.Id), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Code.ShouldBe("Transaction.NotFound");
+        (await context.Transactions.CountAsync()).ShouldBe(1);
     }
 }

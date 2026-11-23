@@ -8,6 +8,14 @@ public class Transaction
     public Guid? CategoryId { get; set; }
     // who exactly initialized the transation (if it matters)
     public Guid? ActorUserId { get; set; }
+
+    /// <summary>
+    /// Owner of the record: the Keycloak <c>sub</c> of the account that created it
+    /// (see <c>CurrentUser.Subject</c>). Every read is filtered on it, so one signed-in
+    /// user never sees the transactions of another.
+    /// </summary>
+    public string OwnerId { get; set; } = string.Empty;
+
     public decimal Amount { get; set; } // Positive for income, negative for expense
     public DateTime Date { get; set; }
     public string Description { get; set; } = string.Empty;

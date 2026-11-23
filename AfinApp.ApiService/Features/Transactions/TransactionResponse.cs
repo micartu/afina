@@ -11,5 +11,7 @@ public record TransactionResponse(
         DateTime Date,
         string Description,
         TransactionType Type,
-        Guid? TargetAccountId
+        Guid? TargetAccountId,
+        // Keycloak subject of the user who owns the record.
+        string OwnerId
         );
