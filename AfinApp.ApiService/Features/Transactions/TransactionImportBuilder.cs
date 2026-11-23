@@ -19,6 +19,8 @@ public sealed record ImportResult(
 /// <item>Every other row becomes Income (amount &gt; 0) or Expense (amount &lt; 0).</item>
 /// <item>Rows matching an existing transaction on the same day with the same amount are skipped.</item>
 /// <item>Accounts and categories referenced by the CSV are created when they do not exist yet.</item>
+/// <item>The row's <c>payee</c> names the family member who made the movement; a member that
+/// does not exist yet is created (see <see cref="TransactionCsvParser.ResolveActorName"/>).</item>
 /// </list>
 ///
 /// Stateful on purpose so it can be unit-tested without a database: construct it with the
@@ -35,15 +37,22 @@ public sealed class TransactionImportBuilder
         public override string ToString() => $"{Type}:{Name}";
     }
 
-    /// <summary>A transaction is considered a duplicate when it shares the day and the exact amount.</summary>
-    private readonly record struct TransactionKey(DateTime Day, decimal Amount);
+    /// <summary>
+    /// A transaction is a duplicate when it shares the day, the exact amount, the account and
+    /// the description. Amount + day alone is not enough: a bank export legitimately contains
+    /// several distinct payments with the same amount on the same day (four coffees for 48.00),
+    /// and keying on date+amount silently dropped every one of them but the first.
+    /// </summary>
+    private readonly record struct TransactionKey(DateTime Day, decimal Amount, Guid AccountId, string Description);
 
     private readonly HashSet<TransactionKey> _seenKeys;
     private readonly Dictionary<string, Account> _accounts;
     private readonly Dictionary<CategoryKey, Category> _categories;
+    private readonly Dictionary<string, User> _users;
 
     private readonly List<Account> _createdAccounts = [];
     private readonly List<Category> _createdCategories = [];
+    private readonly List<User> _createdUsers = [];
 
     /// <summary>
     /// Ids of the entities this import creates. Only these may be linked through navigation
@@ -57,15 +66,28 @@ public sealed class TransactionImportBuilder
     public TransactionImportBuilder(
         IEnumerable<Account> accounts,
         IEnumerable<Category> categories,
-        IEnumerable<Transaction> existingTransactions)
+        IEnumerable<Transaction> existingTransactions,
+        IEnumerable<User>? users = null)
     {
         _accounts = accounts.ToDictionary(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase);
         _categories = categories.ToDictionary(c => Key(c.Name, c.Type));
-        _seenKeys = existingTransactions.Select(t => KeyFor(t.Date, t.Amount)).ToHashSet();
+        _seenKeys = existingTransactions.Select(t => KeyFor(t)).ToHashSet();
+
+        // A payee is matched against the display name first and the e-mail local part second,
+        // so "michael" finds both the Keycloak user (art@a.ru labelled "michael") and a
+        // synthetic member stored as "michael@local.afina". First entry wins on duplicates.
+        _users = new Dictionary<string, User>(StringComparer.OrdinalIgnoreCase);
+        foreach (var user in users ?? [])
+        {
+            _users.TryAdd(user.DisplayName, user);
+            if (UserAliases(user) is { } alias)
+                _users.TryAdd(alias, user);
+        }
     }
 
     public IReadOnlyList<Account> CreatedAccounts => _createdAccounts;
     public IReadOnlyList<Category> CreatedCategories => _createdCategories;
+    public IReadOnlyList<User> CreatedUsers => _createdUsers;
     public List<Transaction> Transactions { get; } = [];
 
     /// <summary>
@@ -111,16 +133,18 @@ public sealed class TransactionImportBuilder
             availableIn.RemoveAt(partnerIndex);
 
             var amount = Math.Abs(outRow.Amount);
-            var key = KeyFor(outRow.Date, amount);
+            var description = Describe(outRow);
+
+            // The transfer is stored on the source account; the destination leg only exists
+            // implicitly, so its mirrored row is matched on the *target* account.
+            var key = KeyFor(outRow.Date, amount, source.Id, description);
             if (!TryReserve(key))
             {
                 skipped++;
                 continue;
             }
 
-            // The counter leg on the destination account is implicitly created by the transfer,
-            // so remember it too – otherwise a mirrored CSV row would be imported twice.
-            _seenKeys.Add(KeyFor(outRow.Date, -amount));
+            _seenKeys.Add(new TransactionKey(outRow.Date.Date, -amount, partner.Target.Id, description));
 
             Transactions.Add(new Transaction
             {
@@ -132,9 +156,10 @@ public sealed class TransactionImportBuilder
                 TargetAccountId = partner.Target.Id,
                 Amount = amount,
                 Date = outRow.Date,
-                Description = Describe(outRow),
+                Description = description,
                 Type = TransactionType.Transfer,
-                CategoryId = null
+                CategoryId = null,
+                ActorUserId = GetOrCreateUser(familyId, outRow.ActorName)?.Id
             });
             transfers++;
         }
@@ -145,15 +170,15 @@ public sealed class TransactionImportBuilder
         // 2. Everything else is a plain income/expense movement.
         foreach (var row in plainRows)
         {
-            if (!TryReserve(KeyFor(row.Date, row.Amount)))
+            var account = GetOrCreateAccount(familyId, row.AccountName, row.Currency);
+            var type = row.Amount > 0 ? TransactionType.Income : TransactionType.Expense;
+            var category = GetOrCreateCategory(row.CategoryName, type);
+
+            if (!TryReserve(KeyFor(row.Date, row.Amount, account.Id, Describe(row))))
             {
                 skipped++;
                 continue;
             }
-
-            var account = GetOrCreateAccount(familyId, row.AccountName, row.Currency);
-            var type = row.Amount > 0 ? TransactionType.Income : TransactionType.Expense;
-            var category = GetOrCreateCategory(row.CategoryName, type);
 
             Transactions.Add(new Transaction
             {
@@ -172,7 +197,8 @@ public sealed class TransactionImportBuilder
                 Date = row.Date,
                 Description = Describe(row),
                 Type = type,
-                TargetAccountId = null
+                TargetAccountId = null,
+                ActorUserId = GetOrCreateUser(familyId, row.ActorName)?.Id
             });
         }
 
@@ -181,7 +207,11 @@ public sealed class TransactionImportBuilder
 
     private bool TryReserve(TransactionKey key) => _seenKeys.Add(key);
 
-    private static TransactionKey KeyFor(DateTime date, decimal amount) => new(date.Date, amount);
+    private static TransactionKey KeyFor(DateTime date, decimal amount, Guid accountId, string description) =>
+        new(date.Date, amount, accountId, description);
+
+    private static TransactionKey KeyFor(Transaction transaction) =>
+        new(transaction.Date.Date, transaction.Amount, transaction.AccountId, transaction.Description);
 
     private static CategoryKey Key(string name, TransactionType type) =>
         new(name.Trim().ToLowerInvariant(), type);
@@ -228,6 +258,43 @@ public sealed class TransactionImportBuilder
         _createdCategories.Add(category);
         _newCategoryIds.Add(category.Id);
         return category;
+    }
+
+    private static string? UserAliases(User user)
+    {
+        var email = user.Email.Trim();
+        if (string.IsNullOrEmpty(email))
+            return null;
+
+        var at = email.IndexOf('@');
+        return at > 0 ? email[..at] : null;
+    }
+
+    /// <summary>
+    /// Resolves a payee to a family member, creating one when the name is unknown.
+    /// Created members get a synthetic e-mail (the same convention
+    /// <c>CreateUserHandler</c> uses) because they never sign in through Keycloak.
+    /// </summary>
+    private User? GetOrCreateUser(Guid familyId, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        var trimmed = name.Trim();
+        if (_users.TryGetValue(trimmed, out var existing))
+            return existing;
+
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = familyId,
+            Email = $"{Guid.NewGuid():N}@local.afina",
+            DisplayName = trimmed
+        };
+
+        _users[trimmed] = user;
+        _createdUsers.Add(user);
+        return user;
     }
 
     private static string Describe(CsvTransactionRow row)

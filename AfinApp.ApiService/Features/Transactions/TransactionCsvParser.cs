@@ -5,6 +5,10 @@ namespace AfinApp.ApiService.Features.Transactions;
 /// <summary>
 /// One parsed row of the bank CSV export.
 /// </summary>
+/// <param name="ActorName">
+/// Who made the movement: the cleaned-up value of the <c>payee</c> column, or <c>null</c>
+/// when the row names nobody (<see cref="TransactionCsvParser.ResolveActorName"/>).
+/// </param>
 public sealed record CsvTransactionRow(
         int LineNumber,
         DateTime Date,
@@ -16,7 +20,8 @@ public sealed record CsvTransactionRow(
         string? Notes,
         string? Project,
         string? Location,
-        string? Parent
+        string? Parent,
+        string? ActorName = null
         );
 
 /// <summary>
@@ -137,6 +142,8 @@ public static class TransactionCsvParser
                 project = null;
             }
 
+            var payee = NullIfEmpty(Get("payee"));
+
             rows.Add(new CsvTransactionRow(
                     LineNumber: i + 1,
                     Date: date,
@@ -144,11 +151,12 @@ public static class TransactionCsvParser
                     Amount: amount,
                     Currency: NullIfEmpty(Get("currency")) ?? "RUB",
                     CategoryName: NullIfEmpty(Get("category")),
-                    Payee: NullIfEmpty(Get("payee")),
+                    Payee: payee,
                     Notes: notes,
                     Project: project ?? marker,
                     Location: location,
-                    Parent: NullIfEmpty(Get("parent"))));
+                    Parent: NullIfEmpty(Get("parent")),
+                    ActorName: ResolveActorName(payee)));
         }
 
         return new ParsedCsvDocument(rows, errors);
@@ -185,7 +193,7 @@ public static class TransactionCsvParser
     private static string Normalize(string value) =>
         value.Trim().Trim('"').Replace("_", " ").ToLowerInvariant();
 
-    private static string? NullIfEmpty(string value) =>
+    private static string? NullIfEmpty(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>
@@ -294,6 +302,34 @@ public static class TransactionCsvParser
         return DateTime.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out date);
     }
+
+    /// <summary>
+    /// The importer attributes every transaction to a family member. The bank export puts the
+    /// person who made the movement in the <c>payee</c> column, but that column also holds
+    /// merchant names (<c>OOO 9360</c>) and stray owner labels (<c>ali</c> for a refund), so the
+    /// value is only trusted when it looks like a personal name.
+    /// </summary>
+    public static string? ResolveActorName(string? payee)
+    {
+        var name = NullIfEmpty(payee);
+        if (name is null)
+            return null;
+
+        // Corporate payees carry a legal-form prefix (OOO/Ltd/…).
+        if (CorporatePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+            return null;
+
+        // Personal names are a single short word; anything with digits or punctuation is a merchant.
+        if (name.Length > 32 || name.Any(c => char.IsDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c)))
+            return null;
+
+        return name;
+    }
+
+    private static readonly string[] CorporatePrefixes =
+    [
+        "OOO", "ООО", "OAO", "ОАО", "PAO", "ПАО", "АО", "ZAO", "ЗАО", "IP ", "ИП ", "LLC", "LTD", "INC"
+    ];
 
     /// <summary>Case/space-insensitive comparison used to detect transfer marker rows.</summary>
     public static bool IsMarker(string? value, string marker) =>

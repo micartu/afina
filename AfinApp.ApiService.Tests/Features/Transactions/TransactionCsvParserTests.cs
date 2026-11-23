@@ -171,6 +171,45 @@ public class TransactionCsvParserTests
         parsed.ShouldBe(new DateTime(y, mo, d, h, mi, 0));
     }
 
+    [Theory]
+    [InlineData("michael", "michael")]
+    [InlineData("  Alina  ", "Alina")]
+    [InlineData("jury", "jury")]
+    [InlineData("ali", "ali")]
+    // merchant / corporate payees are not people
+    [InlineData("OOO 9360", null)]
+    [InlineData("Shop, Inc", null)]
+    [InlineData("IP Petrov", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void ResolveActorName_OnlyTrustsPersonalNames(string? payee, string? expected)
+    {
+        TransactionCsvParser.ResolveActorName(payee).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Parse_SetsActorNameFromPayee()
+    {
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,olga,A,B";
+
+        var row = TransactionCsvParser.Parse(csv).Rows.Single();
+
+        row.Payee.ShouldBe("olga");
+        row.ActorName.ShouldBe("olga");
+    }
+
+    [Fact]
+    public void Parse_TransferRow_KeepsActorName()
+    {
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,michael,Transfer Out,No project,";
+
+        var row = TransactionCsvParser.Parse(csv).Rows.Single();
+
+        row.Project.ShouldBe("Transfer Out");
+        row.Payee.ShouldBe("michael");
+        row.ActorName.ShouldBe("michael");
+    }
+
     [Fact]
     public void SplitLine_HandlesEscapedQuotes()
     {

@@ -38,14 +38,24 @@ public class ImportTransactionsHandler(
         var existingCategories = await categories.Categories.ToListAsync(ct);
         var existingTransactions = await transactions.Transactions.ToListAsync(ct);
 
-        var builder = new TransactionImportBuilder(existingAccounts, existingCategories, existingTransactions);
+        // The payee column names the family member who made the movement.
+        var existingUsers = await accounts.Users
+            .Where(u => u.FamilyId == familyId)
+            .ToListAsync(ct);
+
+        var builder = new TransactionImportBuilder(existingAccounts, existingCategories, existingTransactions, existingUsers);
         var result = builder.Build(familyId, parsed.Rows);
 
-        // New accounts and categories have to hit the database before the transactions that
-        // reference them. EF normally infers this from the navigation properties, but the
-        // graph here only sets the FK *values* (no navigations), so it would otherwise insert
-        // the transactions first and fail with FK_Transactions_Accounts_AccountId.
+        // Accounts, categories and the family members named by the payee column have to be in
+        // place before the transactions that reference them. EF normally infers that order from
+        // navigation properties, but everything here is referenced by FK value only, so each
+        // group gets its own SaveChanges. Accounts and users share the first one: they do not
+        // reference each other, and the account SaveChanges is what persists the family.
+        //
+        // (All the interfaces below resolve to the same scoped AfinAppContext, which is why a
+        // second AddRange on another interface is a no-op: the entities are tracked already.)
         accounts.Accounts.AddRange(builder.CreatedAccounts);
+        transactions.Users.AddRange(builder.CreatedUsers);
         await transactions.SaveChangesAsync(ct);
 
         categories.Categories.AddRange(builder.CreatedCategories);

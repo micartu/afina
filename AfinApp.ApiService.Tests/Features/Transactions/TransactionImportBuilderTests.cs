@@ -110,9 +110,10 @@ public class TransactionImportBuilderTests
     }
 
     [Fact]
-    public void Build_SkipsRowsWithSameDateAndAmountAsExistingTransaction()
+    public void Build_SkipsRowsWithSameDateAmountAccountAndDescriptionAsExistingTransaction()
     {
-        // "Credit" -149.00 on 2026-11-07 is already in the database.
+        // "Credit" -149.00 on 2026-11-07 is already in the database – including its description,
+        // because the importer renders the same columns (payee · location · notes).
         var existingAccount = new Account { Id = Guid.NewGuid(), FamilyId = _familyId, Name = "Credit", Currency = "RUB" };
         var existingTx = new Transaction
         {
@@ -120,7 +121,7 @@ public class TransactionImportBuilderTests
             AccountId = existingAccount.Id,
             Amount = -149.00m,
             Date = new DateTime(2026, 11, 7, 9, 0, 0),
-            Description = "already there",
+            Description = "michael · VPN NIZHNEVARTOVS RUS · Y.M*PHANTOM 9360",
             Type = TransactionType.Expense
         };
 
@@ -130,6 +131,60 @@ public class TransactionImportBuilderTests
         result.Skipped.ShouldBe(1);
         result.Imported.ShouldBe(24);
         builder.Transactions.ShouldNotContain(t => t.Amount == -149.00m);
+    }
+
+    /// <summary>
+    /// Regression: a bank export legitimately holds several different payments that happen to
+    /// share the day and the amount (four coffees for 48.00). Deduplicating on date+amount alone
+    /// dropped all but one of them – the "missing transactions" the import was reporting.
+    /// </summary>
+    [Fact]
+    public void Build_KeepsSameDateAndAmountWhenThePaymentsDiffer()
+    {
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Credit,-48.00,RUB,,,FoodElite,,alina,VV_8438_KCO_3 9406,MOSCOW RUS"
+                  + "\n2026-11-01,11:40,Credit,-48.00,RUB,,,FoodElite,,alina,SURF COFFEE X 9406,SLAVA MOSCOW RUS"
+                  // an identical repeated line is still a duplicate of the first one
+                  + "\n2026-11-01,10:20,Credit,-48.00,RUB,,,FoodElite,,alina,VV_8438_KCO_3 9406,MOSCOW RUS";
+
+        var result = EmptyBuilder().Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Imported.ShouldBe(2);
+        result.Skipped.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Build_KeepsSameDayAmountAndDescriptionOnDifferentAccounts()
+    {
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Credit,-48.00,RUB,,,Food,,alina,VV_8438_KCO_3 9406,MOSCOW RUS"
+                  + "\n2026-11-01,10:00,Black,-48.00,RUB,,,Food,,alina,VV_8438_KCO_3 9406,MOSCOW RUS";
+
+        var result = EmptyBuilder().Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Imported.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Build_ExistingTransactionOnAnotherDayDoesNotBlockTheRow()
+    {
+        var existingAccount = new Account { Id = Guid.NewGuid(), FamilyId = _familyId, Name = "Credit", Currency = "RUB" };
+        var existingTx = new Transaction
+        {
+            Id = Guid.NewGuid(),
+            AccountId = existingAccount.Id,
+            Amount = -48.00m,
+            Date = new DateTime(2026, 11, 2, 10, 0, 0),
+            Description = "alina · VV_8438_KCO_3 9406 · MOSCOW RUS",
+            Type = TransactionType.Expense
+        };
+
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-48.00,RUB,,,Food,,alina,VV_8438_KCO_3 9406,MOSCOW RUS";
+        var builder = new TransactionImportBuilder([existingAccount], [], [existingTx]);
+        var result = builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Imported.ShouldBe(1);
+        result.Skipped.ShouldBe(0);
     }
 
     [Fact]
@@ -265,6 +320,95 @@ public class TransactionImportBuilderTests
         builder.Transactions
             .Where(t => t.Type == TransactionType.Transfer)
             .ShouldAllBe(t => t.CategoryId == null);
+    }
+
+    [Fact]
+    public void Build_AttributesRowToExistingFamilyMemberFromPayee()
+    {
+        var existing = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = _familyId,
+            Email = "art@a.ru",
+            DisplayName = "michael"
+        };
+
+        var builder = new TransactionImportBuilder([], [], [], [existing]);
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,michael,A,B";
+        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        builder.Transactions.Single().ActorUserId.ShouldBe(existing.Id);
+        builder.CreatedUsers.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Build_MatchesFamilyMemberByEmailLocalPart()
+    {
+        // Members created without an e-mail get a synthetic address; "michael@local.afina"
+        // must still be reachable through the payee "michael".
+        var existing = new User
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = _familyId,
+            Email = "michael@local.afina",
+            DisplayName = "Michael Doe"
+        };
+
+        var builder = new TransactionImportBuilder([], [], [], [existing]);
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,michael,A,B";
+        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        builder.Transactions.Single().ActorUserId.ShouldBe(existing.Id);
+        builder.CreatedUsers.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Build_CreatesMissingFamilyMemberOncePerPayee()
+    {
+        var builder = EmptyBuilder();
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,olga,A,B"
+                  + "\n2026-11-02,10:00,Credit,-20.00,RUB,,,Food,,olga,C,D"
+                  + "\n2026-11-03,10:00,Credit,-30.00,RUB,,,Food,,dmitry,E,F";
+
+        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        builder.CreatedUsers.Select(u => u.DisplayName).ShouldBe(["olga", "dmitry"], ignoreOrder: true);
+        builder.CreatedUsers.ShouldAllBe(u => u.FamilyId == _familyId);
+        builder.CreatedUsers.ShouldAllBe(u => u.Email.EndsWith("@local.afina"));
+        builder.CreatedUsers.Select(u => u.Email).ShouldBeUnique();
+
+        var olga = builder.CreatedUsers.Single(u => u.DisplayName == "olga");
+        builder.Transactions.Where(t => t.Amount is -10m or -20m).ShouldAllBe(t => t.ActorUserId == olga.Id);
+    }
+
+    [Fact]
+    public void Build_AttributesTransfersToPayee()
+    {
+        var builder = EmptyBuilder();
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,alina,Transfer Out,No project,"
+                  + "\n2026-11-01,10:00,Gaz,500.00,RUB,,,,,alina,Transfer In,No project,";
+
+        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        var transfer = builder.Transactions.Single(t => t.Type == TransactionType.Transfer);
+        transfer.ActorUserId.ShouldBe(builder.CreatedUsers.Single(u => u.DisplayName == "alina").Id);
+        builder.CreatedUsers.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Build_LeavesActorEmptyWhenPayeeIsNotAPerson()
+    {
+        var builder = EmptyBuilder();
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Robots,," + "OOO 9360" + ",A,B"
+                  + "\n2026-11-02,10:00,Credit,-20.00,RUB,,,Food,,,,C,D";
+
+        builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        builder.Transactions.ShouldAllBe(t => t.ActorUserId == null);
+        builder.CreatedUsers.ShouldBeEmpty();
     }
 
     /// <summary>
