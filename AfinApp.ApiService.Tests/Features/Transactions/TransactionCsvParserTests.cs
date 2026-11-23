@@ -47,6 +47,33 @@ public class TransactionCsvParserTests
     }
 
     [Fact]
+    public void Parse_TransferRow_ExposesTransferMarker()
+    {
+        var doc = TransactionCsvParser.Parse(TestCsv.Sample);
+
+        var transferIn = doc.Rows.Single(r => r.AccountName == "GazFourteenPersTwoMonth" && r.Amount == 19000m);
+        var transferOut = doc.Rows.Single(r => r.AccountName == "Sovok" && r.Amount == -19000m);
+        var plain = doc.Rows.Single(r => r.Amount == 312765.05m);
+
+        transferIn.TransferMarker.ShouldBe(TransactionCsvParser.TransferIn);
+        transferOut.TransferMarker.ShouldBe(TransactionCsvParser.TransferOut);
+        transferIn.CategoryName.ShouldBeNull();
+        transferOut.CategoryName.ShouldBeNull();
+        plain.TransferMarker.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Parse_TransferRow_FindsMarkerOutsideTheProjectColumn()
+    {
+        // Exports are ragged: the marker may land in 'location' instead of 'project'.
+        var csv = TestCsv.Header + "\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,,Transfer Out,No project,";
+
+        var row = TransactionCsvParser.Parse(csv).Rows.Single();
+
+        row.TransferMarker.ShouldBe(TransactionCsvParser.TransferOut);
+    }
+
+    [Fact]
     public void Parse_IncomeRow_HasCategory()
     {
         var doc = TransactionCsvParser.Parse(TestCsv.Sample);

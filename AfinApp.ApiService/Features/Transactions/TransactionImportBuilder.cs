@@ -14,8 +14,11 @@ public sealed record ImportResult(
 ///
 /// Rules:
 /// <list type="bullet">
-/// <item>Rows whose <c>project</c> is <c>Transfer Out</c> / <c>Transfer In</c> are paired by
-/// amount + timestamp into a single <see cref="TransactionType.Transfer"/> (source → target).</item>
+/// <item>Rows whose <see cref="CsvTransactionRow.TransferMarker"/> is <c>Transfer Out</c> / <c>Transfer In</c>
+/// are paired by amount + timestamp. The pair is stored as two <see cref="TransactionType.Transfer"/>
+/// transactions — one negative on the source account, one positive on the target account —
+/// so that every account's running sum stays correct (a single positive row would mint money
+/// on the destination and leave the source untouched).</item>
 /// <item>Every other row becomes Income (amount &gt; 0) or Expense (amount &lt; 0).</item>
 /// <item>Rows matching an existing transaction on the same day with the same amount are skipped.</item>
 /// <item>Accounts and categories referenced by the CSV are created when they do not exist yet.</item>
@@ -42,8 +45,16 @@ public sealed class TransactionImportBuilder
     /// the description. Amount + day alone is not enough: a bank export legitimately contains
     /// several distinct payments with the same amount on the same day (four coffees for 48.00),
     /// and keying on date+amount silently dropped every one of them but the first.
+    ///
+    /// Transfers add the direction, because the two legs of one transfer are the only case
+    /// where the same day/amount/account/description legitimately occurs with both signs
+    /// (an account transferring to itself, or a mirror leg written back to back).
     /// </summary>
-    private readonly record struct TransactionKey(DateTime Day, decimal Amount, Guid AccountId, string Description);
+    private readonly record struct TransactionKey(DateTime Day, decimal Amount, Guid AccountId, string Description)
+    {
+        public static TransactionKey For(DateTime date, decimal amount, Guid accountId, string description) =>
+            new(date.Date, amount, accountId, description);
+    }
 
     private readonly HashSet<TransactionKey> _seenKeys;
     private readonly Dictionary<string, Account> _accounts;
@@ -106,15 +117,15 @@ public sealed class TransactionImportBuilder
 
         foreach (var row in all)
         {
-            if (TransactionCsvParser.IsMarker(row.Project, TransactionCsvParser.TransferOut))
+            if (TransactionCsvParser.IsMarker(row.TransferMarker, TransactionCsvParser.TransferOut))
                 transferOutRows.Add((row, GetOrCreateAccount(familyId, row.AccountName, row.Currency)));
-            else if (TransactionCsvParser.IsMarker(row.Project, TransactionCsvParser.TransferIn))
+            else if (TransactionCsvParser.IsMarker(row.TransferMarker, TransactionCsvParser.TransferIn))
                 transferInRows.Add((row, GetOrCreateAccount(familyId, row.AccountName, row.Currency)));
             else
                 plainRows.Add(row);
         }
 
-        // 1. Pair the two legs of every transfer.
+        // 1. Pair the two legs of every transfer, then store both of them.
         var availableIn = new List<(CsvTransactionRow Row, Account Target)>(transferInRows);
 
         foreach (var (outRow, source) in transferOutRows)
@@ -135,16 +146,26 @@ public sealed class TransactionImportBuilder
             var amount = Math.Abs(outRow.Amount);
             var description = Describe(outRow);
 
-            // The transfer is stored on the source account; the destination leg only exists
-            // implicitly, so its mirrored row is matched on the *target* account.
-            var key = KeyFor(outRow.Date, amount, source.Id, description);
-            if (!TryReserve(key))
+            // Two rows make up the transfer: money leaves the source and arrives at the target.
+            // Storing only one of them (previously a single +amount row on the source account)
+            // left the source balance untouched and credited the target out of thin air, so the
+            // two legs are always written together with opposite signs.
+            var legKeys = new[]
             {
-                skipped++;
+                TransactionKey.For(outRow.Date, -amount, source.Id, description),
+                TransactionKey.For(partner.Row.Date, amount, partner.Target.Id, description)
+            };
+
+            // Both legs or none: a half-stored transfer is exactly the inconsistency this avoids.
+            // A re-import finds both legs already stored and counts both as skipped.
+            if (!legKeys.All(k => !_seenKeys.Contains(k)))
+            {
+                skipped += legKeys.Length;
                 continue;
             }
 
-            _seenKeys.Add(new TransactionKey(outRow.Date.Date, -amount, partner.Target.Id, description));
+            foreach (var key in legKeys)
+                _seenKeys.Add(key);
 
             Transactions.Add(new Transaction
             {
@@ -154,13 +175,28 @@ public sealed class TransactionImportBuilder
                 // in the store and is referenced by id alone.
                 Account = _newAccountIds.Contains(source.Id) ? source : null!,
                 TargetAccountId = partner.Target.Id,
-                Amount = amount,
+                Amount = -amount,
                 Date = outRow.Date,
                 Description = description,
                 Type = TransactionType.Transfer,
                 CategoryId = null,
                 ActorUserId = GetOrCreateUser(familyId, outRow.ActorName)?.Id
             });
+
+            Transactions.Add(new Transaction
+            {
+                Id = Guid.NewGuid(),
+                AccountId = partner.Target.Id,
+                Account = _newAccountIds.Contains(partner.Target.Id) ? partner.Target : null!,
+                TargetAccountId = source.Id,
+                Amount = amount,
+                Date = partner.Row.Date,
+                Description = description,
+                Type = TransactionType.Transfer,
+                CategoryId = null,
+                ActorUserId = GetOrCreateUser(familyId, partner.Row.ActorName)?.Id
+            });
+
             transfers++;
         }
 
@@ -208,10 +244,10 @@ public sealed class TransactionImportBuilder
     private bool TryReserve(TransactionKey key) => _seenKeys.Add(key);
 
     private static TransactionKey KeyFor(DateTime date, decimal amount, Guid accountId, string description) =>
-        new(date.Date, amount, accountId, description);
+        TransactionKey.For(date, amount, accountId, description);
 
     private static TransactionKey KeyFor(Transaction transaction) =>
-        new(transaction.Date.Date, transaction.Amount, transaction.AccountId, transaction.Description);
+        TransactionKey.For(transaction.Date, transaction.Amount, transaction.AccountId, transaction.Description);
 
     private static CategoryKey Key(string name, TransactionType type) =>
         new(name.Trim().ToLowerInvariant(), type);

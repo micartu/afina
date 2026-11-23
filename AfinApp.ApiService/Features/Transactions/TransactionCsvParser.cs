@@ -9,6 +9,11 @@ namespace AfinApp.ApiService.Features.Transactions;
 /// Who made the movement: the cleaned-up value of the <c>payee</c> column, or <c>null</c>
 /// when the row names nobody (<see cref="TransactionCsvParser.ResolveActorName"/>).
 /// </param>
+/// <param name="TransferMarker">
+/// <see cref="TransactionCsvParser.TransferIn"/> / <see cref="TransactionCsvParser.TransferOut"/> when the
+/// row is one leg of an inter-account transfer, otherwise <c>null</c>. The original marker is kept
+/// in <see cref="Project"/> for display purposes, so the classification lives in this field.
+/// </param>
 public sealed record CsvTransactionRow(
         int LineNumber,
         DateTime Date,
@@ -21,7 +26,8 @@ public sealed record CsvTransactionRow(
         string? Project,
         string? Location,
         string? Parent,
-        string? ActorName = null
+        string? ActorName = null,
+        string? TransferMarker = null
         );
 
 /// <summary>
@@ -38,9 +44,10 @@ public sealed record ParsedCsvDocument(
 /// Expected header (order independent, case/space insensitive):
 /// <c>date,time,account,amount,currency,original amount,original currency,category,parent,payee,location,project,notes</c>
 ///
-/// The CSV uses <c>Transfer In</c> / <c>Transfer Out</c> entries when money moves between accounts;
-/// the importer pairs those into a single transfer transaction and therefore needs the raw
-/// projection (payee/project) which is why it is materialised here.
+/// The CSV uses <c>Transfer In</c> / <c>Transfer Out</c> entries when money moves between accounts.
+/// The importer keeps *both* legs as separate transactions (a transfer moves money in two
+/// accounts, so a single row cannot describe it) and therefore needs the raw projection
+/// (payee/project) as well as the transfer marker; both are materialised here.
 /// </summary>
 public static class TransactionCsvParser
 {
@@ -127,13 +134,15 @@ public static class TransactionCsvParser
             var marker = new[] { project, notes, location, NullIfEmpty(Get("parent")) }
                 .FirstOrDefault(v => IsMarker(v, TransferIn) || IsMarker(v, TransferOut));
 
+            // Transfer legs carry no category and no meaningful description: the description is
+            // rebuilt from the counterpart account, so the free-text columns are blanked.
+            var categoryName = NullIfEmpty(Get("category"));
             if (marker is not null)
             {
-                // Transfer legs carry no meaningful description/payee – the pairing code
-                // builds the description from the two account names.
                 project = null;
                 notes = null;
                 location = null;
+                categoryName = null;
             }
             else if (notes is null && project is not null)
             {
@@ -150,13 +159,16 @@ public static class TransactionCsvParser
                     AccountName: account,
                     Amount: amount,
                     Currency: NullIfEmpty(Get("currency")) ?? "RUB",
-                    CategoryName: NullIfEmpty(Get("category")),
+                    CategoryName: categoryName,
                     Payee: payee,
                     Notes: notes,
                     Project: project ?? marker,
                     Location: location,
                     Parent: NullIfEmpty(Get("parent")),
-                    ActorName: ResolveActorName(payee)));
+                    ActorName: ResolveActorName(payee),
+                    TransferMarker: IsMarker(marker, TransferIn) ? TransferIn
+                        : IsMarker(marker, TransferOut) ? TransferOut
+                        : null));
         }
 
         return new ParsedCsvDocument(rows, errors);

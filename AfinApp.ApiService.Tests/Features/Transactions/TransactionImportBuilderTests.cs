@@ -22,42 +22,74 @@ public class TransactionImportBuilderTests
         var result = builder.Build(_familyId, doc.Rows);
 
         result.Errors.ShouldBeEmpty();
-        // 28 rows: 3 transfer pairs collapse into 3 transactions → 28 - 3 = 25
-        result.Imported.ShouldBe(25);
+        // 28 rows: 3 transfer pairs stay 6 rows (one per account and per sign)
+        // → 22 plain rows + 6 transfer legs = 28 transactions.
+        result.Imported.ShouldBe(28);
         result.Transfers.ShouldBe(3);
         result.Skipped.ShouldBe(0);
-        builder.Transactions.Count.ShouldBe(25);
+        builder.Transactions.Count.ShouldBe(28);
     }
 
     [Fact]
-    public void Build_PairsTransferLegsIntoOneTransaction()
+    public void Build_PairsTransferLegsIntoTwoMirroredTransactions()
     {
         var doc = TransactionCsvParser.Parse(TestCsv.Sample);
         var builder = EmptyBuilder();
 
         builder.Build(_familyId, doc.Rows);
 
-        var transfer = builder.Transactions.Single(t => t.Amount == 19000m);
-        transfer.Type.ShouldBe(TransactionType.Transfer);
-        transfer.TargetAccountId.ShouldNotBeNull();
-        transfer.AccountId.ShouldNotBe(transfer.TargetAccountId!.Value);
+        // A transfer moves money between two accounts, so it is stored as a negative row on the
+        // source and a positive row on the target: the two amounts cancel out.
+        var legs = builder.Transactions.Where(t => Math.Abs(t.Amount) == 19000m).ToList();
+        legs.Count.ShouldBe(2);
+        legs.ShouldAllBe(t => t.Type == TransactionType.Transfer);
+        legs.Sum(t => t.Amount).ShouldBe(0m);
+
+        var outgoing = legs.Single(t => t.Amount == -19000m);
+        var incoming = legs.Single(t => t.Amount == 19000m);
 
         // Source is "Sovok" (Transfer Out), destination "GazFourteenPersTwoMonth" (Transfer In).
-        var source = builder.CreatedAccounts.Single(a => a.Id == transfer.AccountId);
-        var target = builder.CreatedAccounts.Single(a => a.Id == transfer.TargetAccountId);
+        var source = builder.CreatedAccounts.Single(a => a.Id == outgoing.AccountId);
+        var target = builder.CreatedAccounts.Single(a => a.Id == incoming.AccountId);
         source.Name.ShouldBe("Sovok");
         target.Name.ShouldBe("GazFourteenPersTwoMonth");
+
+        outgoing.TargetAccountId.ShouldBe(target.Id);
+        incoming.TargetAccountId.ShouldBe(source.Id);
+        outgoing.Description.ShouldBe(incoming.Description);
+        outgoing.Date.ShouldBe(incoming.Date);
     }
 
     [Fact]
-    public void Build_NeverCreatesNegativeTransferAmounts()
+    public void Build_TransferLegsKeepTheSumOfAllTransactionsUnchanged()
+    {
+        var builder = EmptyBuilder();
+        var rows = TransactionCsvParser.Parse(TestCsv.Sample).Rows;
+        builder.Build(_familyId, rows);
+
+        // Every transfer leg is mirrored by another leg of the opposite sign, so transfers never
+        // create or destroy money overall — previously a single +amount row credited the target
+        // while the source was left untouched.
+        builder.Transactions
+            .Where(t => t.Type == TransactionType.Transfer)
+            .Sum(t => t.Amount)
+            .ShouldBe(0m);
+
+        // And per account nothing appears out of thin air either.
+        var perCsvSign = rows.Sum(r => r.Amount);
+        builder.Transactions.Sum(t => t.Amount).ShouldBe(perCsvSign);
+    }
+
+    [Fact]
+    public void Build_NeverCreatesAPositiveOnlyTransfer()
     {
         var builder = EmptyBuilder();
         builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
-        builder.Transactions
-            .Where(t => t.Type == TransactionType.Transfer)
-            .ShouldAllBe(t => t.Amount > 0);
+        var transfers = builder.Transactions.Where(t => t.Type == TransactionType.Transfer).ToList();
+        transfers.Count.ShouldBe(6);
+        transfers.Count(t => t.Amount > 0).ShouldBe(3);
+        transfers.Count(t => t.Amount < 0).ShouldBe(3);
     }
 
     [Fact]
@@ -129,7 +161,7 @@ public class TransactionImportBuilderTests
         var result = builder.Build(_familyId, TransactionCsvParser.Parse(TestCsv.Sample).Rows);
 
         result.Skipped.ShouldBe(1);
-        result.Imported.ShouldBe(24);
+        result.Imported.ShouldBe(27);
         builder.Transactions.ShouldNotContain(t => t.Amount == -149.00m);
     }
 
@@ -234,9 +266,9 @@ public class TransactionImportBuilderTests
 
         result.Imported.ShouldBe(0);
         second.Transactions.ShouldBeEmpty();
-        // Every row is recognised: the 25 stored transactions are skipped by date+amount,
-        // and the 6 transfer legs collapse into the 3 already stored transfers.
-        result.Skipped.ShouldBe(25);
+        // Every row is recognised: the 22 plain transactions are skipped by date+amount+account,
+        // and the 6 transfer legs match the 6 transfer legs stored by the first run.
+        result.Skipped.ShouldBe(28);
     }
 
     [Fact]
@@ -392,8 +424,9 @@ public class TransactionImportBuilderTests
 
         builder.Build(_familyId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
-        var transfer = builder.Transactions.Single(t => t.Type == TransactionType.Transfer);
-        transfer.ActorUserId.ShouldBe(builder.CreatedUsers.Single(u => u.DisplayName == "alina").Id);
+        var transfers = builder.Transactions.Where(t => t.Type == TransactionType.Transfer).ToList();
+        transfers.Count.ShouldBe(2);
+        transfers.ShouldAllBe(t => t.ActorUserId == builder.CreatedUsers.Single(u => u.DisplayName == "alina").Id);
         builder.CreatedUsers.Count.ShouldBe(1);
     }
 
