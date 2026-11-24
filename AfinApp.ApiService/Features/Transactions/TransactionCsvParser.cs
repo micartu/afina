@@ -13,6 +13,7 @@ namespace AfinApp.ApiService.Features.Transactions;
 /// <see cref="TransactionCsvParser.TransferIn"/> / <see cref="TransactionCsvParser.TransferOut"/> when the
 /// row is one leg of an inter-account transfer, otherwise <c>null</c>. The original marker is kept
 /// in <see cref="Project"/> for display purposes, so the classification lives in this field.
+/// The marker — not the row's position in the file — says which leg this is.
 /// </param>
 public sealed record CsvTransactionRow(
         int LineNumber,
@@ -48,6 +49,11 @@ public sealed record ParsedCsvDocument(
 /// The importer keeps *both* legs as separate transactions (a transfer moves money in two
 /// accounts, so a single row cannot describe it) and therefore needs the raw projection
 /// (payee/project) as well as the transfer marker; both are materialised here.
+///
+/// The two legs are *not* in a fixed order: an export may write the incoming leg first and the
+/// outgoing leg second, or the other way round, and the legs may even carry different dates (each
+/// account gets its own value date). Nothing here infers a leg from the row's position;
+/// <see cref="TransactionImportBuilder"/> pairs the legs from the marker itself.
 /// </summary>
 public static class TransactionCsvParser
 {
@@ -346,4 +352,13 @@ public static class TransactionCsvParser
     /// <summary>Case/space-insensitive comparison used to detect transfer marker rows.</summary>
     public static bool IsMarker(string? value, string marker) =>
         value is not null && string.Equals(value.Trim(), marker, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when the row is one leg of a transfer. The classification comes from the marker
+    /// alone: never infer it from the sign of the amount or from the order of the rows in the
+    /// file, because both legs appear in either order (and each leg's sign belongs to its own
+    /// account, not to the transfer).
+    /// </summary>
+    public static bool IsTransferLeg(this CsvTransactionRow row) =>
+        IsMarker(row.TransferMarker, TransferIn) || IsMarker(row.TransferMarker, TransferOut);
 }

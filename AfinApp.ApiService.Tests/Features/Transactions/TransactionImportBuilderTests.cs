@@ -273,6 +273,141 @@ public class TransactionImportBuilderTests
         result.Skipped.ShouldBe(28);
     }
 
+    /// <summary>
+    /// Regression: the two legs of a transfer are not written in a fixed order. The bank exports
+    /// each account's own section, so a file can list the <c>Transfer In</c> first and the
+    /// <c>Transfer Out</c> second (as test.csv does on lines 193/194), or the other way round.
+    /// Pairing must depend on the marker, never on which leg came first.
+    /// </summary>
+    [Fact]
+    public void Build_TransferInListedBeforeTransferOut_IsStillPaired()
+    {
+        var csv = TestCsv.Header
+                  + "\n2026-10-10,22:07,Alpha,950000.00,RUB,,,,,,Transfer In,No project,"
+                  + "\n2026-09-10,22:07,Sber,-950000.00,RUB,,,,,,Transfer Out,No project,";
+
+        var builder = EmptyBuilder();
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Errors.ShouldBeEmpty();
+        result.Transfers.ShouldBe(1);
+        result.Imported.ShouldBe(2);
+
+        var outgoing = builder.Transactions.Single(t => t.Amount == -950000m);
+        var incoming = builder.Transactions.Single(t => t.Amount == 950000m);
+
+        // Source/target come from the marker, not from the order of the rows.
+        builder.CreatedAccounts.Single(a => a.Id == outgoing.AccountId).Name.ShouldBe("Sber");
+        builder.CreatedAccounts.Single(a => a.Id == incoming.AccountId).Name.ShouldBe("Alpha");
+        outgoing.TargetAccountId.ShouldBe(incoming.AccountId);
+        incoming.TargetAccountId.ShouldBe(outgoing.AccountId);
+
+        // Each leg keeps its own value date.
+        outgoing.Date.ShouldBe(new DateTime(2026, 9, 10, 22, 7, 0));
+        incoming.Date.ShouldBe(new DateTime(2026, 10, 10, 22, 7, 0));
+    }
+
+    /// <summary>
+    /// A reversed file must produce exactly the same result as the canonical order, for every
+    /// transfer in the sample export.
+    /// </summary>
+    [Fact]
+    public void Build_ReversedTransferLegOrder_ProducesTheSameTransferSet()
+    {
+        var rows = TransactionCsvParser.Parse(TestCsv.Sample).Rows.ToList();
+
+        var asWritten = EmptyBuilder();
+        asWritten.Build(_familyId, _ownerId, rows);
+
+        // Swap every adjacent In/Out pair in the file.
+        var reversed = new List<CsvTransactionRow>(rows);
+        for (var i = 0; i < reversed.Count - 1; i++)
+        {
+            if (reversed[i].TransferMarker is not null && reversed[i + 1].TransferMarker is not null
+                && reversed[i].TransferMarker != reversed[i + 1].TransferMarker)
+            {
+                (reversed[i], reversed[i + 1]) = (reversed[i + 1], reversed[i]);
+                i++;
+            }
+        }
+
+        var flipped = EmptyBuilder();
+        var result = flipped.Build(_familyId, _ownerId, reversed);
+
+        result.Errors.ShouldBeEmpty();
+        result.Transfers.ShouldBe(asWritten.Transactions.Count(t => t.Type == TransactionType.Transfer) / 2);
+
+        // Compare the transfers as (source, target, amount, date) rows — the generated account
+        // ids differ between the two runs, the movement does not.
+        static string Signature(IEnumerable<Transaction> transfers, TransactionImportBuilder builder)
+        {
+            var names = builder.CreatedAccounts.ToDictionary(a => a.Id, a => a.Name);
+            return string.Join("|", transfers
+                .Select(t => $"{names[t.AccountId]}->{names[t.TargetAccountId!.Value]}:{t.Amount}:{t.Date:O}")
+                .OrderBy(s => s, StringComparer.Ordinal));
+        }
+
+        Signature(flipped.Transactions.Where(t => t.Type == TransactionType.Transfer), flipped)
+            .ShouldBe(Signature(asWritten.Transactions.Where(t => t.Type == TransactionType.Transfer), asWritten));
+    }
+
+    /// <summary>
+    /// The two legs of one transfer may carry different value dates (test.csv sends 950 000 from
+    /// Sber on 2026-08-10 and receives it into Alpha on 2026-10-10). Requiring the same date
+    /// rejected the pair, so same-magnitude legs inside a window are matched instead.
+    /// </summary>
+    [Fact]
+    public void Build_PairsTransferLegsWithDifferentValueDates()
+    {
+        var csv = TestCsv.Header
+                  + "\n2026-10-10,22:07,Alpha,950000.00,RUB,,,,,,Transfer In,No project,"
+                  + "\n2026-08-10,22:07,Sber,-950000.00,RUB,,,,,,Transfer Out,No project,";
+
+        var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Transfers.ShouldBe(1);
+        result.Errors.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Widening the match must not let unrelated same-amount movements pair up: a transfer far
+    /// outside the window stays unpaired and is reported rather than badly joined.
+    /// </summary>
+    [Fact]
+    public void Build_DoesNotPairSameAmountOutsideTheWindow()
+    {
+        var outside = TestCsv.Header
+                      + "\n2026-11-10,10:00,Alpha,950000.00,RUB,,,,,,Transfer In,No project,"
+                      + "\n2026-01-10,10:00,Sber,-950000.00,RUB,,,,,,Transfer Out,No project,";
+
+        var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(outside).Rows]);
+
+        result.Transfers.ShouldBe(0);
+        result.Errors.ShouldContain(e => e.Contains("no matching 'Transfer In'"));
+        result.Errors.ShouldContain(e => e.Contains("'Transfer In' without a matching 'Transfer Out'"));
+    }
+
+    /// <summary>With several same-amount candidates the closest date wins.</summary>
+    [Fact]
+    public void Build_PairsEachOutgoingLegWithTheClosestIncomingLeg()
+    {
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Alpha,500.00,RUB,,,,,,Transfer In,No project,"
+                  + "\n2026-11-20,10:00,Alpha,500.00,RUB,,,,,,Transfer In,No project,"
+                  + "\n2026-11-19,10:00,Sber,-500.00,RUB,,,,,,Transfer Out,No project,"
+                  + "\n2026-11-02,10:00,Sber,-500.00,RUB,,,,,,Transfer Out,No project,";
+
+        var builder = EmptyBuilder();
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Transfers.ShouldBe(2);
+        result.Errors.ShouldBeEmpty();
+        builder.Transactions
+            .Where(t => t.Type == TransactionType.Transfer)
+            .Sum(t => t.Amount)
+            .ShouldBe(0m);
+    }
+
     [Fact]
     public void Build_TransferOutWithoutPartner_ReportsError()
     {

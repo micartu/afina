@@ -36,7 +36,7 @@ impl CivilDate {
     }
 
     /// Days since 1970-01-01 (may be negative).
-    #[allow(dead_code, clippy::wrong_self_convention)]
+    #[allow(clippy::wrong_self_convention)]
     pub fn to_unix_days(self) -> i64 {
         let y = if self.month <= 2 {
             self.year - 1

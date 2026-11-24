@@ -15,10 +15,10 @@ public sealed record ImportResult(
 /// Rules:
 /// <list type="bullet">
 /// <item>Rows whose <see cref="CsvTransactionRow.TransferMarker"/> is <c>Transfer Out</c> / <c>Transfer In</c>
-/// are paired by amount + timestamp. The pair is stored as two <see cref="TransactionType.Transfer"/>
-/// transactions — one negative on the source account, one positive on the target account —
-/// so that every account's running sum stays correct (a single positive row would mint money
-/// on the destination and leave the source untouched).</item>
+/// are paired into one transfer, whatever order they appear in the file. The pair is stored as
+/// two <see cref="TransactionType.Transfer"/> transactions — one negative on the source account,
+/// one positive on the target account — so that every account's running sum stays correct
+/// (a single positive row would mint money on the destination and leave the source untouched).</item>
 /// <item>Every other row becomes Income (amount &gt; 0) or Expense (amount &lt; 0).</item>
 /// <item>Rows matching an existing transaction on the same day with the same amount are skipped.</item>
 /// <item>Accounts and categories referenced by the CSV are created when they do not exist yet.</item>
@@ -128,13 +128,21 @@ public sealed class TransactionImportBuilder
         }
 
         // 1. Pair the two legs of every transfer, then store both of them.
+        //
+        // The legs are matched on amount + timestamp in *either* direction: the export is free
+        // to list the incoming leg before the outgoing one (and often does, since each account's
+        // section is exported separately). Sorting the candidates by their distance from the
+        // outgoing row keeps the pairing stable when several transfers share an amount and a day.
         var availableIn = new List<(CsvTransactionRow Row, Account Target)>(transferInRows);
 
         foreach (var (outRow, source) in transferOutRows)
         {
-            var partnerIndex = availableIn.FindIndex(inRow =>
-                inRow.Row.Date == outRow.Date &&
-                Math.Abs(inRow.Row.Amount) == Math.Abs(outRow.Amount));
+            var partnerIndex = Enumerable.Range(0, availableIn.Count)
+                .Where(index => IsMirrorLeg(outRow, availableIn[index].Row))
+                .OrderBy(index => Math.Abs((availableIn[index].Row.Date - outRow.Date).Ticks))
+                .ThenBy(index => index)
+                .DefaultIfEmpty(-1)
+                .First();
 
             if (partnerIndex < 0)
             {
@@ -247,6 +255,27 @@ public sealed class TransactionImportBuilder
     }
 
     private bool TryReserve(TransactionKey key) => _seenKeys.Add(key);
+
+    /// <summary>How far apart the two value dates of one transfer may be (in days).</summary>
+    public const int TransferPairWindowDays = 180;
+
+    /// <summary>
+    /// Whether two transfer legs describe the same movement: same magnitude, and value dates no
+    /// further apart than <see cref="TransferPairWindowDays"/>.
+    ///
+    /// The date is no longer compared for equality. Each account gets its own value date for its
+    /// side of the transfer, so the two legs can legitimately be dated differently — the sample
+    /// export pairs a <c>Transfer In</c> dated 2026-10-10 with a <c>Transfer Out</c> dated
+    /// 2026-08-10 for the same 950 000. Exact-date matching rejected every such pair. The window
+    /// stays tight enough to keep a transfer apart from an unrelated same-amount movement months
+    /// later, and the closest candidate wins when several are in range.
+    ///
+    /// The sign is deliberately not checked either: it belongs to each leg's own account, and the
+    /// legs appear in the file in either order.
+    /// </summary>
+    private static bool IsMirrorLeg(CsvTransactionRow outRow, CsvTransactionRow inRow) =>
+        Math.Abs(inRow.Amount) == Math.Abs(outRow.Amount) &&
+        Math.Abs((inRow.Date - outRow.Date).TotalDays) <= TransferPairWindowDays;
 
     private static TransactionKey KeyFor(DateTime date, decimal amount, Guid accountId, string description) =>
         TransactionKey.For(date, amount, accountId, description);

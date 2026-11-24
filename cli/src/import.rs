@@ -25,7 +25,23 @@ pub struct CsvDocument {
     /// Data rows detected by the local pre-flight (the API is the authority).
     pub data_rows: usize,
     pub columns: Vec<String>,
+    /// Pre-flight observations about transfer legs, e.g. an unpaired leg. Purely advisory:
+    /// the API decides what is actually imported.
+    pub warnings: Vec<String>,
 }
+
+/// Columns the pre-flight needs by name.
+const DATE_COLUMN: &str = "date";
+const AMOUNT_COLUMN: &str = "amount";
+
+/// Transfer markers as the bank writes them.
+const TRANSFER_IN: &str = "Transfer In";
+const TRANSFER_OUT: &str = "Transfer Out";
+
+/// Largest difference between the two value dates of one transfer, in days. Mirrors
+/// `TransactionImportBuilder.TransferPairWindowDays` on the API side; only used to report
+/// legs the API will not be able to pair.
+const TRANSFER_PAIR_WINDOW_DAYS: i64 = 180;
 
 /// Reads and sanity-checks the CSV before uploading it.
 pub fn load(path: &Path) -> Result<CsvDocument, String> {
@@ -88,7 +104,129 @@ pub fn load(path: &Path) -> Result<CsvDocument, String> {
         text,
         data_rows,
         columns,
+        warnings: transfer_warnings(
+            &lines[header_index + 1..],
+            header_index + 2,
+            &lowered,
+        ),
     })
+}
+
+/// Looks for transfer legs the API will not be able to pair up.
+///
+/// The two legs of a transfer carry no implicit order: the export writes the incoming leg
+/// before the outgoing one as often as the reverse, so this scan must not rely on adjacency
+/// either — each leg is matched against its counterpart anywhere in the file, by amount and a
+/// date window (see `IsMirrorLeg` in `TransactionImportBuilder.cs`).
+/// `first_line` is the file line number of `data_lines[0]`; `columns` are the normalized header
+/// names, used to read the amount from the money column rather than guessing.
+fn transfer_warnings(data_lines: &[&str], first_line: usize, columns: &[String]) -> Vec<String> {
+    let mut ins: Vec<Leg> = Vec::new();
+    let mut outs: Vec<Leg> = Vec::new();
+
+    for (offset, line) in data_lines.iter().enumerate() {
+        if line.trim().is_empty() || looks_like_header(line) {
+            continue;
+        }
+        let line_number = first_line + offset;
+        let cells = split_line(line);
+        let Some(marker) = cells.iter().find_map(|cell| transfer_marker(cell)) else {
+            continue;
+        };
+        let cell = |name: &str| column_index(columns, name).and_then(|index| cells.get(index));
+        // Only the money column carries the amount; scanning every cell would happily read the
+        // time of day (`08:08`) as a number.
+        let amount = cell(AMOUNT_COLUMN)
+            .and_then(|cell| parse_amount(cell))
+            .unwrap_or(0.0)
+            .abs();
+        let date = cell(DATE_COLUMN)
+            .and_then(|cell| crate::api::transaction_day(cell.trim()))
+            .map(|d| d.to_iso());
+        let leg = Leg {
+            line: line_number,
+            amount,
+            date,
+        };
+        match marker {
+            TRANSFER_IN => ins.push(leg),
+            _ => outs.push(leg),
+        };
+    }
+
+    let mut warnings = Vec::new();
+    for out in &outs {
+        if !ins.iter().any(|i| out.mirrors(i)) {
+            warnings.push(format!(
+                "line {}: 'Transfer Out' of {} has no matching 'Transfer In' in this file",
+                out.line, out.amount
+            ));
+        }
+    }
+    for incoming in &ins {
+        if !outs.iter().any(|o| incoming.mirrors(o)) {
+            warnings.push(format!(
+                "line {}: 'Transfer In' of {} has no matching 'Transfer Out' in this file",
+                incoming.line, incoming.amount
+            ));
+        }
+    }
+    warnings
+}
+
+/// Index of `name` in the normalized header names, if that column exists.
+fn column_index(columns: &[String], name: &str) -> Option<usize> {
+    columns.iter().position(|column| column == name)
+}
+
+struct Leg {
+    line: usize,
+    amount: f64,
+    date: Option<String>,
+}
+
+impl Leg {
+    /// Same magnitude, and value dates within the window the API accepts. A leg whose date
+    /// could not be read is not reported — the API reports it as an invalid row instead.
+    fn mirrors(&self, other: &Leg) -> bool {
+        if (self.amount - other.amount).abs() > 0.005 {
+            return false;
+        }
+        match (&self.date, &other.date) {
+            (Some(a), Some(b)) => days_between(a, b) <= TRANSFER_PAIR_WINDOW_DAYS,
+            _ => true,
+        }
+    }
+}
+
+/// Very small amount parser for the pre-flight only: the API re-parses the file authoritatively.
+fn parse_amount(cell: &str) -> Option<f64> {
+    let cleaned: String = cell
+        .trim()
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '\u{a0}' && *c != ',')
+        .collect();
+    cleaned.parse().ok()
+}
+
+/// `Transfer In` / `Transfer Out`, case-insensitive.
+fn transfer_marker(cell: &str) -> Option<&'static str> {
+    let value = cell.trim();
+    if value.eq_ignore_ascii_case(TRANSFER_IN) {
+        Some(TRANSFER_IN)
+    } else if value.eq_ignore_ascii_case(TRANSFER_OUT) {
+        Some(TRANSFER_OUT)
+    } else {
+        None
+    }
+}
+
+/// Whole days between two ISO dates (`YYYY-MM-DD`); `i64::MAX` when they cannot be parsed.
+fn days_between(a: &str, b: &str) -> i64 {
+    match (crate::api::transaction_day(a), crate::api::transaction_day(b)) {
+        (Some(x), Some(y)) => (x.to_unix_days() - y.to_unix_days()).abs(),
+        _ => i64::MAX,
+    }
 }
 
 fn strip_bom(bytes: &[u8]) -> &[u8] {
@@ -154,14 +292,18 @@ fn split_line(line: &str) -> Vec<String> {
     cells
 }
 
-/// Prints the upload that is about to happen.
+/// Prints the upload that is about to happen, including pre-flight warnings.
 pub fn describe(doc: &CsvDocument) -> String {
-    format!(
+    let mut out = format!(
         "importing {} ({} data row(s), columns: {})",
         doc.path.display(),
         doc.data_rows,
         doc.columns.join(", ")
-    )
+    );
+    for warning in &doc.warnings {
+        out.push_str(&format!("\n  warning: {warning}"));
+    }
+    out
 }
 
 /// Human-readable summary of the API's answer.
@@ -278,6 +420,117 @@ category,parent,payee,location,project,notes";
             format!("{HEADER}\n2026-11-07,17:07,Credit,-1,RUB,,,x,,m,l,p,n\n{HEADER}\n2026-11-08,17:07,Credit,-2,RUB,,,x,,m,l,p,n\n").as_bytes(),
         );
         assert_eq!(load(&path).unwrap().data_rows, 2);
+    }
+
+    #[test]
+    fn amount_is_read_from_the_money_column_not_an_earlier_numeric_cell() {
+        // `2099` (a date spelled without dashes, as some exports write it) parses as a number;
+        // so does `08:08` in the time column. Only the money column counts.
+        let path = write_temp(
+            "early-numeric.csv",
+            format!(
+                "{HEADER}\n\
+                 2099,08:08,Alpha,-893.97,RUB,,,,,,Transfer Out,No project,D\n\
+                 2099,09:09,Alpha,893.97,RUB,,,,,,Transfer In,No project,D\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert!(doc.warnings.is_empty(), "{:?}", doc.warnings);
+    }
+
+    #[test]
+    fn no_warning_when_transfer_in_comes_first() {
+        // The order the bank actually writes: incoming leg, then outgoing leg.
+        let path = write_temp(
+            "in-first.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-10-10,22:07,Alpha,950000.00,RUB,,,,,,Transfer In,No project,\n\
+                 2026-09-10,22:07,Sber,-950000.00,RUB,,,,,,Transfer Out,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert!(doc.warnings.is_empty(), "{:?}", doc.warnings);
+    }
+
+    #[test]
+    fn no_warning_when_transfer_out_comes_first() {
+        // The reverse order of the same pair must be just as acceptable.
+        let path = write_temp(
+            "out-first.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-09-10,22:07,Sber,-950000.00,RUB,,,,,,Transfer Out,No project,\n\
+                 2026-10-10,22:07,Alpha,950000.00,RUB,,,,,,Transfer In,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert!(doc.warnings.is_empty(), "{:?}", doc.warnings);
+    }
+
+    #[test]
+    fn pairs_legs_that_are_not_adjacent() {
+        // The two legs of one transfer are exported per account, so they can be pages apart.
+        let path = write_temp(
+            "far-apart.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B\n\
+                 2026-11-02,10:00,Credit,-20.00,RUB,,,Food,,x,C,D\n\
+                 2026-11-03,10:00,Alpha,500.00,RUB,,,,,,Transfer In,No project,\n\
+                 2026-11-04,10:00,Credit,-30.00,RUB,,,Food,,x,E,F\n\
+                 2026-11-05,10:00,Sber,-500.00,RUB,,,,,,Transfer Out,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert!(doc.warnings.is_empty(), "{:?}", doc.warnings);
+    }
+
+    #[test]
+    fn warns_about_an_unpaired_transfer_leg() {
+        let path = write_temp(
+            "unpaired.csv",
+            format!("{HEADER}\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,,Transfer Out,No project,\n").as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert_eq!(doc.warnings.len(), 1);
+        assert!(doc.warnings[0].contains("'Transfer Out' of 500"), "{:?}", doc.warnings);
+        // The warning is surfaced to the user.
+        assert!(describe(&doc).contains("warning:"));
+    }
+
+    #[test]
+    fn does_not_pair_different_amounts() {
+        let path = write_temp(
+            "mismatch.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-11-01,10:00,Sovok,-500.00,RUB,,,,,,Transfer Out,No project,\n\
+                 2026-11-01,10:00,Gaz,700.00,RUB,,,,,,Transfer In,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert_eq!(doc.warnings.len(), 2, "{:?}", doc.warnings);
+    }
+
+    #[test]
+    fn does_not_pair_legs_too_far_apart() {
+        let path = write_temp(
+            "months-apart.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-11-10,10:00,Alpha,500.00,RUB,,,,,,Transfer In,No project,\n\
+                 2026-01-10,10:00,Sber,-500.00,RUB,,,,,,Transfer Out,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert_eq!(doc.warnings.len(), 2, "{:?}", doc.warnings);
     }
 
     #[test]
