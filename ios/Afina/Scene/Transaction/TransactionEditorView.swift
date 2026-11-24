@@ -49,6 +49,12 @@ struct TransactionEditorView: View {
                     set: { store.send(.dateChanged($0)) }
                 ), displayedComponents: .date)
                 .accessibilityIdentifier("editor.date")
+
+                DatePicker("Time", selection: Binding(
+                    get: { store.state.date },
+                    set: { store.send(.dateChanged($0)) }
+                ), displayedComponents: .hourAndMinute)
+                .accessibilityIdentifier("editor.time")
             }
 
             Section("Account") {
