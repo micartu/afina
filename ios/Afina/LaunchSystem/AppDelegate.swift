@@ -11,6 +11,7 @@ final class AppDelegate: NSObject {
     var delegates: [AppDelegateProtocol] = [
         Swizzler(),
         Appearances(),
+        FirebaseInit(),
         DIAssembler()
     ]
     var notificationHandler: (String) -> Void = { _ in }

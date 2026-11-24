@@ -17,6 +17,12 @@
 		4C93D93F30AB3B21001CADFE /* CommonNetworking in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201730A9D6A500F3D7C0 /* CommonNetworking */; };
 		4C93D94030AB3B21001CADFE /* Networking in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201930A9D6AB00F3D7C0 /* Networking */; };
 		4C93D94130AB3B21001CADFE /* KeyValueStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6201B30A9D6B400F3D7C0 /* KeyValueStorage */; };
+		4CA579DD30B5D4BB00A44E86 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 4CA579DC30B5D4BB00A44E86 /* FirebaseAnalytics */; };
+		4CA579DF30B5D4BB00A44E86 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 4CA579DE30B5D4BB00A44E86 /* FirebaseCrashlytics */; };
+		4CA579E130B5D4BB00A44E86 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 4CA579E030B5D4BB00A44E86 /* FirebaseMessaging */; };
+		4CA579E330B5D4F900A44E86 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 4CA579E230B5D4F900A44E86 /* FirebaseAnalytics */; };
+		4CA579E530B5D4FF00A44E86 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 4CA579E430B5D4FF00A44E86 /* FirebaseMessaging */; };
+		4CA579E730B5D50D00A44E86 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 4CA579E630B5D50D00A44E86 /* FirebaseCrashlytics */; };
 		4CC61FDF30A9BDFC00F3D7C0 /* Atlantis in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC61FDE30A9BDFC00F3D7C0 /* Atlantis */; };
 		4CC61FE230A9BE3A00F3D7C0 /* NeedleFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC61FE130A9BE3A00F3D7C0 /* NeedleFoundation */; };
 		4CC6201030A9D68A00F3D7C0 /* CommonFun in Frameworks */ = {isa = PBXBuildFile; productRef = 4CC6200F30A9D68A00F3D7C0 /* CommonFun */; };
@@ -90,8 +96,11 @@
 				4CC6201A30A9D6AB00F3D7C0 /* Networking in Frameworks */,
 				4CC6201030A9D68A00F3D7C0 /* CommonFun in Frameworks */,
 				4CC6201430A9D69900F3D7C0 /* StorageKit in Frameworks */,
+				4CA579DD30B5D4BB00A44E86 /* FirebaseAnalytics in Frameworks */,
 				4CC6201830A9D6A500F3D7C0 /* CommonNetworking in Frameworks */,
+				4CA579E130B5D4BB00A44E86 /* FirebaseMessaging in Frameworks */,
 				4CC61FDF30A9BDFC00F3D7C0 /* Atlantis in Frameworks */,
+				4CA579DF30B5D4BB00A44E86 /* FirebaseCrashlytics in Frameworks */,
 				4CC6201C30A9D6B400F3D7C0 /* KeyValueStorage in Frameworks */,
 				4CC6201230A9D69100F3D7C0 /* LocaFun in Frameworks */,
 			);
@@ -118,13 +127,16 @@
 		AF0000000000000000A00003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				4CA579E530B5D4FF00A44E86 /* FirebaseMessaging in Frameworks */,
 				AF0000000000000000C00001 /* AfinaNet in Frameworks */,
 				AF0000000000000000C00002 /* Atlantis in Frameworks */,
 				AF0000000000000000C00003 /* NeedleFoundation in Frameworks */,
 				AF0000000000000000C00004 /* CommonFun in Frameworks */,
 				AF0000000000000000C00005 /* LocaFun in Frameworks */,
 				AF0000000000000000C00006 /* StorageKit in Frameworks */,
+				4CA579E330B5D4F900A44E86 /* FirebaseAnalytics in Frameworks */,
 				AF0000000000000000C00007 /* Caching in Frameworks */,
+				4CA579E730B5D50D00A44E86 /* FirebaseCrashlytics in Frameworks */,
 				AF0000000000000000C00008 /* CommonNetworking in Frameworks */,
 				AF0000000000000000C00009 /* Networking in Frameworks */,
 				AF0000000000000000C0000A /* KeyValueStorage in Frameworks */,
@@ -190,6 +202,9 @@
 				4CC6201730A9D6A500F3D7C0 /* CommonNetworking */,
 				4CC6201930A9D6AB00F3D7C0 /* Networking */,
 				4CC6201B30A9D6B400F3D7C0 /* KeyValueStorage */,
+				4CA579DC30B5D4BB00A44E86 /* FirebaseAnalytics */,
+				4CA579DE30B5D4BB00A44E86 /* FirebaseCrashlytics */,
+				4CA579E030B5D4BB00A44E86 /* FirebaseMessaging */,
 			);
 			productName = Afina;
 			productReference = 4CD275EB30939124008B8DE0 /* Afina.app */;
@@ -273,6 +288,9 @@
 				AF0000000000000000B00008 /* CommonNetworking */,
 				AF0000000000000000B00009 /* Networking */,
 				AF0000000000000000B0000A /* KeyValueStorage */,
+				4CA579E230B5D4F900A44E86 /* FirebaseAnalytics */,
+				4CA579E430B5D4FF00A44E86 /* FirebaseMessaging */,
+				4CA579E630B5D50D00A44E86 /* FirebaseCrashlytics */,
 			);
 			productName = Afina.alpha;
 			productReference = AF0000000000000000A00005 /* Afina.alpha.app */;
@@ -313,6 +331,7 @@
 			packageReferences = (
 				4CC61FDD30A9BDFC00F3D7C0 /* XCRemoteSwiftPackageReference "atlantis" */,
 				4CC61FE030A9BE3A00F3D7C0 /* XCRemoteSwiftPackageReference "needle" */,
+				4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4CD275EC30939124008B8DE0 /* Products */;
@@ -861,6 +880,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.2.0;
+			};
+		};
 		4CC61FDD30A9BDFC00F3D7C0 /* XCRemoteSwiftPackageReference "atlantis" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/ProxymanApp/atlantis";
@@ -880,6 +907,36 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		4CA579DC30B5D4BB00A44E86 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		4CA579DE30B5D4BB00A44E86 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+		4CA579E030B5D4BB00A44E86 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		4CA579E230B5D4F900A44E86 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		4CA579E430B5D4FF00A44E86 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		4CA579E630B5D50D00A44E86 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4CA579DB30B5D4BB00A44E86 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
 		4CC61FDE30A9BDFC00F3D7C0 /* Atlantis */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 4CC61FDD30A9BDFC00F3D7C0 /* XCRemoteSwiftPackageReference "atlantis" */;
