@@ -87,6 +87,9 @@ pub struct Report {
     pub filtered_out: usize,
     /// Transfers whose destination account could not be resolved.
     pub unresolved_links: usize,
+    /// When false (the default) the summary is compact: each group is one line with its
+    /// total and share. When true it also shows the trend bar and the biggest movements.
+    pub verbose: bool,
 }
 
 impl Report {
@@ -134,6 +137,7 @@ pub fn build(
     end: CivilDate,
     filters: &Filters,
     group_by: GroupBy,
+    verbose: bool,
 ) -> Report {
     let account_by_id: HashMap<&str, &Account> =
         accounts.iter().map(|a| (a.id.as_str(), a)).collect();
@@ -150,6 +154,7 @@ pub fn build(
         transfers: Vec::new(),
         filtered_out: 0,
         unresolved_links: 0,
+        verbose,
     };
 
     for tx in transactions {
@@ -406,6 +411,7 @@ pub fn render(report: &Report) -> String {
                 name_width,
                 expense_total,
                 max_group,
+                report.verbose,
             ));
         }
         out.push_str(&format!(
@@ -434,6 +440,7 @@ pub fn render(report: &Report) -> String {
                 name_width,
                 report.income_total(),
                 max_group,
+                report.verbose,
             ));
         }
     }
@@ -451,6 +458,7 @@ pub fn render(report: &Report) -> String {
                 name_width,
                 report.transfer_total(),
                 max_group,
+                report.verbose,
             ));
         }
     }
@@ -503,6 +511,7 @@ fn render_group(
     name_width: usize,
     section_total: f64,
     max_group: f64,
+    verbose: bool,
 ) -> String {
     let mut out = String::new();
     let share = if section_total > 0.0 {
@@ -510,6 +519,20 @@ fn render_group(
     } else {
         0.0
     };
+
+    // Compact (default): one line per group — rank, name, total, share. No trend bar and
+    // no per-item breakdown, so the whole summary fits on a screen.
+    if !verbose {
+        out.push_str(&format!(
+            "{:>3}. {:name_width$} {:>14}  {:>5.1}%
+",
+            rank,
+            truncate(&group.name, name_width),
+            money(group.total),
+            share,
+        ));
+        return out;
+    }
     // Linear for small numbers; compressed for large ones so one dominant group
     // does not squeeze everything else into a single block.
     let share_of_max = if max_group > 0.0 {
@@ -759,6 +782,10 @@ mod tests {
     }
 
     fn build_with(filters: &Filters, group_by: GroupBy) -> Report {
+        build_verbose(filters, group_by, false)
+    }
+
+    fn build_verbose(filters: &Filters, group_by: GroupBy, verbose: bool) -> Report {
         let (t, a, c) = sample();
         build(
             &t,
@@ -768,6 +795,7 @@ mod tests {
             CivilDate::new(2026, 11, 30).unwrap(),
             filters,
             group_by,
+            verbose,
         )
     }
 
@@ -884,6 +912,7 @@ mod tests {
             CivilDate::new(2026, 11, 30).unwrap(),
             &Filters::default(),
             GroupBy::Category,
+            false,
         );
         assert!(r.net() < 0.0);
         let text = render(&r);
@@ -894,6 +923,29 @@ mod tests {
         assert!(text.contains("NET:"));
         // The uncategorised group (rent + coffee) is the biggest expense now.
         assert!(text.find("(Uncategorised)").unwrap() < text.find("Electronics").unwrap());
+    }
+
+    #[test]
+    fn compact_summary_is_one_line_per_group_without_items() {
+        // Default (not verbose): category, total and share only — no trend bar, no item lines.
+        let r = build_verbose(&Filters::default(), GroupBy::Category, false);
+        let text = render(&r);
+        assert!(text.contains("Electronics"));
+        assert!(text.contains('%'));
+        // The per-item breakdown ("Credit Card · laptop") must not appear.
+        assert!(!text.contains("Credit Card · laptop"));
+        // Nor the trend bar glyphs.
+        assert!(!text.contains('█'));
+        // Nor the "N more" overflow marker.
+        assert!(!text.contains("more\n"));
+    }
+
+    #[test]
+    fn verbose_summary_shows_items_and_trend_bar() {
+        let r = build_verbose(&Filters::default(), GroupBy::Category, true);
+        let text = render(&r);
+        assert!(text.contains("Credit Card · laptop"));
+        assert!(text.contains('█'));
     }
 
     #[test]
@@ -916,6 +968,7 @@ mod tests {
             CivilDate::new(2025, 1, 31).unwrap(),
             &Filters::default(),
             GroupBy::Category,
+            false,
         );
         assert!(render(&r).contains("No transactions in this period"));
     }
@@ -934,3 +987,4 @@ mod tests {
         assert_eq!(truncate("abcdefghijk", 5), "abcd…");
     }
 }
+

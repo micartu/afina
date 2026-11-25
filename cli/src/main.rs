@@ -38,6 +38,8 @@ Options for the summary (the default command):
   --filter KEY=VALUE             show only matching rows; may be repeated, and all
                                  given filters must match
   --no-refresh                   never refresh/login automatically
+  -v, --verbose                  show each group's trend bar and biggest movements
+                                 (default: a compact one-line-per-group summary)
 
 Importing a bank CSV export:
   --import PATH                  upload PATH to POST /api/transactions/import; rows
@@ -83,6 +85,7 @@ struct Cli {
     import_path: Option<std::path::PathBuf>,
     dry_run: bool,
     no_refresh: bool,
+    verbose: bool,
     api_url: Option<String>,
     auth_url: Option<String>,
     realm: Option<String>,
@@ -232,6 +235,7 @@ fn run() -> Result<(), String> {
                 end,
                 &cli.filters,
                 cli.group_by,
+                cli.verbose,
             );
             print!("{}", report::render(&report));
         }
@@ -305,6 +309,7 @@ fn parse_args(args: Vec<String>) -> Result<ParseOutcome, String> {
                 cli.command = Some(Command::Import);
             }
             "--dry-run" => cli.dry_run = true,
+            "--verbose" | "-v" => cli.verbose = true,
             "--no-refresh" => cli.no_refresh = true,
             "--api-url" => cli.api_url = Some(take_value(&flag, &mut iter)?),
             "--auth-url" | "--keycloak-url" => cli.auth_url = Some(take_value(&flag, &mut iter)?),
