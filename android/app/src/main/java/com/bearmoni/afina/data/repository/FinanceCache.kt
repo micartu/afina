@@ -7,6 +7,9 @@ import com.bearmoni.afina.data.model.FinanceAccount
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.model.TransactionKind
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.roundToLong
 
 /** Things waiting to be pushed to the API service. */
 data class PendingChanges(
@@ -23,6 +26,9 @@ data class CacheStatistics(
     val incomeTransactions: Int = 0,
     val expenseTransactions: Int = 0,
     val transferTransactions: Int = 0,
+    val totalIncome: String = "",
+    val totalExpense: String = "",
+    val totalNetSum: String = "",
     val accounts: Int = 0,
     val pending: Int = 0,
     val firstDate: java.time.Instant? = null,
@@ -156,10 +162,20 @@ class FinanceCache(private val dao: FinanceDao) {
             incomeTransactions = transactions.count { it.kind == TransactionKind.INCOME },
             expenseTransactions = transactions.count { it.kind == TransactionKind.EXPENSE },
             transferTransactions = transactions.count { it.kind == TransactionKind.TRANSFER },
+            totalIncome = format(transactions.filter { it.kind == TransactionKind.INCOME }.sumOf { it.amount }),
+            totalExpense = format(transactions.filter { it.kind == TransactionKind.EXPENSE }.sumOf { it.amount }),
+            totalNetSum = format(transactions.sumOf { it.amount }),
             accounts = dao.accountCount(),
             pending = transactions.count { it.isDirty },
             firstDate = dates.minOrNull(),
             lastDate = dates.maxOrNull()
         )
+    }
+    fun format(value: Double, locale: Locale = Locale.getDefault()): String {
+        val formatter = NumberFormat.getNumberInstance(locale).apply {
+            maximumFractionDigits = 2
+            minimumFractionDigits = if (value == value.roundToLong().toDouble()) 0 else 2
+        }
+        return formatter.format(value)
     }
 }

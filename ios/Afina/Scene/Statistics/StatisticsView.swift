@@ -14,10 +14,24 @@ struct StatisticsView: View {
             Section("Usage") {
                 row(title: "Operations", value: "\(store.state.stats.totalTransactions)")
                 row(title: "Income records", value: "\(store.state.stats.incomeTransactions)")
+                row(
+                    title: "Income Sum",
+                    value: format(store.state.stats.totalIncome)
+                )
                 row(title: "Expense records", value: "\(store.state.stats.expenseTransactions)")
+                row(
+                    title: "Expense Sum",
+                    value: format(store.state.stats.totalExpense)
+                )
                 row(title: "Transfers", value: "\(store.state.stats.transferTransactions)")
                 row(title: "Accounts", value: "\(store.state.stats.accounts)")
                 row(title: "Period", value: store.state.periodText)
+                row(
+                    title: "Total Sum",
+                    value: format(
+                        store.state.stats.totalNetSum
+                    )
+                )
             }
 
             Section("Local cache") {
@@ -78,5 +92,14 @@ struct StatisticsView: View {
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
+    }
+    
+    func format(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = (value == value.rounded()) ? 0 : 2
+        formatter.groupingSeparator = " "
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
     }
 }

@@ -98,8 +98,11 @@ public struct PendingChanges: Sendable {
 public struct CacheStatistics: Sendable, Equatable {
     public var totalTransactions: Int = 0
     public var incomeTransactions: Int = 0
+    public var totalIncome: Double = 0
     public var expenseTransactions: Int = 0
+    public var totalExpense: Double = 0
     public var transferTransactions: Int = 0
+    public var totalNetSum: Double = 0
     public var accounts: Int = 0
     public var pending: Int = 0
     public var firstDate: Date?
@@ -388,12 +391,22 @@ public final class CoreDataFinanceCache: FinanceCache, @unchecked Sendable {
             var result = CacheStatistics()
             result.totalTransactions = transactions.count
             result.incomeTransactions = transactions.filter { $0.kind == .income }.count
+            result.totalIncome = transactions
+                .filter {
+                    $0.kind == .income
+                }.reduce(0) { $0 + $1.amount }
             result.expenseTransactions = transactions.filter { $0.kind == .expense }.count
+            result.totalExpense = transactions
+                .filter {
+                    $0.kind == .expense
+                }.reduce(0) { $0 + $1.amount }
             result.transferTransactions = transactions.filter { $0.kind == .transfer }.count
             result.accounts = accounts?.count ?? 0
             result.firstDate = dates.min()
             result.lastDate = dates.max()
             result.pending = transactions.filter(\.isDirty).count
+            result.totalNetSum = transactions
+                .reduce(0) { $0 + $1.amount }
             return result
         }
     }

@@ -78,6 +78,9 @@ fun StatisticsScreen(
                 ValueRow("Income", state.statistics.incomeTransactions.toString())
                 ValueRow("Expenses", state.statistics.expenseTransactions.toString())
                 ValueRow("Transfers", state.statistics.transferTransactions.toString())
+                ValueRow("Total Income", state.statistics.totalIncome)
+                ValueRow("Total Expense", state.statistics.totalExpense)
+                ValueRow("Total Net Sum", state.statistics.totalNetSum)
                 state.statistics.firstDate?.let { ValueRow("Oldest", ApiDates.shortDate(it)) }
                 state.statistics.lastDate?.let { ValueRow("Newest", ApiDates.shortDate(it)) }
             }
