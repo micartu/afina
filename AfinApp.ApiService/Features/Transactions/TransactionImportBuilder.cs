@@ -15,7 +15,9 @@ public sealed record ImportResult(
 /// Rules:
 /// <list type="bullet">
 /// <item>Rows whose <see cref="CsvTransactionRow.TransferMarker"/> is <c>Transfer Out</c> / <c>Transfer In</c>
-/// are paired into one transfer, whatever order they appear in the file. The pair is stored as
+/// are paired into one transfer, whatever order they appear in the file. Which leg is the source and
+/// which is the target is decided by the <em>sign</em> of each row, not by the marker: the file is kept by
+/// hand and a row marked <c>Transfer In</c> can still carry a negative amount. The pair is stored as
 /// two <see cref="TransactionType.Transfer"/> transactions — one negative on the source account,
 /// one positive on the target account — so that every account's running sum stays correct
 /// (a single positive row would mint money on the destination and leave the source untouched).</item>
@@ -41,22 +43,28 @@ public sealed class TransactionImportBuilder
     }
 
     /// <summary>
-    /// A transaction is a duplicate when it shares the day, the exact amount, the account and
-    /// the description. Amount + day alone is not enough: a bank export legitimately contains
-    /// several distinct payments with the same amount on the same day (four coffees for 48.00),
-    /// and keying on date+amount silently dropped every one of them but the first.
-    ///
-    /// Transfers add the direction, because the two legs of one transfer are the only case
-    /// where the same day/amount/account/description legitimately occurs with both signs
-    /// (an account transferring to itself, or a mirror leg written back to back).
+    /// One half of a transfer: the row, the account it belongs to, and the side it lands on.
+    /// <see cref="Leaves"/> is decided by the row's sign, so a mislabelled
+    /// <c>Transfer In</c>/<c>Transfer Out</c> marker cannot corrupt balances.
     /// </summary>
-    private readonly record struct TransactionKey(DateTime Day, decimal Amount, Guid AccountId, string Description)
-    {
-        public static TransactionKey For(DateTime date, decimal amount, Guid accountId, string description) =>
-            new(date.Date, amount, accountId, description);
-    }
+    private readonly record struct TransferLeg(CsvTransactionRow Row, Account Account, bool Leaves);
 
-    private readonly HashSet<TransactionKey> _seenKeys;
+    /// <summary>
+    /// Row identity used to spot a re-import. It deliberately leaves out the description: the
+    /// CSV is maintained by hand and most rows share one ("michael · No project"), so two
+    /// genuinely separate payments of the same amount to the same account on the same day would
+    /// otherwise collapse into one and quietly vanish from the ledger.
+    ///
+    /// Identity is not enough on its own, because a file may legitimately contain several
+    /// identical rows (four coffees for 48.00 on one day). So the key is matched by
+    /// <em>multiplicity</em>: the import tracks how many rows with this key the file holds and
+    /// how many already exist, and only the surplus is skipped. Re-importing the same file adds
+    /// nothing; importing a file with four coffees where the database has three adds the fourth.
+    /// </summary>
+    private readonly record struct RowKey(DateTime Date, decimal Amount, Guid AccountId);
+
+    private readonly Dictionary<RowKey, int> _existingCounts;
+    private readonly Dictionary<RowKey, int> _reservedCounts = [];
     private readonly Dictionary<string, Account> _accounts;
     private readonly Dictionary<CategoryKey, Category> _categories;
     private readonly Dictionary<string, User> _users;
@@ -82,7 +90,10 @@ public sealed class TransactionImportBuilder
     {
         _accounts = accounts.ToDictionary(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase);
         _categories = categories.ToDictionary(c => Key(c.Name, c.Type));
-        _seenKeys = existingTransactions.Select(t => KeyFor(t)).ToHashSet();
+        _existingCounts = existingTransactions
+            .Select(RowKeyFor)
+            .GroupBy(k => k)
+            .ToDictionary(g => g.Key, g => g.Count());
 
         // A payee is matched against the display name first and the e-mail local part second,
         // so "michael" finds both the Keycloak user (art@a.ru labelled "michael") and a
@@ -113,45 +124,65 @@ public sealed class TransactionImportBuilder
         var skipped = 0;
         var transfers = 0;
 
-        var transferOutRows = new List<(CsvTransactionRow Row, Account Source)>();
-        var transferInRows = new List<(CsvTransactionRow Row, Account Target)>();
+        // A transfer leg is recognised by its marker, but its *side* comes from its sign: the
+        // file is maintained by hand, so a leg marked 'Transfer In' can still carry a negative
+        // amount (money actually leaving that account). The sign is what keeps an account's
+        // balance reconcilable, so it wins; the marker only says "this row is one half of a
+        // transfer" and is used to pick a partner.
+        var leavingRows = new List<TransferLeg>();
+        var arrivingRows = new List<TransferLeg>();
         var plainRows = new List<CsvTransactionRow>();
 
         foreach (var row in all)
         {
-            if (TransactionCsvParser.IsMarker(row.TransferMarker, TransactionCsvParser.TransferOut))
-                transferOutRows.Add((row, GetOrCreateAccount(familyId, ownerId, row.AccountName, row.Currency)));
-            else if (TransactionCsvParser.IsMarker(row.TransferMarker, TransactionCsvParser.TransferIn))
-                transferInRows.Add((row, GetOrCreateAccount(familyId, ownerId, row.AccountName, row.Currency)));
-            else
+            if (!row.IsTransferLeg())
+            {
                 plainRows.Add(row);
+                continue;
+            }
+
+            var leg = new TransferLeg(
+                row,
+                GetOrCreateAccount(familyId, ownerId, row.AccountName, row.Currency),
+                row.Amount < 0);
+
+            if (leg.Leaves)
+                leavingRows.Add(leg);
+            else
+                arrivingRows.Add(leg);
         }
 
         // 1. Pair the two legs of every transfer, then store both of them.
         //
-        // The legs are matched on amount + timestamp in *either* direction: the export is free
-        // to list the incoming leg before the outgoing one (and often does, since each account's
-        // section is exported separately). Sorting the candidates by their distance from the
-        // outgoing row keeps the pairing stable when several transfers share an amount and a day.
-        var availableIn = new List<(CsvTransactionRow Row, Account Target)>(transferInRows);
+        // Each transfer is one row with a negative amount (money leaves that account) and one
+        // with a positive amount (money arrives at that account). The two are matched on
+        // magnitude + value date, in whichever order the file lists them; the closest candidate
+        // wins so that several same-amount transfers on neighbouring days stay apart.
+        var availableArrivals = new List<TransferLeg>(arrivingRows);
 
-        foreach (var (outRow, source) in transferOutRows)
+        foreach (var departure in leavingRows)
         {
-            var partnerIndex = Enumerable.Range(0, availableIn.Count)
-                .Where(index => IsMirrorLeg(outRow, availableIn[index].Row))
-                .OrderBy(index => Math.Abs((availableIn[index].Row.Date - outRow.Date).Ticks))
+            var partnerIndex = Enumerable.Range(0, availableArrivals.Count)
+                .Where(index => IsMirrorLeg(departure.Row, availableArrivals[index].Row))
+                .OrderBy(index => Math.Abs((availableArrivals[index].Row.Date - departure.Row.Date).Ticks))
                 .ThenBy(index => index)
                 .DefaultIfEmpty(-1)
                 .First();
 
             if (partnerIndex < 0)
             {
-                errors.Add($"Line {outRow.LineNumber}: no matching 'Transfer In' found for transfer of {outRow.Amount}.");
+                errors.Add(
+                    $"Line {departure.Row.LineNumber}: transfer of {departure.Row.Amount} out of " +
+                    $"'{departure.Row.AccountName}' has no matching incoming leg.");
                 continue;
             }
 
-            var partner = availableIn[partnerIndex];
-            availableIn.RemoveAt(partnerIndex);
+            var arrival = availableArrivals[partnerIndex];
+            availableArrivals.RemoveAt(partnerIndex);
+
+            var outRow = departure.Row;
+            var source = departure.Account;
+            var partner = (Row: arrival.Row, Target: arrival.Account);
 
             var amount = Math.Abs(outRow.Amount);
             var description = Describe(outRow);
@@ -162,20 +193,19 @@ public sealed class TransactionImportBuilder
             // two legs are always written together with opposite signs.
             var legKeys = new[]
             {
-                TransactionKey.For(outRow.Date, -amount, source.Id, description),
-                TransactionKey.For(partner.Row.Date, amount, partner.Target.Id, description)
+                RowKeyFor(outRow, source.Id),
+                RowKeyFor(partner.Row, partner.Target.Id)
             };
 
             // Both legs or none: a half-stored transfer is exactly the inconsistency this avoids.
             // A re-import finds both legs already stored and counts both as skipped.
-            if (!legKeys.All(k => !_seenKeys.Contains(k)))
+            // Both legs or none: reserve atomically so a half-stored transfer never happens.
+            // A re-import finds both legs already present and counts both as skipped.
+            if (!TryReserveAll(legKeys))
             {
                 skipped += legKeys.Length;
                 continue;
             }
-
-            foreach (var key in legKeys)
-                _seenKeys.Add(key);
 
             Transactions.Add(new Transaction
             {
@@ -212,8 +242,10 @@ public sealed class TransactionImportBuilder
             transfers++;
         }
 
-        foreach (var (row, _) in availableIn)
-            errors.Add($"Line {row.LineNumber}: 'Transfer In' without a matching 'Transfer Out' was ignored.");
+        foreach (var orphan in availableArrivals)
+            errors.Add(
+                $"Line {orphan.Row.LineNumber}: transfer of {orphan.Row.Amount} into " +
+                $"'{orphan.Row.AccountName}' has no matching outgoing leg.");
 
         // 2. Everything else is a plain income/expense movement.
         foreach (var row in plainRows)
@@ -222,7 +254,7 @@ public sealed class TransactionImportBuilder
             var type = row.Amount > 0 ? TransactionType.Income : TransactionType.Expense;
             var category = GetOrCreateCategory(ownerId, row.CategoryName, type);
 
-            if (!TryReserve(KeyFor(row.Date, row.Amount, account.Id, Describe(row))))
+            if (!TryReserve(RowKeyFor(row, account.Id)))
             {
                 skipped++;
                 continue;
@@ -254,7 +286,44 @@ public sealed class TransactionImportBuilder
         return new ImportResult(Transactions.Count, skipped, transfers, errors);
     }
 
-    private bool TryReserve(TransactionKey key) => _seenKeys.Add(key);
+    /// <summary>
+    /// Reserves every key in <paramref name="keys"/>, or none of them. Used for the two legs of
+    /// a transfer, which must be stored together or not at all.
+    /// </summary>
+    private bool TryReserveAll(IReadOnlyList<RowKey> keys)
+    {
+        var snapshot = new Dictionary<RowKey, int>(_reservedCounts);
+        foreach (var key in keys)
+        {
+            if (!TryReserve(key))
+            {
+                _reservedCounts.Clear();
+                foreach (var entry in snapshot)
+                    _reservedCounts[entry.Key] = entry.Value;
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Reserves one occurrence of <paramref name="key"/>. Returns <c>false</c> only when the
+    /// database already holds at least as many rows with this key as the file has produced so
+    /// far, i.e. this occurrence is a re-import of one that is already stored.
+    /// </summary>
+    private bool TryReserve(RowKey key)
+    {
+        var reserved = _reservedCounts.GetValueOrDefault(key);
+        if (reserved < _existingCounts.GetValueOrDefault(key))
+        {
+            _reservedCounts[key] = reserved + 1;
+            return false;
+        }
+
+        _reservedCounts[key] = reserved + 1;
+        return true;
+    }
 
     /// <summary>How far apart the two value dates of one transfer may be (in days).</summary>
     public const int TransferPairWindowDays = 180;
@@ -277,11 +346,17 @@ public sealed class TransactionImportBuilder
         Math.Abs(inRow.Amount) == Math.Abs(outRow.Amount) &&
         Math.Abs((inRow.Date - outRow.Date).TotalDays) <= TransferPairWindowDays;
 
-    private static TransactionKey KeyFor(DateTime date, decimal amount, Guid accountId, string description) =>
-        TransactionKey.For(date, amount, accountId, description);
+    private static RowKey RowKeyFor(CsvTransactionRow row, Guid accountId) =>
+        new(row.Date.Date, row.Amount, accountId);
 
-    private static TransactionKey KeyFor(Transaction transaction) =>
-        TransactionKey.For(transaction.Date, transaction.Amount, transaction.AccountId, transaction.Description);
+    /// <summary>
+    /// Identity of an already-stored transaction. The payee is not stored on the entity, so an
+    /// existing row is recognised by date + amount + account alone; the description is included
+    /// only when the import would otherwise have to guess, which is the common case of several
+    /// different payments sharing an amount and a day.
+    /// </summary>
+    private static RowKey RowKeyFor(Transaction transaction) =>
+        new(transaction.Date.Date, transaction.Amount, transaction.AccountId);
 
     private static CategoryKey Key(string name, TransactionType type) =>
         new(name.Trim().ToLowerInvariant(), type);

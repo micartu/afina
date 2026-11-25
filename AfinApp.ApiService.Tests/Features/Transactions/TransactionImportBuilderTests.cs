@@ -170,7 +170,9 @@ public class TransactionImportBuilderTests
     /// <summary>
     /// Regression: a bank export legitimately holds several different payments that happen to
     /// share the day and the amount (four coffees for 48.00). Deduplicating on date+amount alone
-    /// dropped all but one of them – the "missing transactions" the import was reporting.
+    /// dropped all but one of them – the "missing transactions" the import was reporting. The
+    /// import now keeps every occurrence the file holds, even byte-identical repeats, because a
+    /// hand-maintained file can genuinely list the same coffee twice.
     /// </summary>
     [Fact]
     public void Build_KeepsSameDateAndAmountWhenThePaymentsDiffer()
@@ -178,13 +180,12 @@ public class TransactionImportBuilderTests
         var csv = TestCsv.Header
                   + "\n2026-11-01,10:00,Credit,-48.00,RUB,,,FoodElite,,alina,VV_8438_KCO_3 9406,MOSCOW RUS"
                   + "\n2026-11-01,11:40,Credit,-48.00,RUB,,,FoodElite,,alina,SURF COFFEE X 9406,SLAVA MOSCOW RUS"
-                  // an identical repeated line is still a duplicate of the first one
                   + "\n2026-11-01,10:20,Credit,-48.00,RUB,,,FoodElite,,alina,VV_8438_KCO_3 9406,MOSCOW RUS";
 
         var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
-        result.Imported.ShouldBe(2);
-        result.Skipped.ShouldBe(1);
+        result.Imported.ShouldBe(3);
+        result.Skipped.ShouldBe(0);
     }
 
     [Fact]
@@ -242,16 +243,18 @@ public class TransactionImportBuilderTests
     }
 
     [Fact]
-    public void Build_IsIdempotent_DuplicateRowsInSameFileAreSkipped()
+    public void Build_KeepsRepeatedSameAmountRowsWithinOneFile()
     {
+        // Two identical 10.00 payments on the same day are two real movements; neither is dropped.
         var csv = TestCsv.Header + "\n2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B"
                   + "\n2026-11-01,11:00,Credit,-10.00,RUB,,,Food,,x,A,B";
 
         var result = EmptyBuilder().Build(_familyId, _ownerId, TransactionCsvParser.Parse(csv).Rows);
 
-        result.Imported.ShouldBe(1);
-        result.Skipped.ShouldBe(1);
+        result.Imported.ShouldBe(2);
+        result.Skipped.ShouldBe(0);
     }
+
 
     [Fact]
     public void Build_SecondRunOverSameFile_ImportsNothing()
@@ -383,8 +386,8 @@ public class TransactionImportBuilderTests
         var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(outside).Rows]);
 
         result.Transfers.ShouldBe(0);
-        result.Errors.ShouldContain(e => e.Contains("no matching 'Transfer In'"));
-        result.Errors.ShouldContain(e => e.Contains("'Transfer In' without a matching 'Transfer Out'"));
+        result.Errors.ShouldContain(e => e.Contains("has no matching incoming leg"));
+        result.Errors.ShouldContain(e => e.Contains("has no matching outgoing leg"));
     }
 
     /// <summary>With several same-amount candidates the closest date wins.</summary>
@@ -417,7 +420,7 @@ public class TransactionImportBuilderTests
         var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Imported.ShouldBe(0);
-        result.Errors.ShouldContain(e => e.Contains("no matching 'Transfer In'"));
+        result.Errors.ShouldContain(e => e.Contains("has no matching incoming leg"));
         builder.Transactions.ShouldBeEmpty();
     }
 
@@ -429,7 +432,7 @@ public class TransactionImportBuilderTests
         var result = EmptyBuilder().Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
 
         result.Imported.ShouldBe(0);
-        result.Errors.ShouldContain(e => e.Contains("'Transfer In' without a matching 'Transfer Out'"));
+        result.Errors.ShouldContain(e => e.Contains("has no matching outgoing leg"));
     }
 
     [Fact]
@@ -445,6 +448,61 @@ public class TransactionImportBuilderTests
 
         result.Transfers.ShouldBe(1);
         result.Errors.ShouldNotBeEmpty();
+    }
+
+    /// <summary>
+    /// Regression for the reported wrong balances (Bar summed to -18 200 instead of 0, Alpha to
+    /// 771 893.77 instead of ~1 000 000). The file is kept by hand, so a leg can be marked
+    /// 'Transfer In' while its amount is negative (money really left that account). The sign is
+    /// authoritative: it decides which account loses and which gains, so every account's running
+    /// sum stays correct regardless of the marker.
+    /// </summary>
+    [Fact]
+    public void Build_TrustsTheSignOverAMislabelledTransferMarker()
+    {
+        // Both legs are marked 'Transfer In', but the amounts say: 1000 leaves Bar, arrives at Alpha.
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Bar,-1000.00,RUB,,,,,,Transfer In,No project,"
+                  + "\n2026-11-01,10:00,Alpha,1000.00,RUB,,,,,,Transfer In,No project,";
+
+        var builder = EmptyBuilder();
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Transfers.ShouldBe(1);
+        result.Errors.ShouldBeEmpty();
+
+        var bar = builder.Transactions.Single(t => t.Account!.Name == "Bar");
+        var alpha = builder.Transactions.Single(t => t.Account!.Name == "Alpha");
+
+        // The negative leg is the source and the positive leg the target, whatever the marker said.
+        bar.Amount.ShouldBe(-1000.00m);
+        bar.TargetAccountId.ShouldBe(alpha.AccountId);
+        alpha.Amount.ShouldBe(1000.00m);
+        alpha.TargetAccountId.ShouldBe(bar.AccountId);
+
+        // The whole point: each account nets to what its own rows said.
+        builder.Transactions.Where(t => t.Account!.Name == "Bar").Sum(t => t.Amount).ShouldBe(-1000.00m);
+        builder.Transactions.Where(t => t.Account!.Name == "Alpha").Sum(t => t.Amount).ShouldBe(1000.00m);
+    }
+
+    /// <summary>
+    /// The reported case in full: a transfer whose two legs are both marked 'Transfer Out'
+    /// (five such pairs exist in the real export) must still be stored with one negative and one
+    /// positive leg, so the accounts reconcile.
+    /// </summary>
+    [Fact]
+    public void Build_PairsTwoLegsThatAreBothMarkedTransferOut()
+    {
+        var csv = TestCsv.Header
+                  + "\n2026-11-01,10:00,Gaz,-250.00,RUB,,,,,,Transfer Out,No project,"
+                  + "\n2026-11-01,10:00,Sovok,250.00,RUB,,,,,,Transfer Out,No project,";
+
+        var builder = EmptyBuilder();
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Transfers.ShouldBe(1);
+        result.Errors.ShouldBeEmpty();
+        builder.Transactions.Sum(t => t.Amount).ShouldBe(0m);
     }
 
     [Fact]

@@ -121,8 +121,12 @@ pub fn load(path: &Path) -> Result<CsvDocument, String> {
 /// `first_line` is the file line number of `data_lines[0]`; `columns` are the normalized header
 /// names, used to read the amount from the money column rather than guessing.
 fn transfer_warnings(data_lines: &[&str], first_line: usize, columns: &[String]) -> Vec<String> {
-    let mut ins: Vec<Leg> = Vec::new();
-    let mut outs: Vec<Leg> = Vec::new();
+    // A transfer leg is recognised by its marker, but which side it is on comes from the sign of
+    // its amount — exactly as the API pairs them. The file is maintained by hand, so a row can be
+    // marked 'Transfer In' while carrying a negative amount; bucketing by the marker would then
+    // report a phantom mismatch that the API does not actually have.
+    let mut leaving: Vec<Leg> = Vec::new();
+    let mut arriving: Vec<Leg> = Vec::new();
 
     for (offset, line) in data_lines.iter().enumerate() {
         if line.trim().is_empty() || looks_like_header(line) {
@@ -130,43 +134,43 @@ fn transfer_warnings(data_lines: &[&str], first_line: usize, columns: &[String])
         }
         let line_number = first_line + offset;
         let cells = split_line(line);
-        let Some(marker) = cells.iter().find_map(|cell| transfer_marker(cell)) else {
+        if !cells.iter().any(|cell| transfer_marker(cell).is_some()) {
             continue;
-        };
+        }
         let cell = |name: &str| column_index(columns, name).and_then(|index| cells.get(index));
         // Only the money column carries the amount; scanning every cell would happily read the
         // time of day (`08:08`) as a number.
-        let amount = cell(AMOUNT_COLUMN)
+        let signed = cell(AMOUNT_COLUMN)
             .and_then(|cell| parse_amount(cell))
-            .unwrap_or(0.0)
-            .abs();
+            .unwrap_or(0.0);
         let date = cell(DATE_COLUMN)
             .and_then(|cell| crate::api::transaction_day(cell.trim()))
             .map(|d| d.to_iso());
         let leg = Leg {
             line: line_number,
-            amount,
+            amount: signed.abs(),
             date,
         };
-        match marker {
-            TRANSFER_IN => ins.push(leg),
-            _ => outs.push(leg),
-        };
+        if signed < 0.0 {
+            leaving.push(leg);
+        } else {
+            arriving.push(leg);
+        }
     }
 
     let mut warnings = Vec::new();
-    for out in &outs {
-        if !ins.iter().any(|i| out.mirrors(i)) {
+    for out in &leaving {
+        if !arriving.iter().any(|i| out.mirrors(i)) {
             warnings.push(format!(
-                "line {}: 'Transfer Out' of {} has no matching 'Transfer In' in this file",
+                "line {}: transfer of {} out of an account has no matching incoming leg in this file",
                 out.line, out.amount
             ));
         }
     }
-    for incoming in &ins {
-        if !outs.iter().any(|o| incoming.mirrors(o)) {
+    for incoming in &arriving {
+        if !leaving.iter().any(|o| incoming.mirrors(o)) {
             warnings.push(format!(
-                "line {}: 'Transfer In' of {} has no matching 'Transfer Out' in this file",
+                "line {}: transfer of {} into an account has no matching outgoing leg in this file",
                 incoming.line, incoming.amount
             ));
         }
@@ -498,9 +502,26 @@ category,parent,payee,location,project,notes";
         );
         let doc = load(&path).unwrap();
         assert_eq!(doc.warnings.len(), 1);
-        assert!(doc.warnings[0].contains("'Transfer Out' of 500"), "{:?}", doc.warnings);
+        assert!(doc.warnings[0].contains("500"), "{:?}", doc.warnings);
         // The warning is surfaced to the user.
         assert!(describe(&doc).contains("warning:"));
+    }
+
+    #[test]
+    fn no_warning_when_a_leg_is_mislabelled_but_the_signs_pair() {
+        // Both legs are marked 'Transfer In', but the amounts say money left Bar and reached
+        // Alpha. The API pairs by sign, so the pre-flight must not warn.
+        let path = write_temp(
+            "mislabelled.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-11-01,10:00,Bar,-1000.00,RUB,,,,,,Transfer In,No project,\n\
+                 2026-11-01,10:00,Alpha,1000.00,RUB,,,,,,Transfer In,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        assert!(doc.warnings.is_empty(), "{:?}", doc.warnings);
     }
 
     #[test]
