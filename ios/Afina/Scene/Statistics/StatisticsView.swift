@@ -10,6 +10,10 @@ struct StatisticsView: View {
     @ObservedObject var store: StatisticsViewStore
 
     var body: some View {
+#if os(macOS)
+        // macOS has no grouped Form: the tab draws its own cards instead.
+        StatisticsMacLayout(store: store)
+#else
         Form {
             Section("Usage") {
                 row(title: "Operations", value: "\(store.state.stats.totalTransactions)")
@@ -81,8 +85,10 @@ struct StatisticsView: View {
         .onAppear { store.send(.appeared) }
         .refreshable { store.send(.reload) }
         .navigationTitle("Statistics")
+#endif
     }
 
+#if !os(macOS)
     @ViewBuilder private func row(title: String, value: String) -> some View {
         HStack {
             Text(title)
@@ -93,13 +99,9 @@ struct StatisticsView: View {
         }
         .font(.subheadline)
     }
-    
+
     func format(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = (value == value.rounded()) ? 0 : 2
-        formatter.groupingSeparator = " "
-        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
+        StatisticsFormat.amount(value)
     }
+#endif
 }
