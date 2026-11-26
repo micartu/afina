@@ -8,14 +8,34 @@ import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.ui.start.TransactionEditorContext
 import kotlin.math.abs
 
-/** the balance of an account for a set of transactions */
+/**
+ * The balance of an account for a set of transactions.
+ * Port of `AccountSummary` in `AccountsViewStore.swift`.
+ */
 data class AccountSummary(
     val account: FinanceAccount,
+    /** absolute sum of the income legs */
     val income: Double,
-    val expense: Double
+    /** absolute sum of the expense legs */
+    val expense: Double,
+    /**
+     * The signed flows of this account, transfers included: a transfer leg is negative on the
+     * source account and positive on the target.
+     */
+    val net: Double
 ) {
-    /** opening balance plus everything that happened */
-    val balance: Double get() = account.initialBalance + income - expense
+    /**
+     * Opening balance plus everything that happened.
+     *
+     * Mirrors the iOS store, which sums the raw amounts:
+     * `account.initialBalance + items.reduce(0) { $0 + $1.amount }`.
+     *
+     * It must not be derived from `income - expense`: those two only cover the `Income` and
+     * `Expense` kinds, so every transfer leg would be dropped. An account that mostly moved
+     * money around then showed a balance off by the whole transferred volume, while the total
+     * across all accounts still looked right because the two legs of a transfer cancel out.
+     */
+    val balance: Double get() = account.initialBalance + net
 }
 
 /** Port of `AccountsViewState`. */
@@ -31,7 +51,8 @@ data class AccountsState(
             AccountSummary(
                 account = account,
                 income = transactions.filter { it.kind.isIncome }.sumOf { abs(it.amount) },
-                expense = transactions.filter { it.kind.isExpense }.sumOf { abs(it.amount) }
+                expense = transactions.filter { it.kind.isExpense }.sumOf { abs(it.amount) },
+                net = transactions.sumOf { it.amount }
             )
         }
 

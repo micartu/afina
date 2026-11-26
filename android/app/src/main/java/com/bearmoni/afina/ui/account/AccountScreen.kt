@@ -114,6 +114,11 @@ fun AccountScreen(
                     )
                     ValueRow("Income", "${Amounts.format(state.income)} ${state.currencyCode}")
                     ValueRow("Expenses", "${Amounts.format(state.expense)} ${state.currencyCode}")
+                    // transfers are neither income nor an expense, but they move the balance,
+                    // so they are shown to make the breakdown add up to the headline number
+                    if (state.transfers != 0.0) {
+                        ValueRow("Transfers", "${Amounts.format(state.transfers)} ${state.currencyCode}")
+                    }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
             }
