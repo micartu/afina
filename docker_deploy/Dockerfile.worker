@@ -1,0 +1,23 @@
+﻿# syntax=docker/dockerfile:1
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY Directory.Packages.props ./
+COPY AfinApp.Data/AfinApp.Data.csproj AfinApp.Data/
+COPY AfinApp.ServiceDefaults/AfinApp.ServiceDefaults.csproj AfinApp.ServiceDefaults/
+COPY AfinApp.Worker/AfinApp.Worker.csproj AfinApp.Worker/
+RUN dotnet restore AfinApp.Worker/AfinApp.Worker.csproj
+COPY AfinApp.Data/ AfinApp.Data/
+COPY AfinApp.ServiceDefaults/ AfinApp.ServiceDefaults/
+COPY AfinApp.Worker/ AfinApp.Worker/
+RUN dotnet publish AfinApp.Worker/AfinApp.Worker.csproj \
+    -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+RUN apt-get update \
+&& apt-get install -y --no-install-recommends libgssapi-krb5-2 \
+&& rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=build /app/publish ./
+ENV DOTNET_EnableDiagnostics=0
+USER $APP_UID
+ENTRYPOINT ["dotnet", "AfinApp.Worker.dll"]

@@ -1,0 +1,131 @@
+name: afinapp
+
+services:
+  postgres:
+    image: postgres:18.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: AfinAppDB
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h 127.0.0.1 forces TCP: the entrypoint's temporary server (init phase) is unix-socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d AfinAppDB"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks:
+      - afinapp
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloakdb
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HOSTNAME: http://${SERVER_IP}:8081
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    volumes:
+      - ./keycloak/import:/opt/keycloak/data/import:ro
+      - keycloakdata:/opt/keycloak/data
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - afinapp
+
+  worker:
+    image: ${WORKER_IMAGE}
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__AfinAppDB: "Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD};Database=AfinAppDB"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - afinapp
+
+  apiservice:
+    image: ${API_IMAGE}
+    restart: unless-stopped
+    environment:
+      # Development on purpose: disables RequireHttpsMetadata (Keycloak is plain HTTP here)
+      # and maps the /health + /alive endpoints.
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__AfinAppDB: "Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD};Database=AfinAppDB"
+      KEYCLOAK__URL: http://${SERVER_IP}:8081
+      KEYCLOAK__REALM: ${KEYCLOAK_REALM}
+      KEYCLOAK__CLIENTID: ${KEYCLOAK_API_CLIENT_ID}
+      KEYCLOAK__SECRET: ${KEYCLOAK_API_CLIENT_SECRET}
+      KEYCLOAK__SCOPE: ${KEYCLOAK_SCOPE}
+      KEYCLOAK__AUDIENCE: ${KEYCLOAK_AUDIENCE}
+      WEB_FRONTEND_CORS: http://${SERVER_IP}:3000
+      OTEL_SERVICE_NAME: apiservice
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      worker:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - afinapp
+
+  webfrontend:
+    image: ${FRONTEND_IMAGE}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_URL: http://${SERVER_IP}:3000
+      AUTH_TRUST_HOST: "true"
+      NEXTAUTH_URL: http://${SERVER_IP}:3000
+      NEXTAUTH_SECRET: ${AUTH_SECRET}
+      KEYCLOAK_URL: http://${SERVER_IP}:8081
+      KEYCLOAK_BASE_URL: http://${SERVER_IP}:8081
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_WEB_CLIENT_ID}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_WEB_CLIENT_SECRET}
+      NEXT_PUBLIC_BASE_URL: http://${SERVER_IP}:3000
+      APISERVICE_HTTP: http://apiservice:8080
+      AFINAPPDB_URI: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/AfinAppDB
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      apiservice:
+        condition: service_started
+    networks:
+      - afinapp
+
+volumes:
+  pgdata:
+  keycloakdata:
+
+networks:
+  afinapp:
+    driver: bridge

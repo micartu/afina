@@ -1,0 +1,27 @@
+# Build context for docker/Dockerfile.api and docker/Dockerfile.worker is the REPO ROOT.
+# Keep compiler output, JS dependencies and device projects out of the image build context.
+**/bin
+**/obj
+**/node_modules
+**/.next
+
+.git
+.github
+.idea
+.vs
+.aspire
+.crush
+
+# not part of the .NET images
+AfinApp.frontend
+AfinApp.ApiService.Tests
+ios
+android
+cli
+coverage-report
+deploy
+docker
+
+*.csv
+*.tgz
+report_all_2025_2.txt
