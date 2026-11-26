@@ -1,7 +1,11 @@
 Dockerfile
 .dockerignore
 node_modules
-npm-debug.log
+npm-debug.log*
 README.md
 .next
 .git
+tsconfig.tsbuildinfo
+# never ship local env files into the image
+.env
+.env.*

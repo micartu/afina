@@ -4,7 +4,6 @@ namespace AfinApp.Data.Shared;
 public static class Const
 {
     public static readonly string db = "AfinAppDB";
-    public const string apiToDoItems = "api/todos";
     public const string apiFamilies = "api/families";
     public const string apiUsers = "api/users";
     public const string apiAccounts = "api/accounts";
