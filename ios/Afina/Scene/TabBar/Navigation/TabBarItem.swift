@@ -12,9 +12,9 @@ enum TabBarItem: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .start: return "Start"
-        case .accounts: return "Accounts"
-        case .statistics: return "Statistics"
+        case .start: return L10n.t("tab.start")
+        case .accounts: return L10n.t("tab.accounts")
+        case .statistics: return L10n.t("tab.statistics")
         }
     }
 

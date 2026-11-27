@@ -159,9 +159,9 @@ private extension TransactionEditorStore {
                 guard let self else { return }
                 self.coordinator.presentAlert(
                     CustomAlert(
-                        title: "Could not add the family member",
+                        title: L10n.t("operation.addMemberFailedTitle"),
                         message: error.localizedDescription,
-                        buttons: [.cancelButton(title: "OK")]
+                        buttons: [.cancelButton(title: L10n.t("common.ok"))]
                     )
                 )
             }
@@ -200,13 +200,13 @@ private extension TransactionEditorStore {
         }
         coordinator.presentAlert(
             CustomAlert(
-                title: "Delete operation?",
-                message: "The record is removed locally right away and synced with the cloud later.",
+                title: L10n.t("operation.deleteConfirmTitle"),
+                message: L10n.t("operation.deleteConfirmMessage"),
                 buttons: [
-                    .destructiveButton(title: "Delete") { [weak self] in
+                    .destructiveButton(title: L10n.t("common.delete")) { [weak self] in
                         self?.performDelete()
                     },
-                    .cancelButton(title: "Cancel")
+                    .cancelButton(title: L10n.t("common.cancel"))
                 ]
             )
         )

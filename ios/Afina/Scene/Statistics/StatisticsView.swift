@@ -8,51 +8,52 @@ import SwiftUI
 
 struct StatisticsView: View {
     @ObservedObject var store: StatisticsViewStore
+    @ObservedObject var language: LanguagePreferences
 
     var body: some View {
 #if os(macOS)
         // macOS has no grouped Form: the tab draws its own cards instead.
-        StatisticsMacLayout(store: store)
+        StatisticsMacLayout(store: store, language: language)
 #else
         Form {
-            Section("Usage") {
-                row(title: "Operations", value: "\(store.state.stats.totalTransactions)")
-                row(title: "Income records", value: "\(store.state.stats.incomeTransactions)")
+            Section("statistics.usage") {
+                row(title: "start.operations", value: "\(store.state.stats.totalTransactions)")
+                row(title: "statistics.incomeRecords", value: "\(store.state.stats.incomeTransactions)")
                 row(
-                    title: "Income Sum",
+                    title: "statistics.incomeSum",
                     value: format(store.state.stats.totalIncome)
                 )
-                row(title: "Expense records", value: "\(store.state.stats.expenseTransactions)")
+                row(title: "statistics.expenseRecords", value: "\(store.state.stats.expenseTransactions)")
                 row(
-                    title: "Expense Sum",
+                    title: "statistics.expenseSum",
                     value: format(store.state.stats.totalExpense)
                 )
-                row(title: "Transfers", value: "\(store.state.stats.transferTransactions)")
-                row(title: "Accounts", value: "\(store.state.stats.accounts)")
-                row(title: "Period", value: store.state.periodText)
+                row(title: "statistics.transfers", value: "\(store.state.stats.transferTransactions)")
+                row(title: "tab.accounts", value: "\(store.state.stats.accounts)")
+                row(title: "statistics.period", value: store.state.periodText)
                 row(
-                    title: "Total Sum",
+                    title: "statistics.totalSum",
                     value: format(
                         store.state.stats.totalNetSum
                     )
                 )
             }
 
-            Section("Local cache") {
-                row(title: "Waiting for sync", value: "\(store.state.stats.pending)")
+            Section("statistics.localCache") {
+                row(title: "statistics.waitingForSync", value: "\(store.state.stats.pending)")
                 row(
-                    title: "Last sync",
+                    title: "statistics.lastSync",
                     value: store.state.lastSync.map {
                         $0.formatted(date: .abbreviated, time: .shortened)
-                    } ?? "never"
+                    } ?? L10n.t("common.never")
                 )
                 if let user = store.state.user {
-                    row(title: "Signed in as", value: user)
+                    row(title: "statistics.signedInAs", value: user)
                 }
             }
 
             Section {
-                Toggle("Sync with the cloud", isOn: Binding(
+                Toggle("statistics.syncWithCloud", isOn: Binding(
                     get: { store.syncEnabled },
                     set: { store.send(.syncToggled($0)) }
                 ))
@@ -65,18 +66,22 @@ struct StatisticsView: View {
                         if store.state.isSyncing {
                             ProgressView()
                         }
-                        Text(store.state.isSyncing ? "Syncing…" : "Sync now")
+                        Text(store.state.isSyncing ? L10n.t("statistics.syncing") : L10n.t("statistics.syncNow"))
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .disabled(store.state.isSyncing)
                 .accessibilityIdentifier("statistics.syncNow")
             } footer: {
-                Text("The app works offline from the local database. Changes are sent to the API service only when you ask for it here.")
+                Text("statistics.syncHint")
+            }
+
+            Section("statistics.language") {
+                LanguagePicker(selected: language.languageIdentifier) { language.select($0) }
             }
 
             Section {
-                Button("Sign out", role: .destructive) {
+                Button("statistics.signOut", role: .destructive) {
                     store.send(.logoutTapped)
                 }
                 .accessibilityIdentifier("statistics.logout")
@@ -84,12 +89,12 @@ struct StatisticsView: View {
         }
         .onAppear { store.send(.appeared) }
         .refreshable { store.send(.reload) }
-        .navigationTitle("Statistics")
+        .navigationTitle(L10n.t("tab.statistics"))
 #endif
     }
 
 #if !os(macOS)
-    @ViewBuilder private func row(title: String, value: String) -> some View {
+    @ViewBuilder private func row(title: LocalizedStringKey, value: String) -> some View {
         HStack {
             Text(title)
             Spacer()

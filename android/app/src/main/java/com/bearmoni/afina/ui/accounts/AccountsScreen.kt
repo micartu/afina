@@ -17,11 +17,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,9 +36,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bearmoni.afina.R
+import com.bearmoni.afina.data.model.titleRes
 import com.bearmoni.afina.ui.common.Amounts
 import com.bearmoni.afina.ui.common.EmptyState
 import com.bearmoni.afina.ui.common.icon
@@ -63,13 +66,13 @@ fun AccountsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Accounts") },
+                title = { Text(stringResource(R.string.accounts_title)) },
                 actions = {
                     IconButton(
                         onClick = { viewModel.send(AccountsAction.CreateAccountTapped) },
                         modifier = Modifier.testTag("accounts.add")
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "New account")
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.accounts_new))
                     }
                 }
             )
@@ -86,8 +89,8 @@ fun AccountsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 EmptyState(
-                    title = "No accounts",
-                    description = "Create your first account to record operations.",
+                    title = stringResource(R.string.accounts_empty_title),
+                    description = stringResource(R.string.accounts_empty_description),
                     icon = Icons.Filled.AccountBalanceWallet
                 )
             }
@@ -103,7 +106,7 @@ fun AccountsScreen(
                             .padding(16.dp)
                     ) {
                         Text(
-                            "Total balance",
+                            stringResource(R.string.accounts_total_balance),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -160,7 +163,7 @@ private fun AccountRow(summary: AccountSummary, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f)) {
             Text(summary.account.name, style = MaterialTheme.typography.bodyLarge)
             Text(
-                "${summary.account.kind.title} · ${summary.account.currency}",
+                "${stringResource(summary.account.kind.titleRes)} · ${summary.account.currency}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

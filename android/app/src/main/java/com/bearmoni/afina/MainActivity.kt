@@ -1,5 +1,6 @@
 package com.bearmoni.afina
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,13 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bearmoni.afina.data.local.LanguagePreferences
 import com.bearmoni.afina.ui.login.LoginEffect
 import com.bearmoni.afina.ui.login.LoginScreen
 import com.bearmoni.afina.ui.login.LoginViewModel
 import com.bearmoni.afina.ui.root.RootAction
 import com.bearmoni.afina.ui.root.RootViewModel
-import com.bearmoni.afina.ui.tabbar.AfinaShell
 import com.bearmoni.afina.ui.tabbar.AfinaNavigator
+import com.bearmoni.afina.ui.tabbar.AfinaShell
 import com.bearmoni.afina.ui.theme.AfinaTheme
 
 /**
@@ -33,6 +35,18 @@ import com.bearmoni.afina.ui.theme.AfinaTheme
  * re-login sheet when the stored session was rejected.
  */
 class MainActivity : ComponentActivity() {
+    /**
+     * Applies the language pick from the Statistics tab before any resource is
+     * resolved: `getString` in the screens and `stringResource` in Compose both
+     * read from this wrapped context.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val preferences = LanguagePreferences(
+            newBase.getSharedPreferences("afina", Context.MODE_PRIVATE)
+        )
+        super.attachBaseContext(preferences.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -98,7 +112,13 @@ private fun LoginRoute(
     onLoggedIn: () -> Unit,
     onCancel: (() -> Unit)? = null
 ) {
-    val viewModel: LoginViewModel = viewModel(factory = LoginViewModel.factory(component.authService))
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val viewModel: LoginViewModel = viewModel(
+        factory = LoginViewModel.factory(
+            component.authService,
+            com.bearmoni.afina.ui.common.Strings.of(context)
+        )
+    )
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {

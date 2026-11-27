@@ -18,6 +18,9 @@ final class TabBarCoordinator: ObservableObject {
 
     let tabs: [TabBarItem] = TabBarItem.allCases
 
+    /// the tab titles are plain strings, so the view re-renders from this object
+    let language: LanguagePreferences
+
     @Published
     var selectedTab: TabBarItem = .start
 
@@ -34,14 +37,17 @@ final class TabBarCoordinator: ObservableObject {
         api: FinanceApiService,
         sync: SyncService,
         preferences: SyncPreferences,
+        language: LanguagePreferences,
         auth: AuthService
     ) {
         startCoordinator = StartCoordinator(cache: cache, api: api)
         accountsCoordinator = AccountsCoordinator(cache: cache, api: api)
+        self.language = language
         statisticsCoordinator = StatisticsCoordinator(
             cache: cache,
             sync: sync,
             preferences: preferences,
+            language: language,
             auth: auth
         )
 

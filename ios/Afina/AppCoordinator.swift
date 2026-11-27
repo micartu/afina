@@ -20,8 +20,20 @@ final class AppCoordinator: ObservableObject {
 
     private let component: AppComponent
 
+    /// the interface language picked in the Statistics tab
+    let language: LanguagePreferences
+
     @Published
     var isOnboarding = true
+
+    /// What SwiftUI resolves its string literals against. SwiftUI reads the
+    /// locale from the environment, so the root view publishes this one.
+    var interfaceLocale: Locale {
+        guard let identifier = language.languageIdentifier else {
+            return .autoupdatingCurrent
+        }
+        return Locale(identifier: identifier)
+    }
 
     @MainActor
     @ViewBuilder
@@ -31,7 +43,7 @@ final class AppCoordinator: ObservableObject {
                 CoordinatedView(loginCoordinator)
             }
         } else if let tabBarCoordinator {
-            TabBarView(coordinator: tabBarCoordinator)
+            TabBarView(coordinator: tabBarCoordinator, language: language)
                 .sheet(
                     isPresented: Binding(
                         get: { self.reLoginCoordinator != nil },
@@ -48,6 +60,16 @@ final class AppCoordinator: ObservableObject {
 
     init(component: AppComponent = AppComponent()) {
         self.component = component
+        self.language = component.languagePreferences
+        // `LanguagePreferences` changes the session wide look, not just the
+        // Statistics tab: republish so the root view rebuilds with the new locale.
+        component.languagePreferences.objectWillChange
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.objectWillChange.send()
+                DispatchQueue.main.async { self.objectWillChange.send() }
+            }
+            .store(in: &cancellables)
         // the demo data also skips the login screen: there is no backend to sign in to
         isOnboarding = component.authService.restore() == nil
             && !DebugSeeder.isEnabled
@@ -128,6 +150,7 @@ private extension AppCoordinator {
             api: component.financeApiService,
             sync: component.syncService,
             preferences: component.syncPreferences,
+            language: component.languagePreferences,
             auth: component.authService
         )
         tabBarCoordinator = coordinator

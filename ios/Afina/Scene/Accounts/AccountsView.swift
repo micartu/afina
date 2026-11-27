@@ -15,9 +15,9 @@ struct AccountsView: View {
                 ProgressView()
             } else if store.state.isEmpty {
                 ContentUnavailableView(
-                    "No accounts",
+                    L10n.t("accounts.emptyTitle"),
                     systemImage: "creditcard",
-                    description: Text("Accounts appear here after the first sync with the cloud.")
+                    description: Text("accounts.emptyDescription")
                 )
             } else {
                 List(store.state.summaries) { summary in
@@ -32,7 +32,7 @@ struct AccountsView: View {
                         Button {
                             store.send(.editAccountTapped(summary.account))
                         } label: {
-                            Label("Edit", systemImage: "pencil")
+                            Label("common.edit", systemImage: "pencil")
                         }
                         .tint(.accentColor)
                     }
@@ -41,7 +41,7 @@ struct AccountsView: View {
                 .refreshable { store.send(.reload) }
             }
         }
-        .navigationTitle("Accounts")
+        .navigationTitle(L10n.t("tab.accounts"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -49,7 +49,7 @@ struct AccountsView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("New account")
+                .accessibilityLabel("accounts.new")
                 .accessibilityIdentifier("accounts.add")
             }
         }
@@ -65,7 +65,8 @@ struct AccountsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(summary.account.name)
                     .font(.body.weight(.medium))
-                Text("\(summary.account.kind.title) · \(summary.transactionsCount) operations")
+                Text(verbatim: "\(summary.account.kind.localizedTitle) · "
+                    + L10n.t("accounts.operationsCount", count: summary.transactionsCount))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

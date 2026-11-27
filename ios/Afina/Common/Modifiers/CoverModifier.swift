@@ -97,7 +97,7 @@ private struct WindowCover<Content: View>: View {
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onDismiss)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("Close")
+                .accessibilityLabel("common.close")
 
             // the presented screen keeps the whole window, it must not be click-through
             content

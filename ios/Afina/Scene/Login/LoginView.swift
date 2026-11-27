@@ -20,14 +20,14 @@ struct LoginView: View {
                     .foregroundStyle(.tint)
                 Text("Afina")
                     .font(.largeTitle.bold())
-                Text("Sign in to the API service.\nAfterwards the app works offline.")
+                Text("login.subtitle")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
             }
 
             VStack(spacing: 12) {
-                TextField("Login", text: Binding(
+                TextField("login.login", text: Binding(
                     get: { store.state.login },
                     set: { store.send(.loginChanged($0)) }
                 ))
@@ -39,7 +39,7 @@ struct LoginView: View {
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("login.login")
 
-                SecureField("Password", text: Binding(
+                SecureField("login.password", text: Binding(
                     get: { store.state.password },
                     set: { store.send(.passwordChanged($0)) }
                 ))
@@ -63,7 +63,7 @@ struct LoginView: View {
                         ProgressView()
                             .tint(.white)
                     }
-                    Text(store.state.isBusy ? "Signing in…" : "Sign in")
+                    Text(store.state.isBusy ? L10n.t("login.submitting") : L10n.t("login.submit"))
                         .fontWeight(.semibold)
                 }
                 .frame(maxWidth: .infinity)
@@ -74,7 +74,7 @@ struct LoginView: View {
             .disabled(!store.state.canSubmit)
 
             if let onCancel {
-                Button("Not now", action: onCancel)
+                Button("login.cancel", action: onCancel)
                     .accessibilityIdentifier("login.cancel")
             }
 

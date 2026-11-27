@@ -17,6 +17,6 @@ struct CustomAlert: AlertDisplayable {
     }
 
     static func ok(title: String, message: String? = nil) -> CustomAlert {
-        CustomAlert(title: title, message: message, buttons: [.cancelButton(title: "OK")])
+        CustomAlert(title: title, message: message, buttons: [.cancelButton(title: "common.ok")])
     }
 }

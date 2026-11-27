@@ -6,6 +6,7 @@ import com.bearmoni.afina.data.AppComponent
 import com.bearmoni.afina.data.auth.AuthService
 import com.bearmoni.afina.data.local.AfinaDatabase
 import com.bearmoni.afina.data.local.DefaultAuthTokenStore
+import com.bearmoni.afina.data.local.LanguagePreferences
 import com.bearmoni.afina.data.local.SyncPreferences
 import com.bearmoni.afina.data.remote.ApiServiceConfiguration
 import com.bearmoni.afina.data.remote.FinanceApiService
@@ -36,6 +37,8 @@ class DefaultAppComponent(
     private val tokenStore by lazy { DefaultAuthTokenStore(preferences) }
 
     override val syncPreferences by lazy { SyncPreferences(preferences) }
+
+    override val languagePreferences by lazy { LanguagePreferences(preferences) }
 
     override val transport: HttpTransport by lazy { HttpTransport() }
 

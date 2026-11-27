@@ -12,12 +12,12 @@ struct TransactionEditorView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Type", selection: Binding(
+                Picker("operation.type", selection: Binding(
                     get: { store.state.kind },
                     set: { store.send(.kindChanged($0)) }
                 )) {
                     ForEach(TransactionKind.allCases, id: \.self) { kind in
-                        Text(kind.title).tag(kind)
+                        Text(kind.localizedTitle).tag(kind)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -38,27 +38,27 @@ struct TransactionEditorView: View {
                     .accessibilityIdentifier("editor.amount")
                 }
 
-                TextField("Description", text: Binding(
+                TextField("operation.description", text: Binding(
                     get: { store.state.details },
                     set: { store.send(.detailsChanged($0)) }
                 ))
                 .accessibilityIdentifier("editor.details")
 
-                DatePicker("Date", selection: Binding(
+                DatePicker("common.date", selection: Binding(
                     get: { store.state.date },
                     set: { store.send(.dateChanged($0)) }
                 ), displayedComponents: .date)
                 .accessibilityIdentifier("editor.date")
 
-                DatePicker("Time", selection: Binding(
+                DatePicker("common.time", selection: Binding(
                     get: { store.state.date },
                     set: { store.send(.dateChanged($0)) }
                 ), displayedComponents: .hourAndMinute)
                 .accessibilityIdentifier("editor.time")
             }
 
-            Section("Account") {
-                Picker("Account", selection: Binding(
+            Section("operation.account") {
+                Picker("operation.account", selection: Binding(
                     get: { store.state.accountId },
                     set: { store.send(.accountChanged($0)) }
                 )) {
@@ -69,11 +69,11 @@ struct TransactionEditorView: View {
                 .accessibilityIdentifier("editor.account")
 
                 if store.state.kind == .transfer {
-                    Picker("To account", selection: Binding(
+                    Picker("operation.targetAccount", selection: Binding(
                         get: { store.state.targetAccountId ?? "" },
                         set: { store.send(.targetAccountChanged($0.isEmpty ? nil : $0)) }
                     )) {
-                        Text("Not selected").tag("")
+                        Text("operation.notSelected").tag("")
                         ForEach(store.state.accounts.filter { $0.id != store.state.accountId }) { account in
                             Text(account.name).tag(account.id)
                         }
@@ -82,7 +82,7 @@ struct TransactionEditorView: View {
                 }
             }
 
-            Section("Who paid") {
+            Section("operation.whoPaid") {
                 if let actor = store.state.actor {
                     // the member is shown with a cross on the right that detaches them
                     HStack(spacing: 12) {
@@ -97,34 +97,34 @@ struct TransactionEditorView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Detach family member")
+                        .accessibilityLabel("operation.detachFamilyMember")
                         .accessibilityIdentifier("editor.actor.clear")
                     }
                 } else {
-                    Text("Nobody assigned")
+                    Text("operation.nobodyAssigned")
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("editor.actor.empty")
                 }
 
                 if store.state.isAddingUser {
                     HStack {
-                        TextField("Name", text: Binding(
+                        TextField("common.name", text: Binding(
                             get: { store.state.newUserName },
                             set: { store.send(.newUserNameChanged($0)) }
                         ))
                         .accessibilityIdentifier("editor.actor.newName")
-                        Button("Add") { store.send(.confirmAddUser) }
+                        Button("common.add") { store.send(.confirmAddUser) }
                             .disabled(!store.state.canAddUser)
                             .accessibilityIdentifier("editor.actor.confirmAdd")
-                        Button("Cancel") { store.send(.cancelAddUser) }
+                        Button("common.cancel") { store.send(.cancelAddUser) }
                             .accessibilityIdentifier("editor.actor.cancelAdd")
                     }
                 } else {
-                    Picker("Family member", selection: Binding(
+                    Picker("operation.familyMember", selection: Binding(
                         get: { store.state.actorUserId ?? "" },
                         set: { store.send(.actorChanged($0.isEmpty ? nil : $0)) }
                     )) {
-                        Text("Nobody").tag("")
+                        Text("operation.nobody").tag("")
                         ForEach(store.state.users) { user in
                             Text(user.displayName).tag(user.id)
                         }
@@ -134,7 +134,7 @@ struct TransactionEditorView: View {
                     Button {
                         store.send(.addUserTapped)
                     } label: {
-                        Label("New family member", systemImage: "person.badge.plus")
+                        Label("operation.newFamilyMember", systemImage: "person.badge.plus")
                     }
                     .accessibilityIdentifier("editor.actor.add")
                 }
@@ -145,23 +145,23 @@ struct TransactionEditorView: View {
                     Button(role: .destructive) {
                         store.send(.delete)
                     } label: {
-                        Label("Delete operation", systemImage: "trash")
+                        Label("operation.delete", systemImage: "trash")
                     }
                     .accessibilityIdentifier("editor.delete")
                 }
             }
         }
-        .navigationTitle(store.state.isNew ? "New operation" : "Edit operation")
+        .navigationTitle(store.state.isNew ? L10n.t("start.newOperation") : L10n.t("operation.edit"))
 #if os(iOS) || os(xrOS)
         .navigationBarTitleDisplayMode(.inline)
 #endif
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { store.send(.cancel) }
+                Button("common.cancel") { store.send(.cancel) }
                     .accessibilityIdentifier("editor.cancel")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(store.state.isSaving ? "Saving…" : "Save") { store.send(.save) }
+                Button(store.state.isSaving ? L10n.t("common.saving") : L10n.t("common.save")) { store.send(.save) }
                     .disabled(!store.state.canSave)
                     .accessibilityIdentifier("editor.save")
             }

@@ -36,7 +36,14 @@ sealed interface StatisticsAction : MviAction {
 
 /** Port of `StatisticsAlert`: the coordinator turned errors into alerts. */
 sealed interface StatisticsEffect : MviEffect {
-    data class ShowAlert(val title: String, val message: String) : StatisticsEffect
+    /** which button set an alert gets: the sign-out confirmation or a plain "OK" */
+    enum class AlertKind { SIGN_OUT, FAILURE }
+
+    data class ShowAlert(
+        val title: String,
+        val message: String,
+        val kind: AlertKind = AlertKind.FAILURE
+    ) : StatisticsEffect
 
     /** Port of `StatisticsCoordinatorEvent.logout`: the root drops the session. */
     data object Logout : StatisticsEffect

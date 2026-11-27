@@ -139,10 +139,10 @@ private extension AccountEditorStore {
                 self.coordinator.didFinish()
                 self.coordinator.presentAlert(
                     CustomAlert(
-                        title: "Saved only on this device",
-                        message: "The account was stored locally, but the cloud rejected it: "
+                        title: L10n.t("accounts.savedLocallyTitle"),
+                        message: L10n.t("accounts.savedLocallyMessage")
                             + error.localizedDescription,
-                        buttons: [.cancelButton(title: "OK")]
+                        buttons: [.cancelButton(title: L10n.t("common.ok"))]
                     )
                 )
             }
@@ -156,13 +156,13 @@ private extension AccountEditorStore {
         }
         coordinator.presentAlert(
             CustomAlert(
-                title: "Delete account?",
-                message: "The account is removed right away. Its operations stay in the list.",
+                title: L10n.t("accounts.deleteConfirmTitle"),
+                message: L10n.t("accounts.deleteConfirmMessage"),
                 buttons: [
-                    .destructiveButton(title: "Delete") { [weak self] in
+                    .destructiveButton(title: L10n.t("common.delete")) { [weak self] in
                         self?.performDelete()
                     },
-                    .cancelButton(title: "Cancel")
+                    .cancelButton(title: L10n.t("common.cancel"))
                 ]
             )
         )

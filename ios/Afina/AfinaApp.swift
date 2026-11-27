@@ -26,6 +26,8 @@ struct AfinaApp: App {
     var body: some Scene {
         WindowGroup {
             appCoordinator.rootView
+                // the pick from the Statistics tab, applied to every string literal
+                .environment(\.locale, appCoordinator.interfaceLocale)
         }
     }
 }

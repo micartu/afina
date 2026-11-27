@@ -1,7 +1,9 @@
 package com.bearmoni.afina.ui.login
 
+import com.bearmoni.afina.R
 import com.bearmoni.afina.core.mvi.MviStore
 import com.bearmoni.afina.data.auth.AuthService
+import com.bearmoni.afina.ui.common.Strings
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -10,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
  */
 class LoginStore(
     private val auth: AuthService,
+    private val strings: Strings,
     scope: CoroutineScope
 ) : MviStore<LoginState, LoginAction, LoginEffect>(LoginState.initial, scope) {
 
@@ -42,7 +45,7 @@ class LoginStore(
                     setState {
                         it.copy(
                             isBusy = false,
-                            errorMessage = error.message ?: "Sign in failed"
+                            errorMessage = error.message ?: strings.get(R.string.login_failed)
                         )
                     }
                 }

@@ -17,6 +17,7 @@ import SwiftUI
 /// keeps the grouped look the app has on iOS.
 struct StatisticsMacLayout: View {
     @ObservedObject var store: StatisticsViewStore
+    @ObservedObject var language: LanguagePreferences
 
     private let cardBackground = Color(nsColor: .controlBackgroundColor)
     private let windowBackground = Color(nsColor: .windowBackgroundColor)
@@ -27,6 +28,7 @@ struct StatisticsMacLayout: View {
                 usageSection
                 cacheSection
                 syncSection
+                languageSection
                 signOutSection
             }
             .padding(.horizontal, 24)
@@ -35,7 +37,7 @@ struct StatisticsMacLayout: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .background(windowBackground)
-        .navigationTitle("Statistics")
+        .navigationTitle(L10n.t("tab.statistics"))
         .onAppear { store.send(.appeared) }
     }
 }
@@ -44,9 +46,9 @@ struct StatisticsMacLayout: View {
 
 private extension StatisticsMacLayout {
     @ViewBuilder var usageSection: some View {
-        card("Usage", systemImage: "chart.bar.doc.horizontal", tint: .blue) {
+        card("statistics.usage", systemImage: "chart.bar.doc.horizontal", tint: .blue) {
             row(
-                "Operations",
+                "start.operations",
                 value: "\(store.state.stats.totalTransactions)",
                 systemImage: "list.bullet.rectangle",
                 tint: .blue
@@ -54,7 +56,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Income records",
+                "statistics.incomeRecords",
                 value: "\(store.state.stats.incomeTransactions)",
                 systemImage: "arrow.down.circle",
                 tint: .green
@@ -62,7 +64,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Income Sum",
+                "statistics.incomeSum",
                 value: StatisticsFormat.amount(store.state.stats.totalIncome),
                 systemImage: "arrow.down.left",
                 tint: .green,
@@ -71,7 +73,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Expense records",
+                "statistics.expenseRecords",
                 value: "\(store.state.stats.expenseTransactions)",
                 systemImage: "arrow.up.circle",
                 tint: .red
@@ -79,7 +81,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Expense Sum",
+                "statistics.expenseSum",
                 value: StatisticsFormat.amount(store.state.stats.totalExpense),
                 systemImage: "arrow.up.right",
                 tint: .red,
@@ -88,7 +90,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Transfers",
+                "statistics.transfers",
                 value: "\(store.state.stats.transferTransactions)",
                 systemImage: "arrow.left.arrow.right",
                 tint: .purple
@@ -96,7 +98,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Accounts",
+                "tab.accounts",
                 value: "\(store.state.stats.accounts)",
                 systemImage: "creditcard",
                 tint: .indigo
@@ -104,7 +106,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Period",
+                "statistics.period",
                 value: store.state.periodText,
                 systemImage: "calendar",
                 tint: .teal
@@ -112,7 +114,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Total Sum",
+                "statistics.totalSum",
                 value: StatisticsFormat.amount(store.state.stats.totalNetSum),
                 systemImage: "equal.circle",
                 tint: .blue,
@@ -122,9 +124,9 @@ private extension StatisticsMacLayout {
     }
 
     @ViewBuilder var cacheSection: some View {
-        card("Local cache", systemImage: "internaldrive", tint: .orange) {
+        card("statistics.localCache", systemImage: "internaldrive", tint: .orange) {
             row(
-                "Waiting for sync",
+                "statistics.waitingForSync",
                 value: "\(store.state.stats.pending)",
                 systemImage: "clock.arrow.circlepath",
                 tint: .orange,
@@ -133,7 +135,7 @@ private extension StatisticsMacLayout {
             rowDivider
 
             row(
-                "Last sync",
+                "statistics.lastSync",
                 value: lastSyncText,
                 systemImage: "clock",
                 tint: .secondary
@@ -142,7 +144,7 @@ private extension StatisticsMacLayout {
             if let user = store.state.user {
                 rowDivider
                 row(
-                    "Signed in as",
+                    "statistics.signedInAs",
                     value: user,
                     systemImage: "person.crop.circle",
                     tint: .purple
@@ -152,13 +154,13 @@ private extension StatisticsMacLayout {
     }
 
     @ViewBuilder var syncSection: some View {
-        card("Sync", systemImage: "arrow.triangle.2.circlepath", tint: .accentColor) {
+        card("statistics.sync", systemImage: "arrow.triangle.2.circlepath", tint: .accentColor) {
             HStack(spacing: 10) {
                 badge(systemImage: "icloud", tint: .accentColor)
-                Text("Sync with the cloud")
+                Text("statistics.syncWithCloud")
                     .font(.system(size: 13))
                 Spacer(minLength: 16)
-                Toggle("Sync with the cloud", isOn: Binding(
+                Toggle("statistics.syncWithCloud", isOn: Binding(
                     get: { store.syncEnabled },
                     set: { store.send(.syncToggled($0)) }
                 ))
@@ -182,7 +184,7 @@ private extension StatisticsMacLayout {
                     } else {
                         badge(systemImage: "arrow.triangle.2.circlepath", tint: .accentColor)
                     }
-                    Text(store.state.isSyncing ? "Syncing…" : "Sync now")
+                    Text(store.state.isSyncing ? L10n.t("statistics.syncing") : L10n.t("statistics.syncNow"))
                         .font(.system(size: 13, weight: .medium))
                     Spacer(minLength: 0)
                 }
@@ -196,11 +198,21 @@ private extension StatisticsMacLayout {
 
             rowDivider
 
-            Text("The app works offline from the local database. Changes are sent to the API service only when you ask for it here.")
+            Text("statistics.syncHint")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+        }
+    }
+
+    @ViewBuilder var languageSection: some View {
+        card("statistics.language", systemImage: "globe", tint: .indigo) {
+            LanguagePicker(selected: language.languageIdentifier) { language.select($0) }
+                .pickerStyle(.segmented)
+                .labelsHidden()
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
         }
@@ -213,7 +225,7 @@ private extension StatisticsMacLayout {
             } label: {
                 HStack(spacing: 10) {
                     badge(systemImage: "rectangle.portrait.and.arrow.right", tint: .red)
-                    Text("Sign out")
+                    Text("statistics.signOut")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.red)
                     Spacer(minLength: 0)
@@ -234,7 +246,7 @@ private extension StatisticsMacLayout {
     /// Section header + inset rounded card, the macOS counterpart of a grouped
     /// `Form` section.
     @ViewBuilder func card<Content: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String,
         tint: Color,
         @ViewBuilder content: () -> Content
@@ -242,7 +254,8 @@ private extension StatisticsMacLayout {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: systemImage)
-                Text(title.uppercased())
+                Text(title)
+                    .textCase(.uppercase)
                     .tracking(0.6)
             }
             .font(.system(size: 11, weight: .semibold))
@@ -262,7 +275,7 @@ private extension StatisticsMacLayout {
     }
 
     @ViewBuilder func row(
-        _ title: String,
+        _ title: LocalizedStringKey,
         value: String,
         systemImage: String,
         tint: Color,
@@ -305,7 +318,7 @@ private extension StatisticsMacLayout {
     var lastSyncText: String {
         store.state.lastSync.map {
             $0.formatted(date: .abbreviated, time: .shortened)
-        } ?? "never"
+        } ?? L10n.t("common.never")
     }
 }
 

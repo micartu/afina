@@ -73,6 +73,13 @@ final class AppComponent: BootstrapComponent {
         }
     }
 
+    /// the interface language picked in the Statistics tab
+    public var languagePreferences: LanguagePreferences {
+        shared {
+            LanguagePreferences(storage: storage)
+        }
+    }
+
     nonisolated override init() {
         super.init()
     }

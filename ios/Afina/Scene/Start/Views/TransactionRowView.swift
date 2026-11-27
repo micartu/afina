@@ -33,7 +33,7 @@ struct TransactionRowView: View {
                 .foregroundStyle(amountColor)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(transaction.details.isEmpty ? transaction.kind.title : transaction.details)
+                Text(transaction.details.isEmpty ? transaction.kind.localizedTitle : transaction.details)
                     .font(.body)
                     .lineLimit(1)
                 HStack(spacing: 6) {
@@ -55,7 +55,7 @@ struct TransactionRowView: View {
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(amountColor)
                 if transaction.isDirty {
-                    Text("not synced")
+                    Text("common.notSynced")
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 }

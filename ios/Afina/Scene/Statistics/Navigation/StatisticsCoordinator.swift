@@ -20,6 +20,7 @@ final class StatisticsCoordinator: Coordinator {
 
     private let cache: FinanceCache
     private let preferences: SyncPreferences
+    let language: LanguagePreferences
     private let auth: AuthService
 
     private lazy var store = StatisticsViewStore(
@@ -33,14 +34,21 @@ final class StatisticsCoordinator: Coordinator {
     private let sync: SyncService
 
     @ViewBuilder @MainActor var rootView: some View {
-        StatisticsView(store: store)
+        StatisticsView(store: store, language: language)
             .navigationDestination(for: StatisticsCoordinatorRoute.self, destination: coordinate(_:))
     }
 
-    init(cache: FinanceCache, sync: SyncService, preferences: SyncPreferences, auth: AuthService) {
+    init(
+        cache: FinanceCache,
+        sync: SyncService,
+        preferences: SyncPreferences,
+        language: LanguagePreferences,
+        auth: AuthService
+    ) {
         self.cache = cache
         self.sync = sync
         self.preferences = preferences
+        self.language = language
         self.auth = auth
     }
 }

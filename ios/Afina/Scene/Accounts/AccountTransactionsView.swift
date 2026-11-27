@@ -19,15 +19,15 @@ struct AccountTransactionsView: View {
                 ProgressView()
             } else if store.state.transactions.isEmpty {
                 ContentUnavailableView(
-                    "No operations",
+                    L10n.t("account.noOperations"),
                     systemImage: "list.bullet",
-                    description: Text("Add an operation for this account.")
+                    description: Text("account.noOperationsDescription")
                 )
             } else {
                 List {
                     Section {
                         HStack {
-                            Text("Balance")
+                            Text("accounts.balance")
                             Spacer()
                             Text("\(TransactionRowView.format(store.state.total)) \(currency)")
                                 .monospacedDigit()
@@ -36,7 +36,7 @@ struct AccountTransactionsView: View {
                         .font(.footnote.weight(.semibold))
                     }
 
-                    Section("Operations") {
+                    Section("start.operations") {
                         ForEach(store.state.transactions) { transaction in
                             Button {
                                 store.send(.transactionTapped(transaction))
@@ -56,10 +56,10 @@ struct AccountTransactionsView: View {
                 .refreshable { store.send(.reload) }
             }
         }
-        .navigationTitle(store.state.account?.name ?? "Account")
+        .navigationTitle(store.state.account?.name ?? L10n.t("account.title"))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Edit account") { store.send(.editAccountTapped) }
+                Button("accounts.edit") { store.send(.editAccountTapped) }
                     .accessibilityIdentifier("account.edit")
             }
             let trailingButton = Button {

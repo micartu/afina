@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Afina</string>
+
+    <!-- common -->
+    <string name="common_ok">ОК</string>
+    <string name="common_cancel">Отмена</string>
+    <string name="common_save">Сохранить</string>
+    <string name="common_delete">Удалить</string>
+    <string name="common_name">Название</string>
+    <string name="common_close">Закрыть</string>
+    <string name="common_back">Назад</string>
+    <string name="common_never">никогда</string>
+    <string name="common_not_synced">не синхронизировано</string>
+    <string name="common_no_data">Нет данных</string>
+    <string name="common_clear">Очистить</string>
+    <string name="common_add">Добавить</string>
+
+    <!-- tabs -->
+    <string name="tab_start">Главная</string>
+    <string name="tab_accounts">Счета</string>
+    <string name="tab_statistics">Статистика</string>
+    <string name="tab_more">Ещё</string>
+
+    <!-- value types -->
+    <string name="transaction_kind_income">Доход</string>
+    <string name="transaction_kind_expense">Расход</string>
+    <string name="transaction_kind_transfer">Перевод</string>
+    <string name="account_kind_checking">Расчётный</string>
+    <string name="account_kind_savings">Сберегательный</string>
+    <string name="account_kind_cash">Наличные</string>
+    <string name="account_kind_credit_card">Кредитная карта</string>
+    <string name="account_kind_investment">Инвестиционный</string>
+
+    <!-- login -->
+    <string name="login_subtitle">Войдите в сервис API.\nПосле этого приложение работает офлайн.</string>
+    <string name="login_login">Логин</string>
+    <string name="login_password">Пароль</string>
+    <string name="login_show_password">Показать пароль</string>
+    <string name="login_hide_password">Скрыть пароль</string>
+    <string name="login_submit">Войти</string>
+    <string name="login_submitting">Вход…</string>
+    <string name="login_not_now">Не сейчас</string>
+    <string name="login_failed">Не удалось войти</string>
+
+    <!-- chart ranges -->
+    <string name="range_current_month">Этот месяц</string>
+    <string name="range_last_month">Прошлый месяц</string>
+    <string name="range_last_three_months">3 месяца</string>
+    <string name="range_current_year">Этот год</string>
+    <string name="range_last_year">Прошлый год</string>
+
+    <!-- start -->
+    <string name="start_new_operation">Новая операция</string>
+    <string name="start_operations">Операции</string>
+    <string name="start_no_operations">В этом периоде нет операций.</string>
+    <string name="start_income">Доход</string>
+    <string name="start_expenses">Расходы</string>
+    <string name="start_net">Итог</string>
+    <string name="start_search">Поиск операций</string>
+
+    <!-- operation editor -->
+    <string name="operation_title_new">Новая операция</string>
+    <string name="operation_title_edit">Операция</string>
+    <string name="operation_amount">Сумма</string>
+    <string name="operation_description">Описание</string>
+    <string name="operation_account">Счёт</string>
+    <string name="operation_target_account">Счёт получателя</string>
+    <string name="operation_no_other_account">Нет другого счёта</string>
+    <string name="operation_transfer_hint">Перевод перемещает деньги между вашими счетами.</string>
+    <string name="operation_who_paid">Кто платил</string>
+    <string name="operation_nobody">Никто</string>
+    <string name="operation_add_family_member">Добавить члена семьи…</string>
+    <string name="operation_date">Дата</string>
+    <string name="operation_delete_confirm_title">Удалить операцию?</string>
+    <string name="operation_delete_confirm_message">Она исчезнет с этого устройства, а удаление синхронизируется позже.</string>
+
+    <!-- accounts -->
+    <string name="accounts_title">Счета</string>
+    <string name="accounts_new">Новый счёт</string>
+    <string name="accounts_edit">Изменить счёт</string>
+    <string name="accounts_empty_title">Нет счетов</string>
+    <string name="accounts_empty_description">Создайте первый счёт, чтобы записывать операции.</string>
+    <string name="accounts_total_balance">Общий баланс</string>
+    <string name="accounts_operations_count">%1$d операций</string>
+
+    <!-- account editor / details -->
+    <string name="account_title_new">Новый счёт</string>
+    <string name="account_title_edit">Изменить счёт</string>
+    <string name="account_title">Счёт</string>
+    <string name="account_delete">Удалить счёт</string>
+    <string name="account_kind">Вид</string>
+    <string name="account_currency">Валюта</string>
+    <string name="account_opening_balance">Начальный баланс</string>
+    <string name="account_create_hint">Счета создаются на сервере. Без подключения запись остаётся локальной до следующей синхронизации.</string>
+    <string name="account_delete_confirm_title">Удалить счёт?</string>
+    <string name="account_delete_confirm_message">Все операции этого счёта также будут удалены.</string>
+    <string name="account_not_found">Счёт не найден</string>
+    <string name="account_no_operations">В этом счёте пока нет операций.</string>
+    <string name="account_income">Доходы</string>
+    <string name="account_expenses">Расходы</string>
+
+    <!-- statistics -->
+    <string name="statistics_title">Статистика</string>
+    <string name="statistics_operations">Операции</string>
+    <string name="statistics_total">Всего</string>
+    <string name="statistics_income">Доходы</string>
+    <string name="statistics_expenses">Расходы</string>
+    <string name="statistics_transfers">Переводы</string>
+    <string name="statistics_total_income">Сумма доходов</string>
+    <string name="statistics_total_expense">Сумма расходов</string>
+    <string name="statistics_total_net_sum">Общая сумма</string>
+    <string name="statistics_oldest">Самая ранняя</string>
+    <string name="statistics_newest">Самая поздняя</string>
+    <string name="statistics_local_cache">Локальный кеш</string>
+    <string name="statistics_accounts">Счета</string>
+    <string name="statistics_waiting_for_sync">Ждут синхронизации</string>
+    <string name="statistics_cloud">Облако</string>
+    <string name="statistics_sync_with_server">Синхронизация с сервером</string>
+    <string name="statistics_sync_hint">Приложение работает офлайн; подключение нужно только для синхронизации.</string>
+    <string name="statistics_last_sync">Последняя синхронизация</string>
+    <string name="statistics_syncing">Синхронизация…</string>
+    <string name="statistics_sync_now">Синхронизировать</string>
+    <string name="statistics_sync_disabled_hint">Включите переключатель, чтобы синхронизировать.</string>
+    <string name="statistics_sign_out">Выйти</string>
+    <string name="statistics_never">никогда</string>
+    <string name="statistics_sign_out_confirm_title">Выйти?</string>
+    <string name="statistics_sign_out_confirm_message">Кешированные данные останутся на устройстве; в следующий раз понадобится пароль.</string>
+    <string name="statistics_sync_failed">Синхронизация не удалась</string>
+    <string name="statistics_sync_error_offline">Сервис API недоступен. Ваши изменения останутся на устройстве.</string>
+    <string name="statistics_sync_error_running">Синхронизация уже выполняется.</string>
+    <string name="statistics_sync_error_failed">Синхронизация не удалась.</string>
+    <string name="statistics_about">Финансовый помощник, работающий офлайн. Записи хранятся на устройстве; вкладка статистики синхронизирует их с сервером.</string>
+
+    <!-- interface language -->
+    <string name="statistics_language">Язык интерфейса</string>
+    <string name="statistics_language_system">Системный</string>
+    <string name="statistics_language_en">English</string>
+    <string name="statistics_language_ru">Русский</string>
+</resources>

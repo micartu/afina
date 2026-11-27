@@ -60,13 +60,13 @@ extension StatisticsViewStore {
         case .logoutTapped:
             coordinator.presentAlert(
                 CustomAlert(
-                    title: "Sign out?",
-                    message: "The cached data stays on the device; you will need the password the next time.",
+                    title: L10n.t("statistics.signOutConfirmTitle"),
+                    message: L10n.t("statistics.signOutConfirmMessage"),
                     buttons: [
-                        .destructiveButton(title: "Sign out") { [weak self] in
+                        .destructiveButton(title: L10n.t("statistics.signOut")) { [weak self] in
                             self?.coordinator.logout()
                         },
-                        .cancelButton(title: "Cancel")
+                        .cancelButton(title: L10n.t("common.cancel"))
                     ]
                 )
             )
@@ -81,10 +81,10 @@ private extension StatisticsViewStore {
     @MainActor func presentSignInRequired(_ error: AuthError) {
         coordinator.presentAlert(
             CustomAlert(
-                title: "Sign in again",
+                title: L10n.t("statistics.signInAgain"),
                 message: error.localizedDescription,
                 buttons: [
-                    .actionButton(title: "OK") { [weak self] in
+                    .actionButton(title: L10n.t("common.ok")) { [weak self] in
                         self?.auth.notifySessionExpired()
                     }
                 ]
@@ -118,7 +118,7 @@ private extension StatisticsViewStore {
                 self.reload()
                 self.coordinator.didSync()
                 self.coordinator.presentAlert(
-                    CustomAlert.ok(title: "Sync finished", message: result.summary)
+                    CustomAlert.ok(title: L10n.t("statistics.syncFinished"), message: result.summary)
                 )
             } catch AuthError.unauthorized {
                 // the session is gone: AuthService already asked for the password,
@@ -133,7 +133,7 @@ private extension StatisticsViewStore {
                 guard let self else { return }
                 self.state.isSyncing = false
                 self.coordinator.presentAlert(
-                    CustomAlert.ok(title: "Sync failed", message: error.localizedDescription)
+                    CustomAlert.ok(title: L10n.t("statistics.syncFailed"), message: error.localizedDescription)
                 )
             }
         }

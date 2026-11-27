@@ -35,7 +35,7 @@ struct StartView: View {
                             .accessibilityIdentifier("start.transaction.\(transaction.id)")
                         }
                     } header: {
-                        Text("Operations")
+                        Text("start.operations")
                     }
                 }
                 .listStyle(.plain)
@@ -44,7 +44,7 @@ struct StartView: View {
                 }
             }
         }
-        .navigationTitle("Start")
+        .navigationTitle(L10n.t("tab.start"))
 #if os(iOS) || os(xrOS)
         .navigationBarTitleDisplayMode(.inline)
 #endif
@@ -77,7 +77,7 @@ private extension StartView {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("Search operations", text: $searchText)
+                TextField("start.search", text: $searchText)
 #if os(iOS) || os(xrOS)
                     .textInputAutocapitalization(.never)
 #endif
@@ -107,9 +107,9 @@ private extension StartView {
             .padding(.horizontal, 16)
 
             HStack(spacing: 16) {
-                total(title: "Income", value: store.state.totalIncome, color: .green)
-                total(title: "Expenses", value: store.state.totalExpense, color: .red)
-                total(title: "Net", value: store.state.totalIncome - store.state.totalExpense, color: .primary)
+                total(title: "transactionKind.income", value: store.state.totalIncome, color: .green)
+                total(title: "start.expenses", value: store.state.totalExpense, color: .red)
+                total(title: "start.net", value: store.state.totalIncome - store.state.totalExpense, color: .primary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
@@ -131,7 +131,7 @@ private extension StartView {
         }
     }
 
-    @ViewBuilder func total(title: String, value: Double, color: Color) -> some View {
+    @ViewBuilder func total(title: LocalizedStringKey, value: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.caption2)

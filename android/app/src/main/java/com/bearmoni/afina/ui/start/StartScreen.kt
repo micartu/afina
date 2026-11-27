@@ -20,15 +20,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,11 +46,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bearmoni.afina.R
 import com.bearmoni.afina.data.model.FinanceTransaction
+import com.bearmoni.afina.data.model.titleRes
 import com.bearmoni.afina.data.remote.ApiDates
 import com.bearmoni.afina.ui.common.Amounts
 import com.bearmoni.afina.ui.common.ExpenseRed
@@ -55,11 +63,6 @@ import com.bearmoni.afina.ui.common.IncomeGreen
 import com.bearmoni.afina.ui.common.PendingOrange
 import com.bearmoni.afina.ui.common.amountColor
 import com.bearmoni.afina.ui.common.icon
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /** Port of `StartView`. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,13 +84,13 @@ fun StartScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Start") },
+                title = { Text(stringResource(R.string.tab_start)) },
                 actions = {
                     IconButton(
                         onClick = { viewModel.send(StartAction.CreateTransactionTapped) },
                         modifier = Modifier.testTag("start.add")
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "New operation")
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.start_new_operation))
                     }
                 }
             )
@@ -108,7 +111,7 @@ fun StartScreen(
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item {
                         Text(
-                            text = "Operations",
+                            text = stringResource(R.string.start_operations),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -117,7 +120,7 @@ fun StartScreen(
                     if (state.visibleTransactions.isEmpty()) {
                         item {
                             Text(
-                                text = "No operations in this period.",
+                                text = stringResource(R.string.start_no_operations),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp)
@@ -171,9 +174,9 @@ private fun StartHeader(
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Total("Income", state.totalIncome, state.currencyCode, IncomeGreen)
-            Total("Expenses", state.totalExpense, state.currencyCode, ExpenseRed)
-            Total("Net", state.net, state.currencyCode, MaterialTheme.colorScheme.onSurface)
+            Total(R.string.start_income, state.totalIncome, state.currencyCode, IncomeGreen)
+            Total(R.string.start_expenses, state.totalExpense, state.currencyCode, ExpenseRed)
+            Total(R.string.start_net, state.net, state.currencyCode, MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.weight(1f))
         }
 
@@ -183,9 +186,13 @@ private fun StartHeader(
 }
 
 @Composable
-private fun Total(title: String, value: Double, currency: String, color: Color) {
+private fun Total(titleRes: Int, value: Double, currency: String, color: Color) {
     Column {
-        Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(titleRes),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Text(
             text = "${Amounts.format(value)} $currency",
             style = MaterialTheme.typography.labelLarge,
@@ -217,7 +224,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modi
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    "Search operations",
+                    stringResource(R.string.start_search),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -240,7 +247,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modi
             IconButton(onClick = { onQuery("") }, modifier = Modifier.size(24.dp)) {
                 Icon(
                     Icons.Filled.Clear,
-                    contentDescription = "Clear",
+                    contentDescription = stringResource(R.string.common_clear),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -262,7 +269,7 @@ private fun RangePicker(selected: ChartRange, onSelect: (ChartRange) -> Unit) {
         for (range in ChartRange.entries) {
             val isSelected = range == selected
             Text(
-                text = range.title,
+                text = stringResource(range.titleRes),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
@@ -352,7 +359,7 @@ fun MoneyFlowChart(buckets: List<FlowBucket>, modifier: Modifier = Modifier) {
             }
             if (count == 0) {
                 Text(
-                    "No data",
+                    stringResource(R.string.common_no_data),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Center)
@@ -413,7 +420,7 @@ fun TransactionRow(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = transaction.details.ifEmpty { transaction.kind.title },
+                text = transaction.details.ifEmpty { stringResource(transaction.kind.titleRes) },
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -438,7 +445,7 @@ fun TransactionRow(
             )
             if (transaction.isDirty) {
                 Text(
-                    "not synced",
+                    stringResource(R.string.common_not_synced),
                     style = MaterialTheme.typography.labelSmall,
                     color = PendingOrange
                 )

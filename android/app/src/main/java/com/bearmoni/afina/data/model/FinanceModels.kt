@@ -12,6 +12,11 @@ enum class TransactionKind(val rawValue: String) {
     EXPENSE("Expense"),
     TRANSFER("Transfer");
 
+    /**
+     * The English label. It equals [rawValue] and is what older screens showed;
+     * the API service exchanges [apiValue], so the name a person sees comes from
+     * `TransactionKind.localizedTitle(context)` instead.
+     */
     val title: String
         get() = rawValue
 
@@ -48,6 +53,10 @@ enum class AccountKind(val rawValue: String) {
     CREDIT_CARD("CreditCard"),
     INVESTMENT("Investment");
 
+    /**
+     * The English label. `fromTitle` still accepts it for the cached rows; the
+     * name a person sees comes from `AccountKind.localizedTitle(context)`.
+     */
     val title: String
         get() = when (this) {
             CHECKING -> "Checking"

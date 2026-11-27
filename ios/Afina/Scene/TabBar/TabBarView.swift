@@ -7,9 +7,12 @@ import SwiftUI
 
 struct TabBarView: View {
     @StateObject private var coordinator: TabBarCoordinator
+    /// the titles are resolved here, so the bar follows a language change
+    @ObservedObject var language: LanguagePreferences
 
-    init(coordinator: TabBarCoordinator) {
+    init(coordinator: TabBarCoordinator, language: LanguagePreferences) {
         _coordinator = StateObject(wrappedValue: coordinator)
+        self.language = language
     }
 
     var body: some View {

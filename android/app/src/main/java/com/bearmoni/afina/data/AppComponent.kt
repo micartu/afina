@@ -1,6 +1,7 @@
 package com.bearmoni.afina.data
 
 import com.bearmoni.afina.data.auth.AuthService
+import com.bearmoni.afina.data.local.LanguagePreferences
 import com.bearmoni.afina.data.local.SyncPreferences
 import com.bearmoni.afina.data.remote.FinanceApiService
 import com.bearmoni.afina.data.remote.HttpTransport
@@ -17,6 +18,9 @@ import com.bearmoni.afina.data.repository.SyncService
 interface AppComponent {
     /** the user's preference from the Statistics tab ("sync with the cloud") */
     val syncPreferences: SyncPreferences
+
+    /** the interface language picked in the Statistics tab */
+    val languagePreferences: LanguagePreferences
 
     /** One transport per process, so a deferred re-login shares the connection pool. */
     val transport: HttpTransport

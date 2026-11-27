@@ -20,9 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bearmoni.afina.R
 import com.bearmoni.afina.data.AppComponent
 import com.bearmoni.afina.ui.account.AccountEditorScreen
 import com.bearmoni.afina.ui.account.AccountEditorViewModel
@@ -34,6 +36,7 @@ import com.bearmoni.afina.ui.accounts.AccountsViewModel
 import com.bearmoni.afina.ui.start.StartEffect
 import com.bearmoni.afina.ui.start.StartScreen
 import com.bearmoni.afina.ui.start.StartViewModel
+import com.bearmoni.afina.ui.statistics.StatisticsEffect
 import com.bearmoni.afina.ui.statistics.StatisticsScreen
 import com.bearmoni.afina.ui.statistics.StatisticsViewModel
 import com.bearmoni.afina.ui.transaction.TransactionEditorScreen
@@ -42,15 +45,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Title of the destructive confirmation alert of the statistics scene. */
-private const val LOGOUT_ALERT_TITLE = "Sign out?"
-
-/** the tabs of `TabBarView` */
-enum class AfinaTab(val title: String, val icon: ImageVector) {
-    START("Start", Icons.Filled.Home),
-    ACCOUNTS("Accounts", Icons.Filled.AccountBalanceWallet),
-    STATISTICS("Statistics", Icons.Filled.BarChart),
-    SETTINGS("More", Icons.Filled.Settings)
+/** the tabs of `TabBarView`; the label is resolved through [titleRes] */
+enum class AfinaTab(val titleRes: Int, val icon: ImageVector) {
+    START(R.string.tab_start, Icons.Filled.Home),
+    ACCOUNTS(R.string.tab_accounts, Icons.Filled.AccountBalanceWallet),
+    STATISTICS(R.string.tab_statistics, Icons.Filled.BarChart),
+    SETTINGS(R.string.tab_more, Icons.Filled.Settings)
 }
 
 /** which account the editor is about; `null` means a new account */
@@ -129,8 +129,8 @@ fun AfinaShell(
                     NavigationBarItem(
                         selected = item == tab,
                         onClick = { navigator.select(item) },
-                        icon = { Icon(item.icon, contentDescription = item.title) },
-                        label = { Text(item.title) },
+                        icon = { Icon(item.icon, contentDescription = stringResource(item.titleRes)) },
+                        label = { Text(stringResource(item.titleRes)) },
                         modifier = Modifier.testTag("tab.${item.name}")
                     )
                 }
@@ -263,26 +263,33 @@ private fun StatisticsRoute(component: AppComponent, onLogout: () -> Unit) {
         factory = StatisticsViewModel.factory(
             cache = component.financeCache,
             sync = component.syncService,
-            preferences = component.syncPreferences
+            preferences = component.syncPreferences,
+            language = component.languagePreferences,
+            strings = com.bearmoni.afina.ui.common.Strings.of(androidx.compose.ui.platform.LocalContext.current)
         )
     )
+    // the alert titles are read here: the buttons are built inside a lambda
+    val cancelLabel = stringResource(R.string.common_cancel)
+    val okLabel = stringResource(R.string.common_ok)
+    val signOutLabel = stringResource(R.string.statistics_sign_out)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val alert = androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf<com.bearmoni.afina.ui.common.AlertModel?>(null)
     }
-    StatisticsScreen(viewModel = viewModel) { effect ->
+    StatisticsScreen(viewModel = viewModel, language = component.languagePreferences) { effect ->
         when (effect) {
-            is com.bearmoni.afina.ui.statistics.StatisticsEffect.ShowAlert -> {
-                // "Sign out?" is the only destructive alert of this scene, so the
-                // confirmation button maps to `logoutConfirmed` (iOS: CustomAlert).
-                val isLogoutConfirmation = effect.title == LOGOUT_ALERT_TITLE
+            is StatisticsEffect.ShowAlert -> {
+                // the store marks the sign-out confirmation, so the button set never
+                // depends on the alert text (iOS: CustomAlert)
+                val isLogoutConfirmation =
+                    effect.kind == com.bearmoni.afina.ui.statistics.StatisticsEffect.AlertKind.SIGN_OUT
                 alert.value = com.bearmoni.afina.ui.common.AlertModel(
                     title = effect.title,
                     message = effect.message,
                     buttons = if (isLogoutConfirmation) {
                         listOf(
                             com.bearmoni.afina.ui.common.AlertButton(
-                                title = "Sign out",
+                                title = signOutLabel,
                                 role = com.bearmoni.afina.ui.common.AlertButtonRole.DESTRUCTIVE,
                                 onClick = {
                                     viewModel.send(
@@ -291,14 +298,14 @@ private fun StatisticsRoute(component: AppComponent, onLogout: () -> Unit) {
                                 }
                             ),
                             com.bearmoni.afina.ui.common.AlertButton(
-                                title = "Cancel",
+                                title = cancelLabel,
                                 role = com.bearmoni.afina.ui.common.AlertButtonRole.CANCEL
                             )
                         )
                     } else {
                         listOf(
                             com.bearmoni.afina.ui.common.AlertButton(
-                                title = "OK",
+                                title = okLabel,
                                 role = com.bearmoni.afina.ui.common.AlertButtonRole.CANCEL
                             )
                         )
@@ -325,7 +332,7 @@ private fun SettingsRoute(component: AppComponent) {
     ) {
         Text("Afina", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Offline-first finance companion. Records live on the device; the statistics tab synchronizes them with the server.",
+            stringResource(R.string.statistics_about),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

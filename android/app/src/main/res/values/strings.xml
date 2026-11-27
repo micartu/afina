@@ -1,4 +1,140 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Afina</string>
+
+    <!-- common -->
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_name">Name</string>
+    <string name="common_close">Close</string>
+    <string name="common_back">Back</string>
+    <string name="common_never">never</string>
+    <string name="common_not_synced">not synced</string>
+    <string name="common_no_data">No data</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_add">Add</string>
+
+    <!-- tabs -->
+    <string name="tab_start">Start</string>
+    <string name="tab_accounts">Accounts</string>
+    <string name="tab_statistics">Statistics</string>
+    <string name="tab_more">More</string>
+
+    <!-- value types -->
+    <string name="transaction_kind_income">Income</string>
+    <string name="transaction_kind_expense">Expense</string>
+    <string name="transaction_kind_transfer">Transfer</string>
+    <string name="account_kind_checking">Checking</string>
+    <string name="account_kind_savings">Savings</string>
+    <string name="account_kind_cash">Cash</string>
+    <string name="account_kind_credit_card">Credit card</string>
+    <string name="account_kind_investment">Investment</string>
+
+    <!-- login -->
+    <string name="login_subtitle">Sign in to the API service.\nAfterwards the app works offline.</string>
+    <string name="login_login">Login</string>
+    <string name="login_password">Password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_submitting">Signing in…</string>
+    <string name="login_not_now">Not now</string>
+    <string name="login_failed">Sign in failed</string>
+
+    <!-- chart ranges -->
+    <string name="range_current_month">This month</string>
+    <string name="range_last_month">Last month</string>
+    <string name="range_last_three_months">3 months</string>
+    <string name="range_current_year">This year</string>
+    <string name="range_last_year">Last year</string>
+
+    <!-- start -->
+    <string name="start_new_operation">New operation</string>
+    <string name="start_operations">Operations</string>
+    <string name="start_no_operations">No operations in this period.</string>
+    <string name="start_income">Income</string>
+    <string name="start_expenses">Expenses</string>
+    <string name="start_net">Net</string>
+    <string name="start_search">Search operations</string>
+
+    <!-- operation editor -->
+    <string name="operation_title_new">New operation</string>
+    <string name="operation_title_edit">Operation</string>
+    <string name="operation_amount">Amount</string>
+    <string name="operation_description">Description</string>
+    <string name="operation_account">Account</string>
+    <string name="operation_target_account">To account</string>
+    <string name="operation_no_other_account">No other account</string>
+    <string name="operation_transfer_hint">Transfers move money between your own accounts.</string>
+    <string name="operation_who_paid">Who paid</string>
+    <string name="operation_nobody">Nobody</string>
+    <string name="operation_add_family_member">Add family member…</string>
+    <string name="operation_date">Date</string>
+    <string name="operation_delete_confirm_title">Delete operation?</string>
+    <string name="operation_delete_confirm_message">It disappears from this device and the deletion is synchronized later.</string>
+
+    <!-- accounts -->
+    <string name="accounts_title">Accounts</string>
+    <string name="accounts_new">New account</string>
+    <string name="accounts_edit">Edit account</string>
+    <string name="accounts_empty_title">No accounts</string>
+    <string name="accounts_empty_description">Create your first account to record operations.</string>
+    <string name="accounts_total_balance">Total balance</string>
+    <string name="accounts_operations_count">%1$d operations</string>
+
+    <!-- account editor / details -->
+    <string name="account_title_new">New account</string>
+    <string name="account_title_edit">Edit account</string>
+    <string name="account_title">Account</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_kind">Kind</string>
+    <string name="account_currency">Currency</string>
+    <string name="account_opening_balance">Opening balance</string>
+    <string name="account_create_hint">Accounts are created on the server. Without a connection the record stays local until the next sync.</string>
+    <string name="account_delete_confirm_title">Delete account?</string>
+    <string name="account_delete_confirm_message">All operations of this account are removed as well.</string>
+    <string name="account_not_found">Account not found</string>
+    <string name="account_no_operations">No operations in this account yet.</string>
+    <string name="account_income">Income</string>
+    <string name="account_expenses">Expenses</string>
+
+    <!-- statistics -->
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_operations">Operations</string>
+    <string name="statistics_total">Total</string>
+    <string name="statistics_income">Income</string>
+    <string name="statistics_expenses">Expenses</string>
+    <string name="statistics_transfers">Transfers</string>
+    <string name="statistics_total_income">Total Income</string>
+    <string name="statistics_total_expense">Total Expense</string>
+    <string name="statistics_total_net_sum">Total Net Sum</string>
+    <string name="statistics_oldest">Oldest</string>
+    <string name="statistics_newest">Newest</string>
+    <string name="statistics_local_cache">Local cache</string>
+    <string name="statistics_accounts">Accounts</string>
+    <string name="statistics_waiting_for_sync">Waiting for sync</string>
+    <string name="statistics_cloud">Cloud</string>
+    <string name="statistics_sync_with_server">Synchronize with the server</string>
+    <string name="statistics_sync_hint">The app works offline; only the sync here needs a connection.</string>
+    <string name="statistics_last_sync">Last sync</string>
+    <string name="statistics_syncing">Synchronizing…</string>
+    <string name="statistics_sync_now">Sync now</string>
+    <string name="statistics_sync_disabled_hint">Enable the switch to synchronize.</string>
+    <string name="statistics_sign_out">Sign out</string>
+    <string name="statistics_never">never</string>
+    <string name="statistics_sign_out_confirm_title">Sign out?</string>
+    <string name="statistics_sign_out_confirm_message">The cached data stays on the device; you will need the password the next time.</string>
+    <string name="statistics_sync_failed">Sync failed</string>
+    <string name="statistics_sync_error_offline">The API service is not reachable. Your changes stay on the device.</string>
+    <string name="statistics_sync_error_running">A sync is already running.</string>
+    <string name="statistics_sync_error_failed">The sync failed.</string>
+    <string name="statistics_about">Offline-first finance companion. Records live on the device; the statistics tab synchronizes them with the server.</string>
+
+    <!-- interface language -->
+    <string name="statistics_language">Interface language</string>
+    <string name="statistics_language_system">System</string>
+    <string name="statistics_language_en">English</string>
+    <string name="statistics_language_ru">Русский</string>
 </resources>

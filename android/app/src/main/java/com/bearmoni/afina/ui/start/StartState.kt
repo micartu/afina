@@ -1,5 +1,6 @@
 package com.bearmoni.afina.ui.start
 
+import com.bearmoni.afina.R
 import com.bearmoni.afina.core.mvi.MviAction
 import com.bearmoni.afina.core.mvi.MviEffect
 import com.bearmoni.afina.core.mvi.MviState
@@ -14,13 +15,13 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
 
-/** The range buttons under the bar diagram (`ChartRange`). */
-enum class ChartRange(val title: String) {
-    CURRENT_MONTH("This month"),
-    LAST_MONTH("Last month"),
-    LAST_THREE_MONTHS("3 months"),
-    CURRENT_YEAR("This year"),
-    LAST_YEAR("Last year");
+/** The range buttons under the bar diagram (`ChartRange`); [titleRes] is the label */
+enum class ChartRange(val titleRes: Int) {
+    CURRENT_MONTH(R.string.range_current_month),
+    LAST_MONTH(R.string.range_last_month),
+    LAST_THREE_MONTHS(R.string.range_last_three_months),
+    CURRENT_YEAR(R.string.range_current_year),
+    LAST_YEAR(R.string.range_last_year);
 
     /** the interval shown by the diagram and used to filter the operations */
     fun interval(now: LocalDate = LocalDate.now()): ClosedRange<Instant> = when (this) {

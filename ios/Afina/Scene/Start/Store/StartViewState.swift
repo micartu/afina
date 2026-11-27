@@ -18,11 +18,11 @@ enum ChartRange: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .currentMonth: return "This month"
-        case .lastMonth: return "Last month"
-        case .lastThreeMonths: return "3 months"
-        case .currentYear: return "This year"
-        case .lastYear: return "Last year"
+        case .currentMonth: return L10n.t("range.currentMonth")
+        case .lastMonth: return L10n.t("range.lastMonth")
+        case .lastThreeMonths: return L10n.t("range.lastThreeMonths")
+        case .currentYear: return L10n.t("range.currentYear")
+        case .lastYear: return L10n.t("range.lastYear")
         }
     }
 

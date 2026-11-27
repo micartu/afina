@@ -54,8 +54,8 @@ android {
     }
 
     androidResources {
-        // the app ships English only, like the iOS target
-        localeFilters += listOf("en")
+        // English is the source language, Russian ships alongside it
+        localeFilters += listOf("en", "ru")
     }
 
     buildFeatures {

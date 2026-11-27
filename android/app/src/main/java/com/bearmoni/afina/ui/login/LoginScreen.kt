@@ -35,12 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.bearmoni.afina.R
 
 /**
  * Port of `LoginView`: shown until a session exists, and as a sheet over the
@@ -78,7 +80,7 @@ fun LoginScreen(
             Text("Afina", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Sign in to the API service.\nAfterwards the app works offline.",
+                text = stringResource(R.string.login_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -89,7 +91,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = state.login,
                 onValueChange = { onAction(LoginAction.LoginChanged(it)) },
-                label = { Text("Login") },
+                label = { Text(stringResource(R.string.login_login)) },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
                 keyboardOptions = KeyboardOptions(
@@ -104,14 +106,17 @@ fun LoginScreen(
             OutlinedTextField(
                 value = state.password,
                 onValueChange = { onAction(LoginAction.PasswordChanged(it)) },
-                label = { Text("Password") },
+                label = { Text(stringResource(R.string.login_password)) },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = if (passwordVisible) "Hide password" else "Show password"
+                            contentDescription = stringResource(
+                                if (passwordVisible) R.string.login_hide_password
+                                else R.string.login_show_password
+                            )
                         )
                     }
                 },
@@ -158,13 +163,13 @@ fun LoginScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(if (state.isBusy) "Signing in…" else "Sign in")
+                Text(stringResource(if (state.isBusy) R.string.login_submitting else R.string.login_submit))
             }
 
             if (onCancel != null) {
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onCancel, modifier = Modifier.testTag("login.cancel")) {
-                    Text("Not now")
+                    Text(stringResource(R.string.login_not_now))
                 }
             }
 

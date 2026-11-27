@@ -24,10 +24,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,11 +50,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bearmoni.afina.R
 import com.bearmoni.afina.data.model.TransactionKind
+import com.bearmoni.afina.data.model.titleRes
 import com.bearmoni.afina.data.remote.ApiDates
 import com.bearmoni.afina.ui.common.AvatarBadge
 import com.bearmoni.afina.ui.common.icon
@@ -85,10 +88,10 @@ fun TransactionEditorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (state.isNew) "New operation" else "Operation") },
+                title = { Text(stringResource(if (state.isNew) R.string.operation_title_new else R.string.operation_title_edit)) },
                 navigationIcon = {
                     TextButton(onClick = { handler(TransactionEditorEffect.Dismiss) }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 },
                 actions = {
@@ -97,7 +100,7 @@ fun TransactionEditorScreen(
                             onClick = { confirmDelete = true },
                             modifier = Modifier.testTag("editor.delete")
                         ) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Delete")
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.common_delete))
                         }
                     }
                     Button(
@@ -115,7 +118,7 @@ fun TransactionEditorScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                         }
-                        Text("Save")
+                        Text(stringResource(R.string.common_save))
                     }
                 }
             )
@@ -138,7 +141,7 @@ fun TransactionEditorScreen(
             OutlinedTextField(
                 value = state.amountText,
                 onValueChange = { viewModel.send(TransactionEditorAction.AmountChanged(it)) },
-                label = { Text("Amount") },
+                label = { Text(stringResource(R.string.operation_amount)) },
                 suffix = { Text(state.currencyCode) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -153,7 +156,7 @@ fun TransactionEditorScreen(
             OutlinedTextField(
                 value = state.details,
                 onValueChange = { viewModel.send(TransactionEditorAction.DetailsChanged(it)) },
-                label = { Text("Description") },
+                label = { Text(stringResource(R.string.operation_description)) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -163,8 +166,8 @@ fun TransactionEditorScreen(
             DateField(date = ApiDates.shortDate(state.date)) { showDatePicker = true }
 
             AccountField(
-                label = "Account",
-                value = state.selectedAccount?.let { "${it.name} · ${it.kind.title}" } ?: "—",
+                label = stringResource(R.string.operation_account),
+                value = state.selectedAccount?.let { "${it.name} · ${stringResource(it.kind.titleRes)}" } ?: "—",
                 testTag = "editor.account"
             ) { dismiss ->
                 for (account in state.accounts) {
@@ -181,13 +184,13 @@ fun TransactionEditorScreen(
 
             if (state.kind == TransactionKind.TRANSFER) {
                 AccountField(
-                    label = "To account",
-                    value = state.targetAccount?.let { "${it.name} · ${it.kind.title}" } ?: "—",
+                    label = stringResource(R.string.operation_target_account),
+                    value = state.targetAccount?.let { "${it.name} · ${stringResource(it.kind.titleRes)}" } ?: "—",
                     testTag = "editor.targetAccount"
                 ) { dismiss ->
                     if (state.transferCandidates.isEmpty()) {
                         DropdownMenuItem(
-                            text = { Text("No other account") },
+                            text = { Text(stringResource(R.string.operation_no_other_account)) },
                             onClick = {},
                             enabled = false
                         )
@@ -204,18 +207,18 @@ fun TransactionEditorScreen(
                     }
                 }
                 Text(
-                    "Transfers move money between your own accounts.",
+                    stringResource(R.string.operation_transfer_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 AccountField(
-                    label = "Who paid",
-                    value = state.users.firstOrNull { it.id == state.actorUserId }?.displayName ?: "Nobody",
+                    label = stringResource(R.string.operation_who_paid),
+                    value = state.users.firstOrNull { it.id == state.actorUserId }?.displayName ?: stringResource(R.string.operation_nobody),
                     testTag = "editor.actor"
                 ) { dismiss ->
                     DropdownMenuItem(
-                        text = { Text("Nobody") },
+                        text = { Text(stringResource(R.string.operation_nobody)) },
                         onClick = {
                             dismiss()
                             viewModel.send(TransactionEditorAction.ActorChanged(null))
@@ -233,7 +236,7 @@ fun TransactionEditorScreen(
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Add family member…") },
+                        text = { Text(stringResource(R.string.operation_add_family_member)) },
                         leadingIcon = { Icon(Icons.Filled.PersonAdd, contentDescription = null) },
                         onClick = {
                             dismiss()
@@ -251,7 +254,7 @@ fun TransactionEditorScreen(
                         OutlinedTextField(
                             value = state.newUserName,
                             onValueChange = { viewModel.send(TransactionEditorAction.NewUserNameChanged(it)) },
-                            label = { Text("Name") },
+                            label = { Text(stringResource(R.string.common_name)) },
                             singleLine = true,
                             modifier = Modifier
                                 .weight(1f)
@@ -262,10 +265,10 @@ fun TransactionEditorScreen(
                             enabled = state.canAddUser,
                             modifier = Modifier.testTag("editor.confirmUser")
                         ) {
-                            Text("Add")
+                            Text(stringResource(R.string.common_add))
                         }
                         TextButton(onClick = { viewModel.send(TransactionEditorAction.CancelAddUser) }) {
-                            Text("Cancel")
+                            Text(stringResource(R.string.common_cancel))
                         }
                     }
                 }
@@ -291,10 +294,10 @@ fun TransactionEditorScreen(
                         )
                     }
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.common_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.common_cancel)) }
             }
         ) {
             DatePicker(state = pickerState)
@@ -304,16 +307,16 @@ fun TransactionEditorScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete operation?") },
-            text = { Text("It disappears from this device and the deletion is synchronized later.") },
+            title = { Text(stringResource(R.string.operation_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.operation_delete_confirm_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     viewModel.send(TransactionEditorAction.Delete)
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -331,7 +334,7 @@ private fun KindPicker(kind: TransactionKind, onKind: (TransactionKind) -> Unit)
                 icon = { Icon(item.icon, contentDescription = null) },
                 modifier = Modifier.testTag("editor.kind.${item.name}")
             ) {
-                Text(item.title)
+                Text(stringResource(item.titleRes))
             }
         }
     }
@@ -340,7 +343,7 @@ private fun KindPicker(kind: TransactionKind, onKind: (TransactionKind) -> Unit)
 @Composable
 private fun DateField(date: String, onClick: () -> Unit) {
     Column {
-        Text("Date", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.operation_date), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

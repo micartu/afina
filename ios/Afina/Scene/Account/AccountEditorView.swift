@@ -13,26 +13,26 @@ struct AccountEditorView: View {
     var body: some View {
         Form {
             Section {
-                TextField("Name", text: Binding(
+                TextField("common.name", text: Binding(
                     get: { store.state.name },
                     set: { store.send(.nameChanged($0)) }
                 ))
                 .accessibilityIdentifier("account.editor.name")
 
-                Picker("Type", selection: Binding(
+                Picker("operation.type", selection: Binding(
                     get: { store.state.kind },
                     set: { store.send(.kindChanged($0)) }
                 )) {
                     ForEach(AccountKind.allCases, id: \.self) { kind in
-                        Label(kind.title, systemImage: kind.image).tag(kind)
+                        Label(kind.localizedTitle, systemImage: kind.image).tag(kind)
                     }
                 }
                 .accessibilityIdentifier("account.editor.kind")
             }
 
-            Section("Currency") {
+            Section("accounts.currency") {
                 // the code is what the API service stores, so it is shown next to the name
-                Picker("Currency", selection: Binding(
+                Picker("accounts.currency", selection: Binding(
                     get: { store.state.currency },
                     set: { store.send(.currencyChanged($0)) }
                 )) {
@@ -42,7 +42,7 @@ struct AccountEditorView: View {
                 }
                 .accessibilityIdentifier("account.editor.currency")
 
-                TextField("Opening balance", text: Binding(
+                TextField("accounts.openingBalance", text: Binding(
                     get: { store.state.initialBalanceText },
                     set: { store.send(.initialBalanceChanged($0)) }
                 ))
@@ -57,23 +57,23 @@ struct AccountEditorView: View {
                     Button(role: .destructive) {
                         store.send(.delete)
                     } label: {
-                        Label("Delete account", systemImage: "trash")
+                        Label("accounts.delete", systemImage: "trash")
                     }
                     .accessibilityIdentifier("account.editor.delete")
                 }
             }
         }
-        .navigationTitle(store.state.isNew ? "New account" : "Edit account")
+        .navigationTitle(store.state.isNew ? L10n.t("accounts.new") : L10n.t("accounts.edit"))
 #if os(iOS) || os(xrOS)
         .navigationBarTitleDisplayMode(.inline)
 #endif
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { store.send(.cancel) }
+                Button("common.cancel") { store.send(.cancel) }
                     .accessibilityIdentifier("account.editor.cancel")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(store.state.isSaving ? "Saving…" : "Save") { store.send(.save) }
+                Button(store.state.isSaving ? L10n.t("common.saving") : L10n.t("common.save")) { store.send(.save) }
                     .disabled(!store.state.canSave)
                     .accessibilityIdentifier("account.editor.save")
             }

@@ -13,8 +13,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,9 +28,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bearmoni.afina.R
+import com.bearmoni.afina.data.model.titleRes
 import com.bearmoni.afina.ui.common.Amounts
 import com.bearmoni.afina.ui.common.ValueRow
 import com.bearmoni.afina.ui.common.icon
@@ -57,10 +60,10 @@ fun AccountScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(state.account?.name ?: "Account") },
+                title = { Text(state.account?.name ?: stringResource(R.string.account_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("account.back")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
@@ -68,13 +71,13 @@ fun AccountScreen(
                         onClick = { viewModel.send(AccountAction.EditAccountTapped) },
                         modifier = Modifier.testTag("account.edit")
                     ) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Edit account")
+                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.accounts_edit))
                     }
                     IconButton(
                         onClick = { viewModel.send(AccountAction.CreateTransactionTapped) },
                         modifier = Modifier.testTag("account.addTransaction")
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "New operation")
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.start_new_operation))
                     }
                 }
             )
@@ -89,7 +92,7 @@ fun AccountScreen(
         }
         if (account == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("Account not found", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.account_not_found), style = MaterialTheme.typography.bodyMedium)
             }
             return@Scaffold
         }
@@ -108,16 +111,16 @@ fun AccountScreen(
                         modifier = Modifier.testTag("account.balance")
                     )
                     Text(
-                        text = "${account.kind.title} · opening ${Amounts.format(account.initialBalance)}",
+                        text = "${stringResource(account.kind.titleRes)} · opening ${Amounts.format(account.initialBalance)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    ValueRow("Income", "${Amounts.format(state.income)} ${state.currencyCode}")
-                    ValueRow("Expenses", "${Amounts.format(state.expense)} ${state.currencyCode}")
+                    ValueRow(stringResource(R.string.statistics_income), "${Amounts.format(state.income)} ${state.currencyCode}")
+                    ValueRow(stringResource(R.string.statistics_expenses), "${Amounts.format(state.expense)} ${state.currencyCode}")
                     // transfers are neither income nor an expense, but they move the balance,
                     // so they are shown to make the breakdown add up to the headline number
                     if (state.transfers != 0.0) {
-                        ValueRow("Transfers", "${Amounts.format(state.transfers)} ${state.currencyCode}")
+                        ValueRow(stringResource(R.string.statistics_transfers), "${Amounts.format(state.transfers)} ${state.currencyCode}")
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -126,7 +129,7 @@ fun AccountScreen(
             if (state.transactions.isEmpty()) {
                 item {
                     Text(
-                        "No operations in this account yet.",
+                        stringResource(R.string.account_no_operations),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
