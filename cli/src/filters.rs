@@ -4,7 +4,7 @@
 //! Within a single filter, `~` means "contains" (case-insensitive) and the plain form
 //! means "equals exactly" (case-insensitive).
 
-use crate::api::{Account, Category, Transaction};
+use crate::api::{Account, Category, Transaction, User};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Field {
@@ -15,6 +15,8 @@ pub enum Field {
     TransactionType,
     Currency,
     Id,
+    /// The family member a transaction is attributed to (`actorUserId`).
+    User,
 }
 
 impl Field {
@@ -32,6 +34,9 @@ impl Field {
             "type" | "kind" => Field::TransactionType,
             "currency" | "cur" => Field::Currency,
             "id" | "transactionid" => Field::Id,
+            "user" | "users" | "actor" | "actoruser" | "actoruserid" | "madeby" | "by" | "who" => {
+                Field::User
+            }
             _ => return None,
         })
     }
@@ -45,6 +50,7 @@ impl Field {
             Field::TransactionType => "type",
             Field::Currency => "currency",
             Field::Id => "id",
+            Field::User => "user",
         }
     }
 }
@@ -94,7 +100,7 @@ impl Filters {
         let field = Field::parse(field_raw.trim()).ok_or_else(|| {
             format!(
                 "unknown filter key '{}'; use one of: account, account-type, category, \
-                 description, type, currency, id",
+                 description, type, currency, id, user",
                 field_raw.trim()
             )
         })?;
@@ -123,6 +129,11 @@ impl Filters {
         self.items.is_empty()
     }
 
+    /// True when at least one filter uses `field` (e.g. to fetch data only when needed).
+    pub fn uses(&self, field: Field) -> bool {
+        self.items.iter().any(|f| f.field == field)
+    }
+
     pub fn describe(&self) -> String {
         self.items
             .iter()
@@ -138,6 +149,7 @@ impl Filters {
         tx: &Transaction,
         account: Option<&Account>,
         category: Option<&Category>,
+        actor: Option<&User>,
     ) -> bool {
         self.items.iter().all(|f| {
             match f.field {
@@ -155,9 +167,24 @@ impl Filters {
                 Field::Description => f.matches_text(&tx.description),
                 Field::TransactionType => f.matches_text(&tx.kind),
                 Field::Id => f.matches_text(&tx.id),
+                // An unattributed row never matches a user filter (AND stays honest);
+                // when the user is unknown, fall back to the raw id.
+                Field::User => match tx.actor_user_id.as_deref() {
+                    None => false,
+                    Some(id) => match actor {
+                        Some(u) if u.id == id => user_matches(f, u),
+                        _ => f.matches_text(id),
+                    },
+                },
             }
         })
     }
+}
+
+/// A user filter matches the display name, the e-mail or the id, so both
+/// `user=Anna`, `user=~anna@` and `user=<guid>` work.
+fn user_matches(f: &Filter, user: &User) -> bool {
+    f.matches_text(&user.display_name) || f.matches_text(&user.email) || f.matches_text(&user.id)
 }
 
 /// Categories support hierarchical names (`Food/Groceries`): `~Food` matches the whole
@@ -217,6 +244,61 @@ mod tests {
         assert_eq!(Field::parse("AccountType"), Some(Field::AccountType));
         assert_eq!(Field::parse("category"), Some(Field::Category));
         assert_eq!(Field::parse("bogus"), None);
+    }
+
+    #[test]
+    fn resolves_actor_filters() {
+        assert_eq!(Field::parse("user"), Some(Field::User));
+        assert_eq!(Field::parse("actor-user"), Some(Field::User));
+        assert_eq!(Field::parse("Made_By"), Some(Field::User));
+        assert_eq!(Field::parse("who"), Some(Field::User));
+
+        let anna = User {
+            id: "u-1".into(),
+            family_id: "f".into(),
+            email: "anna@example.com".into(),
+            display_name: "Anna".into(),
+        };
+        let tx = Transaction {
+            id: "t-1".into(),
+            owner_id: "kc".into(),
+            account_id: "a".into(),
+            category_id: None,
+            amount: -10.0,
+            date: "2026-11-02T00:00:00".into(),
+            description: "coffee".into(),
+            kind: "Expense".into(),
+            target_account_id: None,
+            actor_user_id: Some("u-1".into()),
+        };
+
+        // Default display name, e-mail and id all match.
+        for needle in [
+            "user=Anna",
+            "user=~anna",
+            "user=anna@example.com",
+            "user=u-1",
+        ] {
+            let f = spec(needle);
+            assert!(f.uses(Field::User));
+            assert!(
+                f.transaction_matches(&tx, None, None, Some(&anna)),
+                "{needle}"
+            );
+        }
+        assert!(!spec("user=Olga").transaction_matches(&tx, None, None, Some(&anna)));
+
+        // Without a resolved user the raw id still decides.
+        assert!(spec("user=u-1").transaction_matches(&tx, None, None, None));
+        assert!(!spec("user=Anna").transaction_matches(&tx, None, None, None));
+
+        // Unattributed rows never match a user filter.
+        let unattributed = Transaction {
+            actor_user_id: None,
+            ..tx.clone()
+        };
+        assert!(!spec("user=~a").transaction_matches(&unattributed, None, None, Some(&anna)));
+        assert!(!spec("user=Anna").transaction_matches(&unattributed, None, None, None));
     }
 
     #[test]

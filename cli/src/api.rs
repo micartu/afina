@@ -26,6 +26,21 @@ pub struct Transaction {
     pub kind: String,
     #[serde(rename = "targetAccountId")]
     pub target_account_id: Option<String>,
+    /// Id of the family member who made the transaction; `None` when unattributed.
+    #[serde(rename = "actorUserId", default)]
+    pub actor_user_id: Option<String>,
+}
+
+/// A family member a transaction can be attributed to (`GET /api/users`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct User {
+    pub id: String,
+    #[serde(rename = "familyId", default)]
+    pub family_id: String,
+    #[serde(default)]
+    pub email: String,
+    #[serde(rename = "displayName", default)]
+    pub display_name: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -262,6 +277,11 @@ impl Api {
     pub fn transactions(&self) -> Result<Vec<Transaction>, ApiError> {
         self.get_json("/api/transactions")
     }
+
+    /// Family members of the signed-in user; used to resolve `actorUserId` to a name.
+    pub fn users(&self) -> Result<Vec<User>, ApiError> {
+        self.get_json("/api/users")
+    }
 }
 
 /// Maps a non-2xx response to the right error kind (401/403 mean "refresh and retry").
@@ -328,6 +348,35 @@ mod tests {
         .unwrap();
         assert_eq!(t.amount, -12.5);
         assert_eq!(t.kind, "Expense");
+        assert!(t.actor_user_id.is_none());
+    }
+
+    #[test]
+    fn deserializes_actor_and_users() {
+        let t: Transaction = serde_json::from_str(
+            r#"{"id":"1","accountId":"a","categoryId":null,"amount":-12.5,
+                "date":"2026-11-14T00:00:00","description":"coffee","type":"Expense",
+                "targetAccountId":null,"ownerId":"kc","actorUserId":"u-1"}"#,
+        )
+        .unwrap();
+        assert_eq!(t.actor_user_id.as_deref(), Some("u-1"));
+        assert_eq!(t.owner_id, "kc");
+
+        // A missing field must stay `None` rather than fail the whole list.
+        let t: Transaction = serde_json::from_str(
+            r#"{"id":"1","accountId":"a","amount":1,"date":"2026-01-01",
+                "description":"","type":0}"#,
+        )
+        .unwrap();
+        assert!(t.actor_user_id.is_none());
+
+        let u: User = serde_json::from_str(
+            r#"{"id":"u-1","familyId":"f","email":"anna@example.com",
+                "displayName":"Anna"}"#,
+        )
+        .unwrap();
+        assert_eq!(u.display_name, "Anna");
+        assert_eq!(u.email, "anna@example.com");
     }
 
     #[test]

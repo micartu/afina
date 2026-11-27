@@ -79,9 +79,15 @@ of the current token, `afina logout` drops the tokens.
 | `afina login / logout / whoami`  | token management |
 
 Filter keys: `account`, `account-type`, `category`, `description`, `type`
-(`Expense`/`Income`/`Transfer`), `currency`, `id`. Matching is case-insensitive;
-category filters also match path segments, so `category=~Food` includes
-`Food/Groceries` while `category=Food` only matches the exact name.
+(`Expense`/`Income`/`Transfer`), `currency`, `id`, `user`. Matching is
+case-insensitive; category filters also match path segments, so `category=~Food`
+includes `Food/Groceries` while `category=Food` only matches the exact name.
+
+`user` filters the transactions by the family member they are attributed to
+(`actorUserId`). It matches the display name, the e-mail address or the user id, so
+`user=~Anna`, `user=anna@example.com` and `user=<guid>` all work. Transactions that
+were not attributed to anyone are hidden by a `user` filter. The family member list
+(`GET /api/users`) is only fetched when a `user` filter is present.
 
 ```sh
 afina -sd 01.01.2026 -se 31.01.2026
@@ -90,6 +96,8 @@ afina --filter account=~Credit                       # Credit, AN-Credit, AlphaC
 afina --filter account=Credit                        # only "Credit"
 afina --filter account=Credit --filter category=~Food
 afina --filter type=Expense --filter account-type=CreditCard
+afina --filter user=~Anna                            # only Anna's transactions
+afina --filter user=Anna --filter category=~Food     # who spent on food
 ```
 
 ## Report layout
@@ -138,7 +146,7 @@ Environment overrides: `AFINA_CLI_API_URL` (default `http://localhost:5455`),
 
 ## Notes
 
-* The API service returns the whole family's transaction list, so filtering by date
-  and account/category happens in the client.
+* The API service returns the whole family's transaction list, so filtering by date,
+  account/category and user happens in the client.
 * Transfers without a `targetAccountId` (common in imported CSV data) are listed as
   `→ (no target)` and counted in a footnote.

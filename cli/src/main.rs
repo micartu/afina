@@ -8,13 +8,13 @@ mod report;
 
 use std::process::ExitCode;
 
-use api::{Api, ApiError, Category, Transaction};
+use api::{Api, ApiError, Category, Transaction, User};
 use auth::{
     agent, base64url_decode, login_with_password, read_line, read_password, RefreshOutcome,
 };
 use config::{now_unix, Settings, API_URL_ENV, AUTH_URL_ENV, CONFIG_ENV};
 use date::CivilDate;
-use filters::Filters;
+use filters::{Field, Filters};
 use report::GroupBy;
 
 const USAGE: &str = "\
@@ -52,10 +52,12 @@ Importing a bank CSV export:
   -V, --version                  print the version
 
 Filter keys (repeatable, combined with AND):
-  account, account-type, category, description, type, currency, id
+  account, account-type, category, description, type, currency, id, user
   KEY=~value   value is contained in the field (case-insensitive; categories also
                match their sub-path, e.g. category=~Food also matches Food/Groceries)
   KEY=value    field equals value exactly (case-insensitive)
+  user         the family member the transaction is attributed to; matches the
+               display name, the e-mail or the user id (user=~Anna, user=anna@x.y)
 
 Examples:
   afina
@@ -64,6 +66,7 @@ Examples:
   afina --filter account=~Credit
   afina --filter account=Credit --filter category=~Food
   afina --filter type=Expense --filter account-type=CreditCard
+  afina --filter user=~Anna
   afina --import ~/Downloads/export.csv
   afina --import export.csv --dry-run
 
@@ -226,11 +229,12 @@ fn run() -> Result<(), String> {
                 return Err(format!("start date {start} is after end date {end}"));
             }
 
-            let (transactions, accounts, categories) = fetch_all(&mut settings, &cli)?;
+            let (transactions, accounts, categories, users) = fetch_all(&mut settings, &cli)?;
             let report = report::build(
                 &transactions,
                 &accounts,
                 &categories,
+                &users,
                 start,
                 end,
                 &cli.filters,
@@ -561,7 +565,13 @@ fn do_ensure_token(settings: &mut Settings, cli: &Cli) -> Result<(), String> {
 }
 
 /// Everything the report needs, fetched in one authenticated round trip.
-type Snapshot = (Vec<Transaction>, Vec<api::Account>, Vec<Category>);
+/// The user list is only fetched when a `user` filter asks for it.
+type Snapshot = (
+    Vec<Transaction>,
+    Vec<api::Account>,
+    Vec<Category>,
+    Vec<User>,
+);
 
 /// Runs `call` with a valid token, refreshing once if the API rejects it.
 fn with_api<T>(
@@ -606,11 +616,18 @@ fn fetch_all(settings: &mut Settings, cli: &Cli) -> Result<Snapshot, String> {
     for attempt in 0..2 {
         let token = ensure_token(settings, cli, force_refresh)?;
         let api = Api::new(settings, token);
+        // `/api/users` is only needed to resolve names for `--filter user=...`.
+        let needs_users = cli.filters.uses(Field::User);
         let result = (|| {
             let transactions = api.transactions()?;
             let accounts = api.accounts()?;
             let categories = api.categories()?;
-            Ok::<_, ApiError>((transactions, accounts, categories))
+            let users = if needs_users {
+                api.users()?
+            } else {
+                Vec::new()
+            };
+            Ok::<_, ApiError>((transactions, accounts, categories, users))
         })();
         match result {
             Ok(data) => return Ok(data),
@@ -624,6 +641,11 @@ fn fetch_all(settings: &mut Settings, cli: &Cli) -> Result<Snapshot, String> {
                 let hint = match &e {
                     ApiError::Transport(_) => format!(
                         "\nhint: is the API service running at {}? (override with {API_URL_ENV})",
+                        settings.api_url
+                    ),
+                    ApiError::Status { code: 404, .. } if needs_users => format!(
+                        "\nhint: `--filter user=...` needs GET /api/users, which {} \
+                         does not offer.",
                         settings.api_url
                     ),
                     _ => String::new(),

@@ -11,7 +11,7 @@
 
 use std::collections::HashMap;
 
-use crate::api::{transaction_day, Account, Category, Transaction};
+use crate::api::{transaction_day, Account, Category, Transaction, User};
 use crate::date::CivilDate;
 use crate::filters::Filters;
 
@@ -133,6 +133,7 @@ pub fn build(
     transactions: &[Transaction],
     accounts: &[Account],
     categories: &[Category],
+    users: &[User],
     start: CivilDate,
     end: CivilDate,
     filters: &Filters,
@@ -143,6 +144,7 @@ pub fn build(
         accounts.iter().map(|a| (a.id.as_str(), a)).collect();
     let category_by_id: HashMap<&str, &Category> =
         categories.iter().map(|c| (c.id.as_str(), c)).collect();
+    let user_by_id: HashMap<&str, &User> = users.iter().map(|u| (u.id.as_str(), u)).collect();
 
     let mut report = Report {
         start,
@@ -169,8 +171,13 @@ pub fn build(
             .category_id
             .as_deref()
             .and_then(|id| category_by_id.get(id).copied());
+        // The user who made the transaction; `None` when it was not attributed.
+        let actor = tx
+            .actor_user_id
+            .as_deref()
+            .and_then(|id| user_by_id.get(id).copied());
 
-        if !filters.transaction_matches(tx, account, category) {
+        if !filters.transaction_matches(tx, account, category, actor) {
             report.filtered_out += 1;
             continue;
         }
@@ -751,10 +758,20 @@ mod tests {
             description: description.into(),
             kind: kind.into(),
             target_account_id: None,
+            actor_user_id: None,
         }
     }
 
-    fn sample() -> (Vec<Transaction>, Vec<Account>, Vec<Category>) {
+    fn user(id: &str, name: &str) -> User {
+        User {
+            id: id.into(),
+            family_id: "family-1".into(),
+            email: format!("{}@example.com", name.to_lowercase()),
+            display_name: name.into(),
+        }
+    }
+
+    fn sample() -> (Vec<Transaction>, Vec<Account>, Vec<Category>, Vec<User>) {
         let accounts = vec![
             account("a1", "Credit Card", "CreditCard"),
             account("a2", "Checking", "Checking"),
@@ -775,10 +792,14 @@ mod tests {
             // Outside the period
             tx("a2", -999.0, "Expense", "2026-10-31", "old", Some("c1")),
         ];
+        // Two of the rows are attributed to a family member.
+        transactions[0].actor_user_id = Some("u-anna".into());
+        transactions[2].actor_user_id = Some("u-olga".into());
         let mut transfer = tx("a2", -200.0, "Transfer", "2026-11-07", "to cash", None);
         transfer.target_account_id = Some("a3".into());
         transactions.push(transfer);
-        (transactions, accounts, categories)
+        let users = vec![user("u-anna", "Anna"), user("u-olga", "Olga")];
+        (transactions, accounts, categories, users)
     }
 
     fn build_with(filters: &Filters, group_by: GroupBy) -> Report {
@@ -786,11 +807,12 @@ mod tests {
     }
 
     fn build_verbose(filters: &Filters, group_by: GroupBy, verbose: bool) -> Report {
-        let (t, a, c) = sample();
+        let (t, a, c, u) = sample();
         build(
             &t,
             &a,
             &c,
+            &u,
             CivilDate::new(2026, 11, 1).unwrap(),
             CivilDate::new(2026, 11, 30).unwrap(),
             filters,
@@ -881,6 +903,33 @@ mod tests {
     }
 
     #[test]
+    fn user_filter_selects_attributed_rows() {
+        let mut f = Filters::default();
+        f.add_spec("user=Anna").unwrap();
+        let r = build_sample(&f);
+        // Only the laptop expense is attributed to Anna.
+        assert_eq!(r.expenses.len(), 1);
+        assert!((r.expense_total() - 500.0).abs() < 1e-9);
+        assert!(r.incomes.is_empty());
+        assert!(r.transfers.is_empty());
+        // Unattributed rows are hidden, and counted as such.
+        assert_eq!(r.filtered_out, 6);
+        assert!(render(&r).contains("Filter: user=Anna"));
+
+        // The e-mail and the id resolve to the same person.
+        for spec in ["user=anna@example.com", "user=u-anna"] {
+            let mut f = Filters::default();
+            f.add_spec(spec).unwrap();
+            assert_eq!(build_sample(&f).expense_total(), 500.0);
+        }
+
+        // Someone who never appears in the period leaves an empty report.
+        let mut f = Filters::default();
+        f.add_spec("user=Nobody").unwrap();
+        assert!(!build_sample(&f).has_data());
+    }
+
+    #[test]
     fn category_filter_matches_hierarchy() {
         let mut f = Filters::default();
         f.add_spec("category=~Food").unwrap();
@@ -902,12 +951,13 @@ mod tests {
 
     #[test]
     fn renders_and_reports_loss() {
-        let (mut t, a, c) = sample();
+        let (mut t, a, c, u) = sample();
         t.push(tx("a2", -5000.0, "Expense", "2026-11-08", "rent", None));
         let r = build(
             &t,
             &a,
             &c,
+            &u,
             CivilDate::new(2026, 11, 1).unwrap(),
             CivilDate::new(2026, 11, 30).unwrap(),
             &Filters::default(),
@@ -959,11 +1009,12 @@ mod tests {
 
     #[test]
     fn empty_period_renders_notice() {
-        let (t, a, c) = sample();
+        let (t, a, c, u) = sample();
         let r = build(
             &t,
             &a,
             &c,
+            &u,
             CivilDate::new(2025, 1, 1).unwrap(),
             CivilDate::new(2025, 1, 31).unwrap(),
             &Filters::default(),
@@ -987,4 +1038,3 @@ mod tests {
         assert_eq!(truncate("abcdefghijk", 5), "abcd…");
     }
 }
-
