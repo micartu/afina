@@ -36,7 +36,7 @@ import com.bearmoni.afina.ui.theme.AfinaTheme
  */
 class MainActivity : ComponentActivity() {
     /**
-     * Applies the language pick from the Statistics tab before any resource is
+     * Applies the language pick from the Settings tab before any resource is
      * resolved: `getString` in the screens and `stringResource` in Compose both
      * read from this wrapped context.
      */

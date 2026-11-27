@@ -16,10 +16,10 @@ import com.bearmoni.afina.data.repository.SyncService
  * Needle component has.
  */
 interface AppComponent {
-    /** the user's preference from the Statistics tab ("sync with the cloud") */
+    /** the user's preference from the Settings tab ("sync with the cloud") */
     val syncPreferences: SyncPreferences
 
-    /** the interface language picked in the Statistics tab */
+    /** the interface language picked in the Settings tab */
     val languagePreferences: LanguagePreferences
 
     /** One transport per process, so a deferred re-login shares the connection pool. */

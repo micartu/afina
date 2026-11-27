@@ -20,7 +20,7 @@
     <string name="tab_start">Start</string>
     <string name="tab_accounts">Accounts</string>
     <string name="tab_statistics">Statistics</string>
-    <string name="tab_more">More</string>
+    <string name="tab_settings">Settings</string>
 
     <!-- value types -->
     <string name="transaction_kind_income">Income</string>
@@ -115,26 +115,27 @@
     <string name="statistics_local_cache">Local cache</string>
     <string name="statistics_accounts">Accounts</string>
     <string name="statistics_waiting_for_sync">Waiting for sync</string>
-    <string name="statistics_cloud">Cloud</string>
-    <string name="statistics_sync_with_server">Synchronize with the server</string>
-    <string name="statistics_sync_hint">The app works offline; only the sync here needs a connection.</string>
-    <string name="statistics_last_sync">Last sync</string>
-    <string name="statistics_syncing">Synchronizing…</string>
-    <string name="statistics_sync_now">Sync now</string>
-    <string name="statistics_sync_disabled_hint">Enable the switch to synchronize.</string>
-    <string name="statistics_sign_out">Sign out</string>
-    <string name="statistics_never">never</string>
-    <string name="statistics_sign_out_confirm_title">Sign out?</string>
-    <string name="statistics_sign_out_confirm_message">The cached data stays on the device; you will need the password the next time.</string>
-    <string name="statistics_sync_failed">Sync failed</string>
-    <string name="statistics_sync_error_offline">The API service is not reachable. Your changes stay on the device.</string>
-    <string name="statistics_sync_error_running">A sync is already running.</string>
-    <string name="statistics_sync_error_failed">The sync failed.</string>
-    <string name="statistics_about">Offline-first finance companion. Records live on the device; the statistics tab synchronizes them with the server.</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_signed_in_as">Signed in as</string>
+    <string name="settings_sync">Sync</string>
+    <string name="settings_cloud">Cloud</string>
+    <string name="settings_sync_with_cloud">Synchronize with the server</string>
+    <string name="settings_sync_hint">The app works offline; only the sync here needs a connection.</string>
+    <string name="settings_last_sync">Last sync</string>
+    <string name="settings_syncing">Synchronizing…</string>
+    <string name="settings_sync_now">Sync now</string>
+    <string name="settings_sync_disabled_hint">Enable the switch to synchronize.</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_confirm_title">Sign out?</string>
+    <string name="settings_sign_out_confirm_message">The cached data stays on the device; you will need the password the next time.</string>
+    <string name="settings_sync_failed">Sync failed</string>
+    <string name="settings_sync_error_offline">The API service is not reachable. Your changes stay on the device.</string>
+    <string name="settings_sync_error_running">A sync is already running.</string>
+    <string name="settings_sync_error_failed">The sync failed.</string>
 
     <!-- interface language -->
-    <string name="statistics_language">Interface language</string>
-    <string name="statistics_language_system">System</string>
-    <string name="statistics_language_en">English</string>
-    <string name="statistics_language_ru">Русский</string>
+    <string name="settings_language">Interface language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ru">Русский</string>
 </resources>

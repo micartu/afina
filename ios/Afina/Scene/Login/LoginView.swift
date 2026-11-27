@@ -81,6 +81,10 @@ struct LoginView: View {
             Spacer()
         }
         .padding(24)
+        // `children: .contain` keeps the container element addressable as
+        // `login.screen` while the fields and the button keep their own
+        // identifiers; without it the identifier is copied onto every child.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("login.screen")
     }
 }

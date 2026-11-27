@@ -33,6 +33,10 @@ import com.bearmoni.afina.ui.account.AccountViewModel
 import com.bearmoni.afina.ui.accounts.AccountsEffect
 import com.bearmoni.afina.ui.accounts.AccountsScreen
 import com.bearmoni.afina.ui.accounts.AccountsViewModel
+import com.bearmoni.afina.ui.settings.SettingsAction
+import com.bearmoni.afina.ui.settings.SettingsEffect
+import com.bearmoni.afina.ui.settings.SettingsScreen
+import com.bearmoni.afina.ui.settings.SettingsViewModel
 import com.bearmoni.afina.ui.start.StartEffect
 import com.bearmoni.afina.ui.start.StartScreen
 import com.bearmoni.afina.ui.start.StartViewModel
@@ -50,7 +54,7 @@ enum class AfinaTab(val titleRes: Int, val icon: ImageVector) {
     START(R.string.tab_start, Icons.Filled.Home),
     ACCOUNTS(R.string.tab_accounts, Icons.Filled.AccountBalanceWallet),
     STATISTICS(R.string.tab_statistics, Icons.Filled.BarChart),
-    SETTINGS(R.string.tab_more, Icons.Filled.Settings)
+    SETTINGS(R.string.tab_settings, Icons.Filled.Settings)
 }
 
 /** which account the editor is about; `null` means a new account */
@@ -149,8 +153,8 @@ fun AfinaShell(
                 when (tab) {
                     AfinaTab.START -> StartRoute(component, navigator)
                     AfinaTab.ACCOUNTS -> AccountsRoute(component, navigator)
-                    AfinaTab.STATISTICS -> StatisticsRoute(component, onLogout)
-                    AfinaTab.SETTINGS -> SettingsRoute(component)
+                    AfinaTab.STATISTICS -> StatisticsRoute(component)
+                    AfinaTab.SETTINGS -> SettingsRoute(component, onLogout)
                 }
             }
         }
@@ -258,31 +262,38 @@ private fun AccountRoute(component: AppComponent, navigator: AfinaNavigator, acc
 }
 
 @Composable
-private fun StatisticsRoute(component: AppComponent, onLogout: () -> Unit) {
+private fun StatisticsRoute(component: AppComponent) {
     val viewModel: StatisticsViewModel = viewModel(
-        factory = StatisticsViewModel.factory(
-            cache = component.financeCache,
+        factory = StatisticsViewModel.factory(cache = component.financeCache)
+    )
+    // nothing to navigate to: the tab only reports what the cache holds
+    StatisticsScreen(viewModel = viewModel) {}
+}
+
+/** Port of `SettingsCoordinator` + `SettingsView`. */
+@Composable
+private fun SettingsRoute(component: AppComponent, onLogout: () -> Unit) {
+    val viewModel: SettingsViewModel = viewModel(
+        factory = SettingsViewModel.factory(
             sync = component.syncService,
             preferences = component.syncPreferences,
-            language = component.languagePreferences,
+            auth = component.authService,
             strings = com.bearmoni.afina.ui.common.Strings.of(androidx.compose.ui.platform.LocalContext.current)
         )
     )
     // the alert titles are read here: the buttons are built inside a lambda
     val cancelLabel = stringResource(R.string.common_cancel)
     val okLabel = stringResource(R.string.common_ok)
-    val signOutLabel = stringResource(R.string.statistics_sign_out)
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val signOutLabel = stringResource(R.string.settings_sign_out)
     val alert = androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf<com.bearmoni.afina.ui.common.AlertModel?>(null)
     }
-    StatisticsScreen(viewModel = viewModel, language = component.languagePreferences) { effect ->
+    SettingsScreen(viewModel = viewModel, language = component.languagePreferences) { effect ->
         when (effect) {
-            is StatisticsEffect.ShowAlert -> {
+            is SettingsEffect.ShowAlert -> {
                 // the store marks the sign-out confirmation, so the button set never
                 // depends on the alert text (iOS: CustomAlert)
-                val isLogoutConfirmation =
-                    effect.kind == com.bearmoni.afina.ui.statistics.StatisticsEffect.AlertKind.SIGN_OUT
+                val isLogoutConfirmation = effect.kind == SettingsEffect.AlertKind.SIGN_OUT
                 alert.value = com.bearmoni.afina.ui.common.AlertModel(
                     title = effect.title,
                     message = effect.message,
@@ -291,11 +302,7 @@ private fun StatisticsRoute(component: AppComponent, onLogout: () -> Unit) {
                             com.bearmoni.afina.ui.common.AlertButton(
                                 title = signOutLabel,
                                 role = com.bearmoni.afina.ui.common.AlertButtonRole.DESTRUCTIVE,
-                                onClick = {
-                                    viewModel.send(
-                                        com.bearmoni.afina.ui.statistics.StatisticsAction.LogoutConfirmed
-                                    )
-                                }
+                                onClick = { viewModel.send(SettingsAction.LogoutConfirmed) }
                             ),
                             com.bearmoni.afina.ui.common.AlertButton(
                                 title = cancelLabel,
@@ -313,28 +320,11 @@ private fun StatisticsRoute(component: AppComponent, onLogout: () -> Unit) {
                 )
             }
 
-            com.bearmoni.afina.ui.statistics.StatisticsEffect.Logout -> {
+            SettingsEffect.Logout -> {
                 // drop the session in the root; the cache stays on the device
-                viewModel.send(com.bearmoni.afina.ui.statistics.StatisticsAction.LogoutCancelled)
                 onLogout()
             }
         }
     }
     com.bearmoni.afina.ui.common.AlertHost(alert.value) { alert.value = null }
-    androidx.compose.runtime.LaunchedEffect(scope) { /* keeps the scope alive with the screen */ }
-}
-
-@Composable
-private fun SettingsRoute(component: AppComponent) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("Afina", style = MaterialTheme.typography.titleLarge)
-        Text(
-            stringResource(R.string.statistics_about),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
 }

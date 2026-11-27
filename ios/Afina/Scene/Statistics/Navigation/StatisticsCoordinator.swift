@@ -8,56 +8,27 @@ import Combine
 import AfinaNet
 import SwiftUI
 
+/// Reports what the local cache holds.
+///
+/// It has no flow that leaves the screen: the sync options, the interface
+/// language and the sign-out button all live in ``SettingsCoordinator``.
 final class StatisticsCoordinator: Coordinator {
-    private let eventSubject = PassthroughSubject<StatisticsCoordinatorEvent, Never>()
-
     let navigationController = NavigationController()
-    let dataChangedSubject = PassthroughSubject<Void, Never>()
-
-    var dataChanged: AnyPublisher<Void, Never> {
-        dataChangedSubject.eraseToAnyPublisher()
-    }
 
     private let cache: FinanceCache
-    private let preferences: SyncPreferences
-    let language: LanguagePreferences
-    private let auth: AuthService
 
     private lazy var store = StatisticsViewStore(
         coordinator: self,
-        cache: cache,
-        sync: sync,
-        preferences: preferences,
-        auth: auth
+        cache: cache
     )
 
-    private let sync: SyncService
-
     @ViewBuilder @MainActor var rootView: some View {
-        StatisticsView(store: store, language: language)
+        StatisticsView(store: store)
             .navigationDestination(for: StatisticsCoordinatorRoute.self, destination: coordinate(_:))
     }
 
-    init(
-        cache: FinanceCache,
-        sync: SyncService,
-        preferences: SyncPreferences,
-        language: LanguagePreferences,
-        auth: AuthService
-    ) {
+    init(cache: FinanceCache) {
         self.cache = cache
-        self.sync = sync
-        self.preferences = preferences
-        self.language = language
-        self.auth = auth
-    }
-}
-
-// MARK: - Event Emitter
-
-extension StatisticsCoordinator: EventEmitting {
-    var eventPublisher: AnyPublisher<StatisticsCoordinatorEvent, Never> {
-        eventSubject.eraseToAnyPublisher()
     }
 }
 
@@ -77,17 +48,5 @@ extension StatisticsCoordinator {
 extension StatisticsCoordinator {
     func reload() {
         store.send(.reload)
-    }
-
-    func didSync() {
-        dataChangedSubject.send(())
-    }
-
-    func logout() {
-        eventSubject.send(.logout)
-    }
-
-    func presentAlert<T>(_ alert: T) where T: AlertDisplayable {
-        navigationController.presentAlert(alert)
     }
 }

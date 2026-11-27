@@ -7,7 +7,7 @@ import Combine
 import Foundation
 import KeyValueStorage
 
-/// "Sync with the cloud" switch from the Statistics tab. Off by default.
+/// "Sync with the cloud" switch from the Settings tab. Off by default.
 final class SyncPreferences: ObservableObject {
     @Published
     var syncEnabled: Bool {

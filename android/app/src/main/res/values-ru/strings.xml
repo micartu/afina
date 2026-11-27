@@ -20,7 +20,7 @@
     <string name="tab_start">Главная</string>
     <string name="tab_accounts">Счета</string>
     <string name="tab_statistics">Статистика</string>
-    <string name="tab_more">Ещё</string>
+    <string name="tab_settings">Настройки</string>
 
     <!-- value types -->
     <string name="transaction_kind_income">Доход</string>
@@ -115,26 +115,27 @@
     <string name="statistics_local_cache">Локальный кеш</string>
     <string name="statistics_accounts">Счета</string>
     <string name="statistics_waiting_for_sync">Ждут синхронизации</string>
-    <string name="statistics_cloud">Облако</string>
-    <string name="statistics_sync_with_server">Синхронизация с сервером</string>
-    <string name="statistics_sync_hint">Приложение работает офлайн; подключение нужно только для синхронизации.</string>
-    <string name="statistics_last_sync">Последняя синхронизация</string>
-    <string name="statistics_syncing">Синхронизация…</string>
-    <string name="statistics_sync_now">Синхронизировать</string>
-    <string name="statistics_sync_disabled_hint">Включите переключатель, чтобы синхронизировать.</string>
-    <string name="statistics_sign_out">Выйти</string>
-    <string name="statistics_never">никогда</string>
-    <string name="statistics_sign_out_confirm_title">Выйти?</string>
-    <string name="statistics_sign_out_confirm_message">Кешированные данные останутся на устройстве; в следующий раз понадобится пароль.</string>
-    <string name="statistics_sync_failed">Синхронизация не удалась</string>
-    <string name="statistics_sync_error_offline">Сервис API недоступен. Ваши изменения останутся на устройстве.</string>
-    <string name="statistics_sync_error_running">Синхронизация уже выполняется.</string>
-    <string name="statistics_sync_error_failed">Синхронизация не удалась.</string>
-    <string name="statistics_about">Финансовый помощник, работающий офлайн. Записи хранятся на устройстве; вкладка статистики синхронизирует их с сервером.</string>
+    <string name="settings_account">Аккаунт</string>
+    <string name="settings_signed_in_as">Вы вошли как</string>
+    <string name="settings_sync">Синхронизация</string>
+    <string name="settings_cloud">Облако</string>
+    <string name="settings_sync_with_cloud">Синхронизация с сервером</string>
+    <string name="settings_sync_hint">Приложение работает офлайн; подключение нужно только для синхронизации.</string>
+    <string name="settings_last_sync">Последняя синхронизация</string>
+    <string name="settings_syncing">Синхронизация…</string>
+    <string name="settings_sync_now">Синхронизировать</string>
+    <string name="settings_sync_disabled_hint">Включите переключатель, чтобы синхронизировать.</string>
+    <string name="settings_sign_out">Выйти</string>
+    <string name="settings_sign_out_confirm_title">Выйти?</string>
+    <string name="settings_sign_out_confirm_message">Кешированные данные останутся на устройстве; в следующий раз понадобится пароль.</string>
+    <string name="settings_sync_failed">Синхронизация не удалась</string>
+    <string name="settings_sync_error_offline">Сервис API недоступен. Ваши изменения останутся на устройстве.</string>
+    <string name="settings_sync_error_running">Синхронизация уже выполняется.</string>
+    <string name="settings_sync_error_failed">Синхронизация не удалась.</string>
 
     <!-- interface language -->
-    <string name="statistics_language">Язык интерфейса</string>
-    <string name="statistics_language_system">Системный</string>
-    <string name="statistics_language_en">English</string>
-    <string name="statistics_language_ru">Русский</string>
+    <string name="settings_language">Язык интерфейса</string>
+    <string name="settings_language_system">Системный</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ru">Русский</string>
 </resources>

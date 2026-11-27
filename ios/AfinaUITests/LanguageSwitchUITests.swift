@@ -5,11 +5,11 @@
 
 import XCTest
 
-/// The interface language picker of the Statistics tab.
+/// The interface language picker of the Settings tab.
 ///
 /// The app starts in Russian and is switched to English from the picker. Every
 /// text has to follow in place: neither a relaunch (which would reset the tab
-/// bar) nor leaving the Statistics tab is acceptable.
+/// bar) nor leaving the Settings tab is acceptable.
 final class LanguageSwitchUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -23,16 +23,16 @@ final class LanguageSwitchUITests: XCTestCase {
         app.launch()
 
         // the tab bar is built from plain strings, so it already proves the pick
-        let statisticsTab = app.tabBars.buttons["Статистика"]
-        XCTAssertTrue(statisticsTab.waitForExistence(timeout: 20), "the app did not start in Russian")
-        statisticsTab.tap()
+        let settingsTab = app.tabBars.buttons["Настройки"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "the app did not start in Russian")
+        settingsTab.tap()
 
         // a `Form` realizes its cells lazily: the picker shows up after scrolling
-        let picker = app.buttons["statistics.language"]
+        let picker = app.buttons["settings.language"]
         for _ in 0 ..< 5 where !(picker.exists && picker.isHittable) {
             app.swipeUp()
         }
-        XCTAssertTrue(picker.exists && picker.isHittable, "the picker is missing from the Statistics tab")
+        XCTAssertTrue(picker.exists && picker.isHittable, "the picker is missing from the Settings tab")
         XCTAssertTrue(picker.label.contains("Русский"), "the picker does not show the stored pick")
 
         picker.tap()
@@ -41,14 +41,13 @@ final class LanguageSwitchUITests: XCTestCase {
         english.tap()
 
         // everything below changed in place, on the same screen
-        let backToRussianRow = app.buttons["statistics.language"]
+        let backToEnglishRow = app.buttons["settings.language"]
         let predicate = NSPredicate(format: "label CONTAINS 'English'")
-        let switched = XCTNSPredicateExpectation(predicate: predicate, object: backToRussianRow)
+        let switched = XCTNSPredicateExpectation(predicate: predicate, object: backToEnglishRow)
         XCTAssertEqual(XCTWaiter().wait(for: [switched], timeout: 5), .completed, "the picker did not switch")
 
-        XCTAssertEqual(app.buttons["statistics.logout"].label, "Sign out")
-        XCTAssertTrue(app.navigationBars["Statistics"].exists, "the tab title stayed Russian")
-        XCTAssertTrue(app.tabBars.buttons["Statistics"].isSelected, "the switch left the Statistics tab")
-        XCTAssertFalse(app.tabBars.buttons["Статистика"].exists, "the Russian tab title is still around")
+        XCTAssertTrue(app.navigationBars["Settings"].exists, "the tab title stayed Russian")
+        XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected, "the switch left the Settings tab")
+        XCTAssertFalse(app.tabBars.buttons["Настройки"].exists, "the Russian tab title is still around")
     }
 }

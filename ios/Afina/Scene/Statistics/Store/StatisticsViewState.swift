@@ -13,9 +13,6 @@ struct StatisticsViewState {
     var stats: CacheStatistics = .empty
     var accounts: Int = 0
     var pending: Int = 0
-    var isSyncing = false
-    var lastSync: Date?
-    var user: String?
 
     var periodText: String {
         let formatter = DateFormatter()

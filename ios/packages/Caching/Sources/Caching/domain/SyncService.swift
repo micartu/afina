@@ -3,7 +3,7 @@
 //  Caching
 //
 //  Pushes the local changes to the API service and pulls remote records back.
-//  It is only used when the user explicitly asks for a sync (Statistics tab),
+//  It is only used when the user explicitly asks for a sync (Settings tab),
 //  the rest of the app works purely from the cache.
 //
 

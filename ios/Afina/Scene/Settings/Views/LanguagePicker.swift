@@ -14,7 +14,7 @@ struct LanguagePicker: View {
     let onSelect: (String?) -> Void
 
     var body: some View {
-        Picker("statistics.language", selection: Binding(
+        Picker("settings.language", selection: Binding(
             get: { selected },
             set: { onSelect($0) }
         )) {
@@ -22,6 +22,6 @@ struct LanguagePicker: View {
                 L10n.text(option.titleKey).tag(option.identifier)
             }
         }
-        .accessibilityIdentifier("statistics.language")
+        .accessibilityIdentifier("settings.language")
     }
 }

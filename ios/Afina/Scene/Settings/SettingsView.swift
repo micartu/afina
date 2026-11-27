@@ -1,0 +1,91 @@
+//
+//  SettingsView.swift
+//  Afina
+//
+
+import Caching
+import SwiftUI
+
+/// The settings tab: the sync options and the interface language.
+///
+/// Those two groups used to sit in ``StatisticsView``; they moved here so the
+/// statistics tab only reports the cache contents.
+struct SettingsView: View {
+    @ObservedObject var store: SettingsViewStore
+    @ObservedObject var language: LanguagePreferences
+
+    var body: some View {
+#if os(macOS)
+        // macOS has no grouped Form: the tab draws its own cards instead.
+        SettingsMacLayout(store: store, language: language)
+#else
+        Form {
+            Section("settings.account") {
+                if let user = store.state.user {
+                    HStack {
+                        Text("settings.signedInAs")
+                        Spacer()
+                        Text(user)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    .font(.subheadline)
+                    .accessibilityIdentifier("settings.signedInAs")
+                }
+
+                Button("settings.signOut", role: .destructive) {
+                    store.send(.logoutTapped)
+                }
+                .accessibilityIdentifier("settings.logout")
+            }
+
+            Section {
+                Toggle("settings.syncWithCloud", isOn: Binding(
+                    get: { store.syncEnabled },
+                    set: { store.send(.syncToggled($0)) }
+                ))
+                .accessibilityIdentifier("settings.syncToggle")
+
+                HStack {
+                    Text("settings.lastSync")
+                    Spacer()
+                    Text(lastSyncText)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                }
+                .font(.subheadline)
+
+                Button {
+                    store.send(.syncNowTapped)
+                } label: {
+                    HStack {
+                        if store.state.isSyncing {
+                            ProgressView()
+                        }
+                        Text(store.state.isSyncing ? L10n.t("settings.syncing") : L10n.t("settings.syncNow"))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .disabled(store.state.isSyncing)
+                .accessibilityIdentifier("settings.syncNow")
+            } header: {
+                Text("settings.sync")
+            } footer: {
+                Text("settings.syncHint")
+            }
+
+            Section("settings.language") {
+                LanguagePicker(selected: language.languageIdentifier) { language.select($0) }
+            }
+        }
+        .onAppear { store.send(.appeared) }
+        .navigationTitle(L10n.t("tab.settings"))
+#endif
+    }
+
+    private var lastSyncText: String {
+        store.state.lastSync.map {
+            $0.formatted(date: .abbreviated, time: .shortened)
+        } ?? L10n.t("common.never")
+    }
+}

@@ -34,6 +34,12 @@ struct TabBarView: View {
                     Label(TabBarItem.statistics.title, systemImage: TabBarItem.statistics.image)
                 }
                 .tag(TabBarItem.statistics)
+
+            CoordinatedView(coordinator.settingsCoordinator)
+                .tabItem {
+                    Label(TabBarItem.settings.title, systemImage: TabBarItem.settings.image)
+                }
+                .tag(TabBarItem.settings)
         }
     }
 }

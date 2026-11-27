@@ -7,12 +7,12 @@
 //  The strings live in `Resources/Localizable.xcstrings`, which the build turns
 //  into `en.lproj` / `ru.lproj` inside the app bundle.
 //
-//  The interface language can be overridden at runtime from the Statistics tab,
+//  The interface language can be overridden at runtime from the Settings tab,
 //  so every lookup goes through ``bundle``: the `.lproj` of the picked language,
 //  or `.main` when the app follows the system. `Text("key")` would bypass that,
 //  which is why the views call ``text(_:)`` instead.
 //
-//  Keys are semantic (`statistics.lastSync`), not English text: the compiler
+//  Keys are semantic (`settings.lastSync`), not English text: the compiler
 //  derives symbols from the catalog, and symbol generation rejects keywords
 //  (`Type`) and keys that differ only by punctuation (`Sign out` / `Sign out?`).
 //

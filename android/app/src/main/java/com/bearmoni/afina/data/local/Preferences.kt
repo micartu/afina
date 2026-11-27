@@ -82,7 +82,7 @@ class DefaultAuthTokenStore(private val prefs: SharedPreferences) : AuthTokenSto
 }
 
 /**
- * "Sync with the cloud" switch from the Statistics tab. Off by default.
+ * "Sync with the cloud" switch from the Settings tab. Off by default.
  * Port of `Afina/Services/SyncPreferences.swift`.
  */
 class SyncPreferences(private val prefs: SharedPreferences) {

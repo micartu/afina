@@ -26,13 +26,13 @@ fun interface Strings {
 private val TEST_STRINGS: Map<Int, String> = mapOf(
     R.string.common_ok to "OK",
     R.string.common_cancel to "Cancel",
-    R.string.statistics_sign_out to "Sign out",
-    R.string.statistics_sign_out_confirm_title to "Sign out?",
-    R.string.statistics_sign_out_confirm_message to
+    R.string.settings_sign_out to "Sign out",
+    R.string.settings_sign_out_confirm_title to "Sign out?",
+    R.string.settings_sign_out_confirm_message to
         "The cached data stays on the device; you will need the password the next time.",
-    R.string.statistics_sync_failed to "Sync failed",
-    R.string.statistics_sync_error_offline to
+    R.string.settings_sync_failed to "Sync failed",
+    R.string.settings_sync_error_offline to
         "The API service is not reachable. Your changes stay on the device.",
-    R.string.statistics_sync_error_running to "A sync is already running.",
-    R.string.statistics_sync_error_failed to "The sync failed."
+    R.string.settings_sync_error_running to "A sync is already running.",
+    R.string.settings_sync_error_failed to "The sync failed."
 )

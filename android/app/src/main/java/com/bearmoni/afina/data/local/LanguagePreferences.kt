@@ -6,7 +6,7 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /**
- * The interface language chosen in the Statistics tab.
+ * The interface language chosen in the Settings tab.
  *
  * The app follows the system language by default; a pick overrides it for the
  * whole activity. The override is applied in `Activity.attachBaseContext`, so the

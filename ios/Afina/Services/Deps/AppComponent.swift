@@ -66,14 +66,14 @@ final class AppComponent: BootstrapComponent {
         }
     }
 
-    /// the user's preference from the Statistics tab ("sync with the cloud")
+    /// the user's preference from the Settings tab ("sync with the cloud")
     public var syncPreferences: SyncPreferences {
         shared {
             SyncPreferences(storage: storage)
         }
     }
 
-    /// the interface language picked in the Statistics tab
+    /// the interface language picked in the Settings tab
     public var languagePreferences: LanguagePreferences {
         shared {
             LanguagePreferences(storage: storage)

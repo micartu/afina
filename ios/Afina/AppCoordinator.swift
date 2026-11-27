@@ -20,7 +20,7 @@ final class AppCoordinator: ObservableObject {
 
     private let component: AppComponent
 
-    /// the interface language picked in the Statistics tab
+    /// the interface language picked in the Settings tab
     let language: LanguagePreferences
 
     @Published
@@ -62,7 +62,7 @@ final class AppCoordinator: ObservableObject {
         self.component = component
         self.language = component.languagePreferences
         // `LanguagePreferences` changes the session wide look, not just the
-        // Statistics tab: republish so the root view rebuilds with the new locale.
+        // Settings tab: republish so the root view rebuilds with the new locale.
         component.languagePreferences.objectWillChange
             .sink { [weak self] _ in
                 guard let self else { return }

@@ -17,7 +17,6 @@ import SwiftUI
 /// keeps the grouped look the app has on iOS.
 struct StatisticsMacLayout: View {
     @ObservedObject var store: StatisticsViewStore
-    @ObservedObject var language: LanguagePreferences
 
     private let cardBackground = Color(nsColor: .controlBackgroundColor)
     private let windowBackground = Color(nsColor: .windowBackgroundColor)
@@ -27,9 +26,6 @@ struct StatisticsMacLayout: View {
             VStack(alignment: .leading, spacing: 22) {
                 usageSection
                 cacheSection
-                syncSection
-                languageSection
-                signOutSection
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
@@ -132,110 +128,6 @@ private extension StatisticsMacLayout {
                 tint: .orange,
                 valueColor: store.state.stats.pending > 0 ? .orange : .secondary
             )
-            rowDivider
-
-            row(
-                "statistics.lastSync",
-                value: lastSyncText,
-                systemImage: "clock",
-                tint: .secondary
-            )
-
-            if let user = store.state.user {
-                rowDivider
-                row(
-                    "statistics.signedInAs",
-                    value: user,
-                    systemImage: "person.crop.circle",
-                    tint: .purple
-                )
-            }
-        }
-    }
-
-    @ViewBuilder var syncSection: some View {
-        card("statistics.sync", systemImage: "arrow.triangle.2.circlepath", tint: .accentColor) {
-            HStack(spacing: 10) {
-                badge(systemImage: "icloud", tint: .accentColor)
-                Text("statistics.syncWithCloud")
-                    .font(.system(size: 13))
-                Spacer(minLength: 16)
-                Toggle("statistics.syncWithCloud", isOn: Binding(
-                    get: { store.syncEnabled },
-                    set: { store.send(.syncToggled($0)) }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .accessibilityIdentifier("statistics.syncToggle")
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-
-            rowDivider
-
-            Button {
-                store.send(.syncNowTapped)
-            } label: {
-                HStack(spacing: 10) {
-                    if store.state.isSyncing {
-                        ProgressView()
-                            .controlSize(.small)
-                            .frame(width: 22, height: 22)
-                    } else {
-                        badge(systemImage: "arrow.triangle.2.circlepath", tint: .accentColor)
-                    }
-                    Text(store.state.isSyncing ? L10n.t("statistics.syncing") : L10n.t("statistics.syncNow"))
-                        .font(.system(size: 13, weight: .medium))
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(store.state.isSyncing)
-            .accessibilityIdentifier("statistics.syncNow")
-
-            rowDivider
-
-            Text("statistics.syncHint")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-        }
-    }
-
-    @ViewBuilder var languageSection: some View {
-        card("statistics.language", systemImage: "globe", tint: .indigo) {
-            LanguagePicker(selected: language.languageIdentifier) { language.select($0) }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-        }
-    }
-
-    @ViewBuilder var signOutSection: some View {
-        card("Account", systemImage: "person.crop.circle", tint: .red) {
-            Button {
-                store.send(.logoutTapped)
-            } label: {
-                HStack(spacing: 10) {
-                    badge(systemImage: "rectangle.portrait.and.arrow.right", tint: .red)
-                    Text("statistics.signOut")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.red)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("statistics.logout")
         }
     }
 }
@@ -313,12 +205,6 @@ private extension StatisticsMacLayout {
     @ViewBuilder var rowDivider: some View {
         Divider()
             .padding(.leading, 46)
-    }
-
-    var lastSyncText: String {
-        store.state.lastSync.map {
-            $0.formatted(date: .abbreviated, time: .shortened)
-        } ?? L10n.t("common.never")
     }
 }
 

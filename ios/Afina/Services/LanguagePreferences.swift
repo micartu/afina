@@ -7,7 +7,7 @@ import Combine
 import Foundation
 import KeyValueStorage
 
-/// The interface language picked in the Statistics tab.
+/// The interface language picked in the Settings tab.
 ///
 /// The app follows the system language by default. A pick overrides it for the
 /// whole app without a relaunch: every lookup goes through ``L10n/bundle``, which
@@ -24,9 +24,9 @@ final class LanguagePreferences: ObservableObject {
     }
 
     static let options: [Option] = [
-        Option(identifier: nil, titleKey: "statistics.language.system"),
-        Option(identifier: "en", titleKey: "statistics.language.english"),
-        Option(identifier: "ru", titleKey: "statistics.language.russian"),
+        Option(identifier: nil, titleKey: "settings.language.system"),
+        Option(identifier: "en", titleKey: "settings.language.english"),
+        Option(identifier: "ru", titleKey: "settings.language.russian"),
     ]
 
     /// The stored pick; `nil` means "follow the system".
