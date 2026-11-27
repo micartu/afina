@@ -82,61 +82,63 @@ struct TransactionEditorView: View {
                 }
             }
 
-            Section("operation.whoPaid") {
-                if let actor = store.state.actor {
-                    // the member is shown with a cross on the right that detaches them
-                    HStack(spacing: 12) {
-                        AvatarBadge(initials: actor.initials)
-                        Text(actor.displayName)
-                            .accessibilityIdentifier("editor.actor.name")
-                        Spacer()
+            if store.state.kind != .transfer {
+                Section("operation.whoPaid") {
+                    if let actor = store.state.actor {
+                        // the member is shown with a cross on the right that detaches them
+                        HStack(spacing: 12) {
+                            AvatarBadge(initials: actor.initials)
+                            Text(actor.displayName)
+                                .accessibilityIdentifier("editor.actor.name")
+                            Spacer()
+                            Button {
+                                store.send(.actorChanged(nil))
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("operation.detachFamilyMember")
+                            .accessibilityIdentifier("editor.actor.clear")
+                        }
+                    } else {
+                        Text("operation.nobodyAssigned")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("editor.actor.empty")
+                    }
+
+                    if store.state.isAddingUser {
+                        HStack {
+                            TextField("common.name", text: Binding(
+                                get: { store.state.newUserName },
+                                set: { store.send(.newUserNameChanged($0)) }
+                            ))
+                            .accessibilityIdentifier("editor.actor.newName")
+                            Button("common.add") { store.send(.confirmAddUser) }
+                                .disabled(!store.state.canAddUser)
+                                .accessibilityIdentifier("editor.actor.confirmAdd")
+                            Button("common.cancel") { store.send(.cancelAddUser) }
+                                .accessibilityIdentifier("editor.actor.cancelAdd")
+                        }
+                    } else {
+                        Picker("operation.familyMember", selection: Binding(
+                            get: { store.state.actorUserId ?? "" },
+                            set: { store.send(.actorChanged($0.isEmpty ? nil : $0)) }
+                        )) {
+                            Text("operation.nobody").tag("")
+                            ForEach(store.state.users) { user in
+                                Text(user.displayName).tag(user.id)
+                            }
+                        }
+                        .accessibilityIdentifier("editor.actor")
+
                         Button {
-                            store.send(.actorChanged(nil))
+                            store.send(.addUserTapped)
                         } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
+                            Label("operation.newFamilyMember", systemImage: "person.badge.plus")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("operation.detachFamilyMember")
-                        .accessibilityIdentifier("editor.actor.clear")
+                        .accessibilityIdentifier("editor.actor.add")
                     }
-                } else {
-                    Text("operation.nobodyAssigned")
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("editor.actor.empty")
-                }
-
-                if store.state.isAddingUser {
-                    HStack {
-                        TextField("common.name", text: Binding(
-                            get: { store.state.newUserName },
-                            set: { store.send(.newUserNameChanged($0)) }
-                        ))
-                        .accessibilityIdentifier("editor.actor.newName")
-                        Button("common.add") { store.send(.confirmAddUser) }
-                            .disabled(!store.state.canAddUser)
-                            .accessibilityIdentifier("editor.actor.confirmAdd")
-                        Button("common.cancel") { store.send(.cancelAddUser) }
-                            .accessibilityIdentifier("editor.actor.cancelAdd")
-                    }
-                } else {
-                    Picker("operation.familyMember", selection: Binding(
-                        get: { store.state.actorUserId ?? "" },
-                        set: { store.send(.actorChanged($0.isEmpty ? nil : $0)) }
-                    )) {
-                        Text("operation.nobody").tag("")
-                        ForEach(store.state.users) { user in
-                            Text(user.displayName).tag(user.id)
-                        }
-                    }
-                    .accessibilityIdentifier("editor.actor")
-
-                    Button {
-                        store.send(.addUserTapped)
-                    } label: {
-                        Label("operation.newFamilyMember", systemImage: "person.badge.plus")
-                    }
-                    .accessibilityIdentifier("editor.actor.add")
                 }
             }
 
