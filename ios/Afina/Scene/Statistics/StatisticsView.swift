@@ -19,18 +19,18 @@ struct StatisticsView: View {
             Section("statistics.usage") {
                 row(title: "start.operations", value: "\(store.state.stats.totalTransactions)")
                 row(title: "statistics.incomeRecords", value: "\(store.state.stats.incomeTransactions)")
+                row(title: "statistics.expenseRecords", value: "\(store.state.stats.expenseTransactions)")
+                row(title: "statistics.transfers", value: "\(store.state.stats.transferTransactions)")
+                row(title: "tab.accounts", value: "\(store.state.stats.accounts)")
+                row(title: "statistics.period", value: store.state.periodText)
                 row(
                     title: "statistics.incomeSum",
                     value: format(store.state.stats.totalIncome)
                 )
-                row(title: "statistics.expenseRecords", value: "\(store.state.stats.expenseTransactions)")
                 row(
                     title: "statistics.expenseSum",
                     value: format(store.state.stats.totalExpense)
                 )
-                row(title: "statistics.transfers", value: "\(store.state.stats.transferTransactions)")
-                row(title: "tab.accounts", value: "\(store.state.stats.accounts)")
-                row(title: "statistics.period", value: store.state.periodText)
                 row(
                     title: "statistics.totalSum",
                     value: format(
