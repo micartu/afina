@@ -8,6 +8,7 @@ import SwiftUI
 
 struct StartView: View {
     @ObservedObject var store: StartViewStore
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var searchText = ""
 
     var body: some View {
@@ -18,7 +19,7 @@ struct StartView: View {
                 Spacer()
                 ProgressView()
                 Spacer()
-            } else {
+            } else if verticalSizeClass == .regular {
                 List {
                     Section {
                         ForEach(store.state.visibleTransactions) { transaction in
@@ -74,37 +75,41 @@ struct StartView: View {
 private extension StartView {
     @ViewBuilder var header: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField("start.search", text: $searchText)
+            if verticalSizeClass == .regular {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    TextField("start.search", text: $searchText)
 #if os(iOS) || os(xrOS)
-                    .textInputAutocapitalization(.never)
+                        .textInputAutocapitalization(.never)
 #endif
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("start.search")
-                    .onChange(of: searchText) { _, newValue in
-                        store.send(.queryChanged(newValue))
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("start.search")
+                        .onChange(of: searchText) { _, newValue in
+                            store.send(.queryChanged(newValue))
+                        }
+                    if !searchText.isEmpty {
+                        Button {
+                            searchText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
                     }
-                if !searchText.isEmpty {
-                    Button {
-                        searchText = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
                 }
+                .padding(10)
+                .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                .padding(.horizontal, 16)
             }
-            .padding(10)
-            .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-            .padding(.horizontal, 16)
 
-            MoneyFlowChart(
-                buckets: store.state.buckets,
-                currencyCode: store.state.currencyCode
-            )
-            .padding(.horizontal, 16)
+            if verticalSizeClass == .compact {
+                MoneyFlowChart(
+                    buckets: store.state.buckets,
+                    currencyCode: store.state.currencyCode
+                )
+                .padding(.horizontal, 16)
+            }
 
             HStack(spacing: 16) {
                 total(title: "transactionKind.income", value: store.state.totalIncome, color: .green)
