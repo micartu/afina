@@ -1,4 +1,4 @@
-# Build context for docker/Dockerfile.api and docker/Dockerfile.worker is the REPO ROOT.
+# Build context for docker_deploy/Dockerfile.api and docker_deploy/Dockerfile.worker is the REPO ROOT.
 # Keep compiler output, JS dependencies and device projects out of the image build context.
 **/bin
 **/obj
@@ -21,6 +21,7 @@ cli
 coverage-report
 deploy
 docker
+docker_deploy
 
 *.csv
 *.tgz

@@ -8,6 +8,8 @@ deploy/
 # env files with real secrets - never commit
 docker/prod/.env
 docker/**/.env
+docker_deploy/prod/.env
+docker_deploy/**/.env
 node_modules/
 aspire-output/
 coverage-report/

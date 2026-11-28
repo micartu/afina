@@ -110,7 +110,13 @@ services:
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_WEB_CLIENT_ID}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_WEB_CLIENT_SECRET}
       NEXT_PUBLIC_BASE_URL: http://${SERVER_IP}:3000
-      APISERVICE_HTTP: http://apiservice:8080
+      # CSP connect-src is built from this value per request (src/middleware.ts), so it must be
+      # the URL the BROWSER can reach. The internal name (apiservice:8080) resolves inside the
+      # compose network only - putting it here makes the browser refuse every API call.
+      APISERVICE_HTTP: http://${SERVER_IP}:8080
+      # Server-side (container-to-container) API base URL; never sent to the browser.
+      APISERVICE_PUBLIC_HTTP: http://${SERVER_IP}:8080
+      APISERVICE_INTERNAL_HTTP: http://apiservice:8080
       AFINAPPDB_URI: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/AfinAppDB
     ports:
       - "3000:3000"

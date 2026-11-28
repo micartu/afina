@@ -27,6 +27,15 @@ export default auth((req) => {
 
   const response = NextResponse.next();
 
+  // `connect-src` must list the API URL the *browser* fetches. `APISERVICE_HTTP` may hold an
+  // internal container hostname (http://apiservice:8080) that resolves only inside the compose
+  // network; allowing it does not help and silently breaks every API call from the page.
+  const apiBaseUrl =
+    process.env.APISERVICE_PUBLIC_HTTP ??
+    process.env.NEXT_PUBLIC_APISERVICE_HTTP ??
+    process.env.APISERVICE_HTTP ??
+    'http://localhost:5455';
+
   // Content Security Policy
   const csp = [
     "default-src 'self'",
@@ -34,7 +43,7 @@ export default auth((req) => {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self'",
-    `connect-src 'self' ${process.env.KEYCLOAK_BASE_URL || 'http://localhost:8081'} ${process.env.APISERVICE_HTTP || 'http://localhost:5455'} ${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}`,
+    `connect-src 'self' ${process.env.KEYCLOAK_BASE_URL || 'http://localhost:8081'} ${apiBaseUrl} ${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}`,
     `frame-src 'self' ${process.env.KEYCLOAK_BASE_URL || 'http://localhost:8081'}`,
   ].join("; ");
 
