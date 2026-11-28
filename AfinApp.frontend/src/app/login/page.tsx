@@ -23,14 +23,16 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-blue-50 px-4">
-      <div className="w-full max-w-sm space-y-8 rounded-xl border border-gray-200 bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-ios-grouped px-4">
+      <div className="w-full max-w-sm space-y-7 rounded-2xl bg-white p-7 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)]">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-xl font-bold text-white">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[13px] bg-ios-blue text-xl font-bold text-white">
             A
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">Sign in to Afina</h1>
-          <p className="mt-2 text-sm text-gray-600">
+          <h1 className="mt-4 text-[22px] font-bold tracking-tight text-[#1c1c1e]">
+            Sign in to Afina
+          </h1>
+          <p className="mt-1.5 text-[13px] text-ios-gray">
             Access your family&apos;s accounts and transactions.
           </p>
         </div>
@@ -39,7 +41,7 @@ export default async function LoginPage({
           <p
             role="alert"
             data-testid="login-error"
-            className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            className="rounded-xl border border-ios-red/25 bg-ios-red/10 px-3 py-2 text-[13px] text-ios-red"
           >
             Sign-in failed. Please try again.
           </p>
@@ -47,7 +49,7 @@ export default async function LoginPage({
 
         <div className="flex flex-col items-center gap-3">
           <LoginButton callbackUrl={params.callbackUrl} />
-          <p className="text-xs text-gray-500">Authentication is handled by Keycloak.</p>
+          <p className="text-[12px] text-ios-gray">Authentication is handled by Keycloak.</p>
         </div>
       </div>
     </div>

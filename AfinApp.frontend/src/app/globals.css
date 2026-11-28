@@ -1,18 +1,45 @@
 @import "tailwindcss";
+
 :root {
-    --background: #ffffff;
-    --foreground: #171717;
+	--background: #f2f2f7;
+	--foreground: #1c1c1e;
 }
 
 @theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --font-sans: var(--font-geist-sans);
-    --font-mono: var(--font-geist-mono);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--font-sans: var(--font-geist-sans);
+	--font-mono: var(--font-geist-mono);
+
+	/* iOS system palette (light appearance) */
+	--color-ios-grouped: #f2f2f7;
+	--color-ios-blue: #007aff;
+	--color-ios-green: #34c759;
+	--color-ios-red: #ff3b30;
+	--color-ios-orange: #ff9500;
+	--color-ios-purple: #af52de;
+	--color-ios-indigo: #5856d6;
+	--color-ios-teal: #30b0c7;
+	--color-ios-gray: #8e8e93;
+	--color-ios-label2: #6c6c70;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
 }
 
 body {
-    background: var(--background);
-    color: var(--foreground);
-    font-family: Arial, Helvetica, sans-serif;
+	background: var(--background);
+	color: var(--foreground);
+	font-family:
+		-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI",
+		Roboto, "Helvetica Neue", Arial, sans-serif;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+/* Hide the default search cancel button; the UI draws its own clear control. */
+input[type="search"]::-webkit-search-cancel-button {
+	-webkit-appearance: none;
+	appearance: none;
 }

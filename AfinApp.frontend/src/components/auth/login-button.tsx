@@ -12,7 +12,7 @@ export function LoginButton({ callbackUrl = "/dashboard" }: { callbackUrl?: stri
       type="button"
       data-testid="login-button"
       onClick={handleLogin}
-      className="w-full rounded-md bg-blue-600 px-4 py-2.5 font-medium text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
+      className="w-full rounded-xl bg-ios-blue px-4 py-3 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ios-blue/40 active:opacity-80"
     >
       Login with Keycloak
     </button>
