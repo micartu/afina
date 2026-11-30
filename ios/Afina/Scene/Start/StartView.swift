@@ -10,6 +10,7 @@ struct StartView: View {
     @ObservedObject var store: StartViewStore
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var searchText = ""
+    @State private var isFilterPresented = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +23,12 @@ struct StartView: View {
             } else if verticalSizeClass == .regular {
                 List {
                     Section {
+                        if store.state.visibleTransactions.isEmpty {
+                            Text("start.noOperations")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("start.empty")
+                        }
                         ForEach(store.state.visibleTransactions) { transaction in
                             Button {
                                 store.send(.transactionTapped(transaction))
@@ -50,6 +57,19 @@ struct StartView: View {
         .navigationBarTitleDisplayMode(.inline)
 #endif
         .toolbar {
+            let leadingButton = Button {
+                isFilterPresented = true
+            } label: {
+                Image(systemName: store.state.filter.isActive
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease.circle")
+            }
+            // a chosen filter tints the button, so the screen shows at a glance
+            // that the list is narrowed down
+            .tint(store.state.filter.isActive ? Color.accentColor : Color.primary)
+            .accessibilityLabel(L10n.t("start.filter"))
+            .accessibilityIdentifier("start.filter")
+
             let trailingButton = Button {
                 store.send(.createTransactionTapped)
             } label: {
@@ -57,14 +77,23 @@ struct StartView: View {
             }
             .accessibilityIdentifier("start.add")
 #if os(iOS) || os(xrOS)
+            ToolbarItem(placement: .topBarLeading) {
+                leadingButton
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 trailingButton
             }
 #else
             ToolbarItem() {
+                leadingButton
+            }
+            ToolbarItem() {
                 trailingButton
             }
 #endif
+        }
+        .sheet(isPresented: $isFilterPresented) {
+            StartFilterView(store: store)
         }
         .onAppear { store.send(.appeared) }
     }
@@ -119,7 +148,7 @@ private extension StartView {
             }
             .padding(.horizontal, 16)
 
-            RangePicker(selected: store.state.range) { range in
+            RangePicker(selected: store.state.selectedRange) { range in
                 store.send(.rangeChanged(range))
             }
         }

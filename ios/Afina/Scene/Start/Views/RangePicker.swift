@@ -6,7 +6,8 @@
 import SwiftUI
 
 struct RangePicker: View {
-    let selected: ChartRange
+    /// `nil` while the filter sheet shows a custom period: no range is on then
+    let selected: ChartRange?
     let onSelect: (ChartRange) -> Void
 
     var body: some View {

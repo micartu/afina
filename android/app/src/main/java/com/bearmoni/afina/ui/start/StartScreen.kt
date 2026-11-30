@@ -25,7 +25,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -39,8 +41,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +77,7 @@ fun StartScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val effectHandler by rememberUpdatedState(onEffect)
+    var isFilterPresented by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effectHandler(it) }
@@ -85,6 +90,27 @@ fun StartScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_start)) },
+                navigationIcon = {
+                    IconButton(
+                        onClick = { isFilterPresented = true },
+                        modifier = Modifier.testTag("start.filter")
+                    ) {
+                        Icon(
+                            imageVector = if (state.filter.isActive) {
+                                Icons.Filled.FilterAlt
+                            } else {
+                                Icons.Outlined.FilterAlt
+                            },
+                            contentDescription = stringResource(R.string.start_filter),
+                            // a chosen filter is visible from the tint alone
+                            tint = if (state.filter.isActive) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                    }
+                },
                 actions = {
                     IconButton(
                         onClick = { viewModel.send(StartAction.CreateTransactionTapped) },
@@ -142,6 +168,17 @@ fun StartScreen(
             }
         }
     }
+
+    if (isFilterPresented) {
+        StartFilterSheet(
+            state = state,
+            onAccount = { viewModel.send(StartAction.AccountFilterChanged(it)) },
+            onUser = { viewModel.send(StartAction.UserFilterChanged(it)) },
+            onDates = { start, end -> viewModel.send(StartAction.DateFilterChanged(start, end)) },
+            onReset = { viewModel.send(StartAction.ResetFilters) },
+            onDismiss = { isFilterPresented = false }
+        )
+    }
 }
 
 @Composable
@@ -180,7 +217,7 @@ private fun StartHeader(
             Spacer(Modifier.weight(1f))
         }
 
-        RangePicker(selected = state.range, onSelect = onRange)
+        RangePicker(selected = state.selectedRange, onSelect = onRange)
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
     }
 }
@@ -256,9 +293,9 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modi
     }
 }
 
-/** Port of `RangePicker`. */
+/** Port of `RangePicker`: no chip is highlighted while a custom period is chosen. */
 @Composable
-private fun RangePicker(selected: ChartRange, onSelect: (ChartRange) -> Unit) {
+private fun RangePicker(selected: ChartRange?, onSelect: (ChartRange) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

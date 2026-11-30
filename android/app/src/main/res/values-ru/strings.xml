@@ -15,6 +15,7 @@
     <string name="common_no_data">Нет данных</string>
     <string name="common_clear">Очистить</string>
     <string name="common_add">Добавить</string>
+    <string name="common_done">Готово</string>
 
     <!-- tabs -->
     <string name="tab_start">Главная</string>
@@ -58,6 +59,21 @@
     <string name="start_expenses">Расходы</string>
     <string name="start_net">Итог</string>
     <string name="start_search">Поиск операций</string>
+    <string name="start_filter">Фильтр операций</string>
+
+    <!-- filter sheet -->
+    <string name="filter_title">Фильтр</string>
+    <string name="filter_reset">Сбросить</string>
+    <string name="filter_period">Период</string>
+    <string name="filter_period_custom">Свой период</string>
+    <string name="filter_period_from">С</string>
+    <string name="filter_period_to">По</string>
+    <string name="filter_period_hint">Свой период заменяет кнопки периода над списком.</string>
+    <string name="filter_account">Счёт</string>
+    <string name="filter_any_account">Все счета</string>
+    <string name="filter_member">Член семьи</string>
+    <string name="filter_any_member">Все</string>
+    <string name="filter_member_hint">Показываются только операции выбранного участника.</string>
 
     <!-- operation editor -->
     <string name="operation_title_new">Новая операция</string>
