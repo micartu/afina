@@ -34,5 +34,11 @@ private val TEST_STRINGS: Map<Int, String> = mapOf(
     R.string.settings_sync_error_offline to
         "The API service is not reachable. Your changes stay on the device.",
     R.string.settings_sync_error_running to "A sync is already running.",
-    R.string.settings_sync_error_failed to "The sync failed."
+    R.string.settings_sync_error_failed to "The sync failed.",
+    R.string.reports_no_category to "No category",
+    R.string.reports_no_user to "No user",
+    R.string.reports_no_account to "No account",
+    R.string.reports_unknown_category to "Unknown category",
+    R.string.reports_unknown_user to "Unknown user",
+    R.string.reports_unknown_account to "Unknown account"
 )

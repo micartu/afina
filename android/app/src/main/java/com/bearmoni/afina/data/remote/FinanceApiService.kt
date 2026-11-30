@@ -2,6 +2,7 @@ package com.bearmoni.afina.data.remote
 
 import com.bearmoni.afina.data.auth.AuthService
 import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.repository.FinanceRemoteService
@@ -41,6 +42,9 @@ class FinanceApiService(
 
     suspend fun getUsers(): List<UserDto> = get("api/users")
 
+    /** The categories the operations are grouped by in the reports. */
+    suspend fun getCategories(): List<CategoryDto> = get("api/categories")
+
     /** Adds a family member who does not sign in, so a transaction can still be attributed. */
     suspend fun createUser(displayName: String, email: String?): UserDto =
         post("api/users", CreateUserPayload(displayName = displayName, email = email))
@@ -77,6 +81,9 @@ class FinanceApiService(
     override suspend fun fetchAccounts(): List<FinanceAccount> = getAccounts().map { it.toModel() }
 
     override suspend fun fetchUsers(): List<FinanceUser> = getUsers().map { it.toModel() }
+
+    override suspend fun fetchCategories(): List<FinanceCategory> =
+        getCategories().map { it.toModel() }
 
     override suspend fun fetchTransactions(): List<FinanceTransaction> = getTransactions().map { it.toModel() }
 

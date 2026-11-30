@@ -124,6 +124,10 @@ public protocol FinanceCache: AnyObject, Sendable {
     func loadUsers() async -> [FinanceUser]
     func replaceUsers(_ users: [FinanceUser]) async
     func save(user: FinanceUser) async
+
+    /// categories the API service assigns to a transaction; read-only locally
+    func loadCategories() async -> [FinanceCategory]
+    func replaceCategories(_ categories: [FinanceCategory]) async
     func deleteAccount(id: String) async
     /// stores a single account without touching the others
     func save(account: FinanceAccount) async
@@ -197,7 +201,37 @@ public final class CoreDataFinanceCache: FinanceCache, @unchecked Sendable {
         }
     }
 
+    public func loadCategories() async -> [FinanceCategory] {
+        await perform { ctx in
+            let entities: [CCategoryEntity]? = try? ctx.directFetch(
+                predicate: nil,
+                sortDescriptors: [.init(key: "name")]
+            )
+            return (entities ?? []).compactMap { FinanceCategory(entity: $0) }
+        }
+    }
+
     // MARK: writes
+
+    public func replaceCategories(_ categories: [FinanceCategory]) async {
+        await perform { ctx in
+            let existing: [CCategoryEntity]? = try? ctx.directFetch(predicate: nil, sortDescriptors: nil)
+            let byId = Self.index(existing ?? [], by: \.id)
+            var touched = [CCategoryEntity]()
+            for category in categories {
+                if let entity = byId[category.id] {
+                    category.fill(entity)
+                    touched.append(entity)
+                } else if let entity: CCategoryEntity = try? ctx.create() {
+                    category.fill(entity)
+                    touched.append(entity)
+                }
+            }
+            if !touched.isEmpty {
+                try? ctx.addOrUpdate(touched)
+            }
+        }
+    }
 
     public func replaceUsers(_ users: [FinanceUser]) async {
         await perform { ctx in

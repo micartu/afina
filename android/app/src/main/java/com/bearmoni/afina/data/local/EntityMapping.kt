@@ -2,6 +2,7 @@ package com.bearmoni.afina.data.local
 
 import com.bearmoni.afina.data.model.AccountKind
 import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.model.TransactionKind
@@ -41,6 +42,20 @@ fun UserEntity.toModel(): FinanceUser = FinanceUser(
     familyId = familyId,
     email = email,
     displayName = displayName
+)
+
+fun FinanceCategory.toEntity(): CategoryEntity = CategoryEntity(
+    id = id,
+    name = name,
+    hexColor = hexColor,
+    type = kind.rawValue
+)
+
+fun CategoryEntity.toModel(): FinanceCategory = FinanceCategory(
+    id = id,
+    name = name,
+    hexColor = hexColor,
+    kind = TransactionKind.fromRaw(type)
 )
 
 fun FinanceTransaction.toEntity(): TransactionEntity = TransactionEntity(

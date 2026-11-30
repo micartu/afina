@@ -35,6 +35,15 @@
             <fetchIndexElement property="id" type="Binary" order="ascending"/>
         </fetchIndex>
     </entity>
+    <entity name="CCategoryEntity" representedClassName="CCategoryEntity" syncable="YES" codeGenerationType="class">
+        <attribute name="hexColor" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="String"/>
+        <attribute name="name" optional="YES" attributeType="String"/>
+        <attribute name="type" optional="YES" attributeType="String"/>
+        <fetchIndex name="byID">
+            <fetchIndexElement property="id" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
     <entity name="CTransactionEntity" representedClassName="CTransactionEntity" syncable="YES" codeGenerationType="class">
         <attribute name="accountId" optional="YES" attributeType="String"/>
         <attribute name="actorUserId" optional="YES" attributeType="String"/>

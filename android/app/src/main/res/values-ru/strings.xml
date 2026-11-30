@@ -138,4 +138,26 @@
     <string name="settings_language_system">Системный</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_ru">Русский</string>
+    <string name="reports_title">Отчёты</string>
+    <string name="reports_open">Отчёты по категориям, участникам и счетам</string>
+    <string name="reports_period">Период</string>
+    <string name="reports_period_previous_month">Позапрошлый месяц</string>
+    <string name="reports_period_previous_year">Позапрошлый год</string>
+    <string name="reports_grouping">Группировка</string>
+    <string name="reports_grouping_category">Категория</string>
+    <string name="reports_grouping_user">Участник</string>
+    <string name="reports_grouping_account">Счёт</string>
+    <string name="reports_grouping_hint">Выберите одну или несколько группировок: уровни вкладываются в порядке категория, участник, счёт.</string>
+    <string name="reports_summary_value">%1$d операций · %2$s</string>
+    <string name="reports_no_category">Без категории</string>
+    <string name="reports_no_user">Без участника</string>
+    <string name="reports_no_account">Без счёта</string>
+    <string name="reports_unknown_category">Неизвестная категория</string>
+    <string name="reports_unknown_user">Неизвестный участник</string>
+    <string name="reports_unknown_account">Неизвестный счёт</string>
+    <string name="reports_empty_title">Нет операций</string>
+    <string name="reports_empty_hint">В выбранном периоде нет операций.</string>
+    <string name="reports_user">Участник</string>
+    <string name="reports_user_everyone">Все участники</string>
+    <string name="reports_user_hint">Показываются только операции выбранного участника.</string>
 </resources>

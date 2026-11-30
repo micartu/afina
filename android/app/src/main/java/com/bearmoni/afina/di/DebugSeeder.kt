@@ -4,6 +4,7 @@ import com.bearmoni.afina.BuildConfig
 import com.bearmoni.afina.data.auth.AuthService
 import com.bearmoni.afina.data.model.AccountKind
 import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.model.TransactionKind
@@ -49,19 +50,32 @@ object DebugSeeder {
             )
         )
 
+        // categories, so the reports group the operations without a sync
+        cache.replaceCategories(
+            listOf(
+                FinanceCategory("cat-salary", "Salary", "#2e7d32", TransactionKind.INCOME),
+                FinanceCategory("cat-freelance", "Freelance", "#00897b", TransactionKind.INCOME),
+                FinanceCategory("cat-groceries", "Groceries", "#c62828", TransactionKind.EXPENSE),
+                FinanceCategory("cat-cafe", "Café", "#6d4c41", TransactionKind.EXPENSE),
+                FinanceCategory("cat-home", "Home", "#5e35b1", TransactionKind.EXPENSE),
+                FinanceCategory("cat-transport", "Transport", "#1565c0", TransactionKind.EXPENSE),
+                FinanceCategory("cat-health", "Health", "#ad1457", TransactionKind.EXPENSE)
+            )
+        )
+
         val samples = listOf(
-            Sample(0, 2400.0, TransactionKind.INCOME, "Salary", "acc-main"),
-            Sample(1, 62.4, TransactionKind.EXPENSE, "Groceries", "acc-main"),
-            Sample(2, 12.9, TransactionKind.EXPENSE, "Coffee", "acc-cash"),
-            Sample(4, 130.0, TransactionKind.EXPENSE, "Utilities", "acc-main"),
-            Sample(6, 300.0, TransactionKind.INCOME, "Freelance", "acc-main"),
-            Sample(9, 45.5, TransactionKind.EXPENSE, "Fuel", "acc-cash"),
-            Sample(12, 89.0, TransactionKind.EXPENSE, "Pharmacy", "acc-main"),
-            Sample(18, 15.0, TransactionKind.EXPENSE, "Parking", "acc-cash"),
-            Sample(25, 700.0, TransactionKind.INCOME, "Bonus", "acc-main"),
-            Sample(35, 210.0, TransactionKind.EXPENSE, "Clothes", "acc-main"),
-            Sample(50, 55.0, TransactionKind.EXPENSE, "Books", "acc-cash"),
-            Sample(70, 1200.0, TransactionKind.EXPENSE, "Rent", "acc-main")
+            Sample(0, 2400.0, TransactionKind.INCOME, "Salary", "acc-main", "cat-salary", "user-michael"),
+            Sample(1, 62.4, TransactionKind.EXPENSE, "Groceries", "acc-main", "cat-groceries", "user-anna"),
+            Sample(2, 12.9, TransactionKind.EXPENSE, "Coffee", "acc-cash", "cat-cafe", "user-michael"),
+            Sample(4, 130.0, TransactionKind.EXPENSE, "Utilities", "acc-main", "cat-home", "user-anna"),
+            Sample(6, 300.0, TransactionKind.INCOME, "Freelance", "acc-main", "cat-freelance", "user-michael"),
+            Sample(9, 45.5, TransactionKind.EXPENSE, "Fuel", "acc-cash", "cat-transport", "user-kid"),
+            Sample(12, 89.0, TransactionKind.EXPENSE, "Pharmacy", "acc-main", "cat-health", "user-anna"),
+            Sample(18, 15.0, TransactionKind.EXPENSE, "Parking", "acc-cash", "cat-transport", "user-michael"),
+            Sample(25, 700.0, TransactionKind.INCOME, "Bonus", "acc-main", "cat-salary", "user-michael"),
+            Sample(35, 210.0, TransactionKind.EXPENSE, "Clothes", "acc-main", "cat-groceries", "user-anna"),
+            Sample(50, 55.0, TransactionKind.EXPENSE, "Books", "acc-cash", "cat-cafe", "user-kid"),
+            Sample(70, 1200.0, TransactionKind.EXPENSE, "Rent", "acc-main", "cat-home", "user-michael")
         )
 
         val now = Instant.now()
@@ -70,6 +84,8 @@ object DebugSeeder {
             val transaction = FinanceTransaction(
                 id = FinanceTransaction.newId(),
                 accountId = sample.accountId,
+                categoryId = sample.categoryId,
+                actorUserId = sample.actorUserId,
                 amount = sample.kind.signedAmount(sample.amount),
                 date = date,
                 details = sample.details,
@@ -217,7 +233,9 @@ object DebugSeeder {
         val amount: Double,
         val kind: TransactionKind,
         val details: String,
-        val accountId: String
+        val accountId: String,
+        val categoryId: String,
+        val actorUserId: String
     )
 }
 

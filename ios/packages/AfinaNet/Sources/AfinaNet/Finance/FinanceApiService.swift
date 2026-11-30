@@ -135,6 +135,27 @@ public struct UserDto: Codable, Sendable, Equatable {
     }
 }
 
+/// A spending / income category of the API service (`api/categories`).
+public struct CategoryDto: Codable, Sendable, Equatable {
+    public let id: String
+    public let name: String
+    /// the API sends the transaction type of the category as its ordinal
+    public let type: ApiTransactionType
+    public let hexColor: String
+
+    public init(
+        id: String,
+        name: String,
+        type: ApiTransactionType,
+        hexColor: String
+    ) {
+        self.id = id
+        self.name = name
+        self.type = type
+        self.hexColor = hexColor
+    }
+}
+
 public struct TransactionDto: Codable, Sendable, Equatable {
     public let id: String
     public let accountId: String
@@ -213,6 +234,8 @@ public protocol FinanceApiServiceProtocol: AnyObject {
 
     func getUsers(completion: @escaping (Result<[UserDto], Error>) -> Void)
     func createUser(_ dto: UserDto, completion: @escaping (Result<UserDto, Error>) -> Void)
+
+    func getCategories(completion: @escaping (Result<[CategoryDto], Error>) -> Void)
 }
 
 // MARK: - implementation
@@ -288,6 +311,19 @@ public final class FinanceApiService: FinanceApiServiceProtocol, @unchecked Send
                 path: "api/accounts/\(dto.id)",
                 method: .put,
                 bodyParametersEncodable: dto.asRequestPayload(),
+                responseDecoder: decoder
+            )
+        ) { result in
+            completion(self.unwrap(result))
+        }
+    }
+
+    /// The categories the transactions are grouped by (`api/categories`).
+    public func getCategories(completion: @escaping (Result<[CategoryDto], Error>) -> Void) {
+        transfer.request(
+            with: Endpoint<[CategoryDto]>(
+                path: "api/categories",
+                method: .get,
                 responseDecoder: decoder
             )
         ) { result in

@@ -1,6 +1,7 @@
 package com.bearmoni.afina.data.repository
 
 import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 
@@ -11,6 +12,7 @@ import com.bearmoni.afina.data.model.FinanceUser
 interface FinanceRemoteService {
     suspend fun fetchAccounts(): List<FinanceAccount>
     suspend fun fetchUsers(): List<FinanceUser>
+    suspend fun fetchCategories(): List<FinanceCategory>
     suspend fun fetchTransactions(): List<FinanceTransaction>
     suspend fun create(transaction: FinanceTransaction): FinanceTransaction
     suspend fun update(transaction: FinanceTransaction): FinanceTransaction

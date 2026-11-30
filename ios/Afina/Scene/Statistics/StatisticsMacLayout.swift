@@ -24,6 +24,7 @@ struct StatisticsMacLayout: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                reportsSection
                 usageSection
                 cacheSection
             }
@@ -41,6 +42,21 @@ struct StatisticsMacLayout: View {
 // MARK: - Sections
 
 private extension StatisticsMacLayout {
+    @ViewBuilder var reportsSection: some View {
+        card("reports.title", systemImage: "chart.bar.doc.horizontal", tint: .indigo) {
+            NavigationLink(value: StatisticsCoordinatorRoute.reports) {
+                row(
+                    "reports.open",
+                    value: "",
+                    systemImage: "chevron.right",
+                    tint: .indigo
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("statistics.reports")
+        }
+    }
+
     @ViewBuilder var usageSection: some View {
         card("statistics.usage", systemImage: "chart.bar.doc.horizontal", tint: .blue) {
             row(

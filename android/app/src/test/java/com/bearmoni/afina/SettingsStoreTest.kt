@@ -5,20 +5,22 @@ import androidx.test.core.app.ApplicationProvider
 import com.bearmoni.afina.data.auth.AuthService
 import com.bearmoni.afina.data.auth.AuthTokenStore
 import com.bearmoni.afina.data.local.SyncPreferences
+import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.remote.ApiServiceConfiguration
 import com.bearmoni.afina.data.remote.AuthToken
 import com.bearmoni.afina.data.remote.HttpTransport
 import com.bearmoni.afina.data.remote.LoggedInUser
-import com.bearmoni.afina.data.repository.FinanceAccount
 import com.bearmoni.afina.data.repository.FinanceRemoteService
 import com.bearmoni.afina.data.repository.SyncService
-import com.bearmoni.afina.data.repository.FinanceTransaction
 import com.bearmoni.afina.ui.common.Strings
 import com.bearmoni.afina.ui.settings.SettingsAction
 import com.bearmoni.afina.ui.settings.SettingsEffect
 import com.bearmoni.afina.ui.settings.SettingsState
 import com.bearmoni.afina.ui.settings.SettingsStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -81,12 +83,15 @@ class SettingsStoreTest {
 
     @Test
     fun `sign out asks for confirmation first`() = runTest {
-        val store = makeStore(user = LoggedInUser("dmitry", null, null))
+        val store = makeStore(user = LoggedInUser("dmitry", null, null), scope = this)
         val effects = mutableListOf<SettingsEffect>()
+        // the effects have no replay, so they are collected before they are sent
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            store.effects.toList(effects)
+        }
 
         store.send(SettingsAction.LogoutTapped)
 
-        store.effects.replayCache.forEach { effects += it }
         assertEquals("the sign-out is not confirmed", 1, effects.size)
         val alert = effects.single() as SettingsEffect.ShowAlert
         assertEquals(SettingsEffect.AlertKind.SIGN_OUT, alert.kind)
@@ -95,13 +100,15 @@ class SettingsStoreTest {
 
     @Test
     fun `the confirmed sign out leaves the tab`() = runTest {
-        val store = makeStore(user = LoggedInUser("dmitry", null, null))
+        val store = makeStore(user = LoggedInUser("dmitry", null, null), scope = this)
         val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            store.effects.toList(effects)
+        }
 
         store.send(SettingsAction.LogoutTapped)
         store.send(SettingsAction.LogoutConfirmed)
 
-        store.effects.replayCache.forEach { effects += it }
         assertEquals("the confirmed sign-out never left the settings tab", 1, effects.count { it is SettingsEffect.Logout })
     }
 
@@ -114,7 +121,7 @@ class SettingsStoreTest {
         sync = SyncService(cache, NoRemote),
         preferences = SyncPreferences(prefs),
         auth = AuthService(
-            config = ApiServiceConfiguration.local(),
+            config = ApiServiceConfiguration.local,
             store = MemoryTokenStore(user),
             transport = HttpTransport()
         ),
@@ -138,6 +145,7 @@ class SettingsStoreTest {
     private object NoRemote : FinanceRemoteService {
         override suspend fun fetchAccounts(): List<FinanceAccount> = emptyList()
         override suspend fun fetchUsers() = emptyList<com.bearmoni.afina.data.model.FinanceUser>()
+        override suspend fun fetchCategories() = emptyList<com.bearmoni.afina.data.model.FinanceCategory>()
         override suspend fun fetchTransactions() = emptyList<FinanceTransaction>()
         override suspend fun create(transaction: FinanceTransaction) = transaction
         override suspend fun update(transaction: FinanceTransaction) = transaction

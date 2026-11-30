@@ -15,6 +15,14 @@ struct StatisticsView: View {
         StatisticsMacLayout(store: store)
 #else
         Form {
+            Section {
+                NavigationLink(value: StatisticsCoordinatorRoute.reports) {
+                    Label("reports.open", systemImage: "chart.bar.doc.horizontal")
+                        .font(.body)
+                }
+                .accessibilityIdentifier("statistics.reports")
+            }
+
             Section("statistics.usage") {
                 row(title: "start.operations", value: "\(store.state.stats.totalTransactions)")
                 row(title: "statistics.incomeRecords", value: "\(store.state.stats.incomeTransactions)")

@@ -4,6 +4,7 @@ import com.bearmoni.afina.data.local.FinanceDao
 import com.bearmoni.afina.data.local.toEntity
 import com.bearmoni.afina.data.local.toModel
 import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.model.TransactionKind
@@ -57,6 +58,9 @@ class FinanceCache(private val dao: FinanceDao) {
     /** family members a transaction can be attributed to */
     suspend fun loadUsers(): List<FinanceUser> = dao.members().map { it.toModel() }
 
+    /** categories the API service assigns to a transaction; read-only locally */
+    suspend fun loadCategories(): List<FinanceCategory> = dao.categories().map { it.toModel() }
+
     suspend fun accountCount(): Int = dao.accountCount()
 
     // writes -----------------------------------------------------------------
@@ -69,6 +73,11 @@ class FinanceCache(private val dao: FinanceDao) {
     suspend fun replaceUsers(users: List<FinanceUser>) {
         if (users.isEmpty()) return
         dao.upsertMembers(users.map { it.toEntity() })
+    }
+
+    suspend fun replaceCategories(categories: List<FinanceCategory>) {
+        if (categories.isEmpty()) return
+        dao.upsertCategories(categories.map { it.toEntity() })
     }
 
     suspend fun save(user: FinanceUser) {

@@ -110,3 +110,26 @@ extension FinanceTransaction {
         )
     }
 }
+
+// MARK: - Category
+
+extension FinanceCategory {
+    init?(entity: CCategoryEntity?) {
+        guard let entity = entity,
+              let id = entity.id
+        else { return nil }
+        self.init(
+            id: id,
+            name: entity.name ?? "",
+            hexColor: entity.hexColor ?? "#64748b",
+            kind: TransactionKind(rawValue: entity.type ?? "") ?? .expense
+        )
+    }
+
+    func fill(_ entity: CCategoryEntity) {
+        entity.id = id
+        entity.name = name
+        entity.hexColor = hexColor
+        entity.type = kind.rawValue
+    }
+}

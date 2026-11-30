@@ -125,6 +125,7 @@ private extension SettingsViewStoreTests {
 private final class FailingRemote: FinanceRemoteService, @unchecked Sendable {
     func fetchAccounts() async throws -> [FinanceAccount] { [] }
     func fetchUsers() async throws -> [FinanceUser] { [] }
+    func fetchCategories() async throws -> [FinanceCategory] { [] }
     func fetchTransactions() async throws -> [FinanceTransaction] { [] }
     func create(_ transaction: FinanceTransaction) async throws -> FinanceTransaction { transaction }
     func update(_ transaction: FinanceTransaction) async throws -> FinanceTransaction { transaction }

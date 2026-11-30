@@ -79,6 +79,10 @@ class SyncService(
             val users = remote.fetchUsers()
             cache.replaceUsers(users)
 
+            // categories are read-only: the app only groups the operations by them
+            val categories = remote.fetchCategories()
+            cache.replaceCategories(categories)
+
             val accounts = remote.fetchAccounts()
             cache.replaceAccounts(accounts)
             result.accounts = accounts.size

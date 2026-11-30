@@ -262,31 +262,45 @@ enum DebugSeeder {
         ]
         await cache.replaceUsers(members)
 
+        // categories, so the reports group the operations without a sync
+        let categories = [
+            FinanceCategory(id: "cat-salary", name: "Salary", hexColor: "#2e7d32", kind: .income),
+            FinanceCategory(id: "cat-freelance", name: "Freelance", hexColor: "#00897b", kind: .income),
+            FinanceCategory(id: "cat-groceries", name: "Groceries", hexColor: "#c62828", kind: .expense),
+            FinanceCategory(id: "cat-cafe", name: "Café", hexColor: "#6d4c41", kind: .expense),
+            FinanceCategory(id: "cat-home", name: "Home", hexColor: "#5e35b1", kind: .expense),
+            FinanceCategory(id: "cat-transport", name: "Transport", hexColor: "#1565c0", kind: .expense),
+            FinanceCategory(id: "cat-health", name: "Health", hexColor: "#ad1457", kind: .expense)
+        ]
+        await cache.replaceCategories(categories)
+
         let calendar = Calendar.current
         let now = Date()
         var transactions = [FinanceTransaction]()
 
-        let samples: [(Int, Double, TransactionKind, String, String)] = [
-            (0, 2400, .income, "Salary", "acc-main"),
-            (1, 62.4, .expense, "Groceries", "acc-main"),
-            (2, 12.9, .expense, "Coffee", "acc-cash"),
-            (4, 130, .expense, "Utilities", "acc-main"),
-            (6, 300, .income, "Freelance", "acc-main"),
-            (9, 45.5, .expense, "Fuel", "acc-cash"),
-            (12, 89, .expense, "Pharmacy", "acc-main"),
-            (18, 15, .expense, "Parking", "acc-cash"),
-            (25, 700, .income, "Bonus", "acc-main"),
-            (35, 210, .expense, "Clothes", "acc-main"),
-            (50, 55, .expense, "Books", "acc-cash"),
-            (70, 1200, .expense, "Rent", "acc-main")
+        let samples: [(Int, Double, TransactionKind, String, String, String, String?)] = [
+            (0, 2400, .income, "Salary", "acc-main", "cat-salary", "user-michael"),
+            (1, 62.4, .expense, "Groceries", "acc-main", "cat-groceries", "user-anna"),
+            (2, 12.9, .expense, "Coffee", "acc-cash", "cat-cafe", "user-michael"),
+            (4, 130, .expense, "Utilities", "acc-main", "cat-home", "user-anna"),
+            (6, 300, .income, "Freelance", "acc-main", "cat-freelance", "user-michael"),
+            (9, 45.5, .expense, "Fuel", "acc-cash", "cat-transport", "user-kid"),
+            (12, 89, .expense, "Pharmacy", "acc-main", "cat-health", "user-anna"),
+            (18, 15, .expense, "Parking", "acc-cash", "cat-transport", "user-michael"),
+            (25, 700, .income, "Bonus", "acc-main", "cat-salary", "user-michael"),
+            (35, 210, .expense, "Clothes", "acc-main", "cat-groceries", "user-anna"),
+            (50, 55, .expense, "Books", "acc-cash", "cat-cafe", "user-kid"),
+            (70, 1200, .expense, "Rent", "acc-main", "cat-home", "user-michael")
         ]
 
-        for (dayOffset, amount, kind, details, accountId) in samples {
+        for (dayOffset, amount, kind, details, accountId, categoryId, actorUserId) in samples {
             guard let date = calendar.date(byAdding: .day, value: -dayOffset, to: now) else { continue }
             transactions.append(
                 FinanceTransaction(
                     id: UUID().uuidString,
                     accountId: accountId,
+                    categoryId: categoryId,
+                    actorUserId: actorUserId,
                     amount: kind.signedAmount(amount),
                     date: date,
                     details: details,

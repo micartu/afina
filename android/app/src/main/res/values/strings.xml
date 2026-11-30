@@ -138,4 +138,26 @@
     <string name="settings_language_system">System</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_ru">Русский</string>
+    <string name="reports_title">Reports</string>
+    <string name="reports_open">Reports by category, user and account</string>
+    <string name="reports_period">Period</string>
+    <string name="reports_period_previous_month">Previous month</string>
+    <string name="reports_period_previous_year">Previous year</string>
+    <string name="reports_grouping">Grouping</string>
+    <string name="reports_grouping_category">Category</string>
+    <string name="reports_grouping_user">User</string>
+    <string name="reports_grouping_account">Account</string>
+    <string name="reports_grouping_hint">Choose one or more groupings: the levels are nested in the order category, user, account.</string>
+    <string name="reports_summary_value">%1$d operations · %2$s</string>
+    <string name="reports_no_category">No category</string>
+    <string name="reports_no_user">No user</string>
+    <string name="reports_no_account">No account</string>
+    <string name="reports_unknown_category">Unknown category</string>
+    <string name="reports_unknown_user">Unknown user</string>
+    <string name="reports_unknown_account">Unknown account</string>
+    <string name="reports_empty_title">No operations</string>
+    <string name="reports_empty_hint">There are no operations in the chosen period.</string>
+    <string name="reports_user">Member</string>
+    <string name="reports_user_everyone">All members</string>
+    <string name="reports_user_hint">Only the operations of the chosen member are shown.</string>
 </resources>

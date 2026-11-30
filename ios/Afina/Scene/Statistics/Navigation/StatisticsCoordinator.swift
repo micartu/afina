@@ -8,10 +8,10 @@ import Combine
 import AfinaNet
 import SwiftUI
 
-/// Reports what the local cache holds.
+/// Reports what the local cache holds and opens the grouped reports.
 ///
-/// It has no flow that leaves the screen: the sync options, the interface
-/// language and the sign-out button all live in ``SettingsCoordinator``.
+/// The sync options, the interface language and the sign-out button all live
+/// in ``SettingsCoordinator``.
 final class StatisticsCoordinator: Coordinator {
     let navigationController = NavigationController()
 
@@ -21,6 +21,10 @@ final class StatisticsCoordinator: Coordinator {
         coordinator: self,
         cache: cache
     )
+
+    /// the reports screen keeps its own state: the period and the grouping
+    /// stay as the user leaves them until the app is restarted
+    private lazy var reportsStore = ReportsViewStore(cache: cache)
 
     @ViewBuilder @MainActor var rootView: some View {
         StatisticsView(store: store)
@@ -39,6 +43,8 @@ extension StatisticsCoordinator {
         switch route {
         case .none:
             EmptyView()
+        case .reports:
+            ReportsView(store: reportsStore)
         }
     }
 }

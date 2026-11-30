@@ -13,6 +13,7 @@ import Foundation
 public protocol FinanceRemoteService: AnyObject, Sendable {
     func fetchAccounts() async throws -> [FinanceAccount]
     func fetchUsers() async throws -> [FinanceUser]
+    func fetchCategories() async throws -> [FinanceCategory]
     func fetchTransactions() async throws -> [FinanceTransaction]
     func create(_ transaction: FinanceTransaction) async throws -> FinanceTransaction
     func update(_ transaction: FinanceTransaction) async throws -> FinanceTransaction
@@ -122,6 +123,10 @@ public final class SyncService: @unchecked Sendable {
         // family members are read-only here: a new one is added from the editor
         let users = try await remote.fetchUsers()
         await cache.replaceUsers(users)
+
+        // categories are read-only: the app only shows them
+        let categories = try await remote.fetchCategories()
+        await cache.replaceCategories(categories)
 
         let accounts = try await remote.fetchAccounts()
         await cache.replaceAccounts(accounts)

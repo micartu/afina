@@ -22,6 +22,8 @@ private final class RemoteSpy: FinanceRemoteService, @unchecked Sendable {
 
     func fetchUsers() async throws -> [FinanceUser] { remoteUsers }
 
+    func fetchCategories() async throws -> [FinanceCategory] { [] }
+
     func fetchTransactions() async throws -> [FinanceTransaction] { remoteTransactions }
 
     func create(_ transaction: FinanceTransaction) async throws -> FinanceTransaction {
@@ -62,6 +64,10 @@ private actor MemoryCache: FinanceCache {
     var users: [FinanceUser] = []
 
     func loadUsers() async -> [FinanceUser] { users }
+
+    func loadCategories() async -> [FinanceCategory] { [] }
+
+    func replaceCategories(_ categories: [FinanceCategory]) async {}
 
     func replaceUsers(_ users: [FinanceUser]) async { self.users = users }
 

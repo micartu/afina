@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.bearmoni.afina.data.local.AfinaDatabase
 import com.bearmoni.afina.data.model.AccountKind
 import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.model.TransactionKind
@@ -34,9 +35,11 @@ private class FakeRemote : FinanceRemoteService {
         FinanceAccount("acc-1", "fam-1", "Main", AccountKind.SAVINGS, "EUR", 10.0)
     )
     var users: List<FinanceUser> = listOf(FinanceUser("u-1", "fam-1", "a@b.c", "Anna"))
+    var categories: List<FinanceCategory> = emptyList()
 
     override suspend fun fetchAccounts() = accounts
     override suspend fun fetchUsers() = users
+    override suspend fun fetchCategories(): List<FinanceCategory> = categories
     override suspend fun fetchTransactions() = remoteTransactions + serverTransactions
 
     override suspend fun create(transaction: FinanceTransaction): FinanceTransaction {

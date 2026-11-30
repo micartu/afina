@@ -34,6 +34,14 @@ data class UserEntity(
     val displayName: String
 )
 
+@Entity(tableName = "categories")
+data class CategoryEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val hexColor: String,
+    val type: String
+)
+
 @Entity(tableName = "transactions")
 data class TransactionEntity(
     @PrimaryKey val id: String,
@@ -64,6 +72,9 @@ interface FinanceDao {
 
     @Query("SELECT * FROM members ORDER BY displayName COLLATE NOCASE")
     suspend fun members(): List<UserEntity>
+
+    @Query("SELECT * FROM categories ORDER BY name COLLATE NOCASE")
+    suspend fun categories(): List<CategoryEntity>
 
     @Query("SELECT * FROM transactions WHERE isDeletedLocally = 0 ORDER BY date DESC, id ASC")
     suspend fun transactions(): List<TransactionEntity>
@@ -98,6 +109,9 @@ interface FinanceDao {
     suspend fun upsertMembers(members: List<UserEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCategories(categories: List<CategoryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTransaction(transaction: TransactionEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -126,8 +140,13 @@ interface FinanceDao {
 }
 
 @Database(
-    entities = [AccountEntity::class, UserEntity::class, TransactionEntity::class],
-    version = 1,
+    entities = [
+        AccountEntity::class,
+        UserEntity::class,
+        CategoryEntity::class,
+        TransactionEntity::class
+    ],
+    version = 2,
     exportSchema = true
 )
 abstract class AfinaDatabase : RoomDatabase() {

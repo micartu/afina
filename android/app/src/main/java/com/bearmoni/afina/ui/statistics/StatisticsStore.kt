@@ -19,6 +19,7 @@ class StatisticsStore(
     override suspend fun reduce(action: StatisticsAction) {
         when (action) {
             StatisticsAction.Appeared, StatisticsAction.Reload -> reload()
+            StatisticsAction.OpenReports -> emit(StatisticsEffect.OpenReports)
         }
     }
 

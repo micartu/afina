@@ -33,6 +33,8 @@ import com.bearmoni.afina.ui.account.AccountViewModel
 import com.bearmoni.afina.ui.accounts.AccountsEffect
 import com.bearmoni.afina.ui.accounts.AccountsScreen
 import com.bearmoni.afina.ui.accounts.AccountsViewModel
+import com.bearmoni.afina.ui.reports.ReportsScreen
+import com.bearmoni.afina.ui.reports.ReportsViewModel
 import com.bearmoni.afina.ui.settings.SettingsAction
 import com.bearmoni.afina.ui.settings.SettingsEffect
 import com.bearmoni.afina.ui.settings.SettingsScreen
@@ -81,12 +83,26 @@ class AfinaNavigator {
     val transactionEditor: StateFlow<com.bearmoni.afina.ui.start.TransactionEditorContext?> =
         _transactionEditor.asStateFlow()
 
+    private val _reportsOpen = MutableStateFlow(false)
+
+    /** the reports screen pushed from the statistics tab */
+    val reportsOpen: StateFlow<Boolean> = _reportsOpen.asStateFlow()
+
     private val _accountEditor = MutableStateFlow<AccountEditorRequest?>(null)
     val accountEditor: StateFlow<AccountEditorRequest?> = _accountEditor.asStateFlow()
 
     fun select(tab: AfinaTab) {
         _tab.value = tab
         _accountRoute.value = null
+        _reportsOpen.value = false
+    }
+
+    fun openReports() {
+        _reportsOpen.value = true
+    }
+
+    fun closeReports() {
+        _reportsOpen.value = false
     }
 
     fun openAccount(id: String) {
@@ -125,6 +141,7 @@ fun AfinaShell(
     val accountId by navigator.accountRoute.collectAsStateWithLifecycle()
     val editor by navigator.transactionEditor.collectAsStateWithLifecycle()
     val accountEditor by navigator.accountEditor.collectAsStateWithLifecycle()
+    val reportsOpen by navigator.reportsOpen.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
@@ -150,11 +167,12 @@ fun AfinaShell(
                     accountId = currentAccountId
                 )
             } else {
-                when (tab) {
-                    AfinaTab.START -> StartRoute(component, navigator)
-                    AfinaTab.ACCOUNTS -> AccountsRoute(component, navigator)
-                    AfinaTab.STATISTICS -> StatisticsRoute(component)
-                    AfinaTab.SETTINGS -> SettingsRoute(component, onLogout)
+                when {
+                    tab == AfinaTab.STATISTICS && reportsOpen -> ReportsRoute(component, navigator)
+                    tab == AfinaTab.START -> StartRoute(component, navigator)
+                    tab == AfinaTab.ACCOUNTS -> AccountsRoute(component, navigator)
+                    tab == AfinaTab.STATISTICS -> StatisticsRoute(component, navigator)
+                    else -> SettingsRoute(component, onLogout)
                 }
             }
         }
@@ -262,12 +280,30 @@ private fun AccountRoute(component: AppComponent, navigator: AfinaNavigator, acc
 }
 
 @Composable
-private fun StatisticsRoute(component: AppComponent) {
+private fun StatisticsRoute(component: AppComponent, navigator: AfinaNavigator) {
     val viewModel: StatisticsViewModel = viewModel(
         factory = StatisticsViewModel.factory(cache = component.financeCache)
     )
-    // nothing to navigate to: the tab only reports what the cache holds
-    StatisticsScreen(viewModel = viewModel) {}
+    StatisticsScreen(viewModel = viewModel) { effect ->
+        when (effect) {
+            StatisticsEffect.OpenReports -> navigator.openReports()
+        }
+    }
+}
+
+/** Port of the `reports` destination of `StatisticsCoordinator`. */
+@Composable
+private fun ReportsRoute(component: AppComponent, navigator: AfinaNavigator) {
+    val strings = com.bearmoni.afina.ui.common.Strings.of(
+        androidx.compose.ui.platform.LocalContext.current
+    )
+    val viewModel: ReportsViewModel = viewModel(
+        factory = ReportsViewModel.factory(cache = component.financeCache, strings = strings)
+    )
+    ReportsScreen(
+        viewModel = viewModel,
+        onBack = { navigator.closeReports() }
+    )
 }
 
 /** Port of `SettingsCoordinator` + `SettingsView`. */

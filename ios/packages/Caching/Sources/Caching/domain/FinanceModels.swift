@@ -124,6 +124,29 @@ public struct FinanceUser: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
+/// a local representation of a category received from the API service.
+/// Categories are read-only here: the app shows them, the API service owns them.
+public struct FinanceCategory: Identifiable, Codable, Hashable, Sendable {
+    public let id: String
+    public var name: String
+    /// the colour the API service stores (`#rrggbb`)
+    public var hexColor: String
+    /// income and expense categories are distinct (`Category.Type` on the server)
+    public var kind: TransactionKind
+
+    public init(
+        id: String,
+        name: String,
+        hexColor: String = "#64748b",
+        kind: TransactionKind = .expense
+    ) {
+        self.id = id
+        self.name = name
+        self.hexColor = hexColor
+        self.kind = kind
+    }
+}
+
 /// a local representation of a transaction.
 /// Transactions are the only entity the user can modify without a network connection,
 /// so every record keeps its own sync state.

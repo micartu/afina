@@ -2,6 +2,7 @@ package com.bearmoni.afina.data.remote
 
 import com.bearmoni.afina.data.model.AccountKind
 import com.bearmoni.afina.data.model.FinanceAccount
+import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.model.TransactionKind
@@ -121,6 +122,26 @@ data class CreateUserPayload(
     val displayName: String,
     val email: String? = null
 )
+
+/**
+ * A spending / income category of the API service (`api/categories`).
+ * The name is optional so a renamed or deleted category never fails the sync.
+ */
+@Serializable
+data class CategoryDto(
+    val id: String,
+    val name: String = "",
+    /** the API sends the transaction type of the category as its ordinal */
+    val type: Int = 1,
+    val hexColor: String = "#64748b"
+) {
+    fun toModel(): FinanceCategory = FinanceCategory(
+        id = id,
+        name = name,
+        hexColor = hexColor,
+        kind = ApiTransactionType.fromOrdinal(type).kind
+    )
+}
 
 @Serializable
 data class TransactionDto(

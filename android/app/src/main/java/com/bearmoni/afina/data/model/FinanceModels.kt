@@ -109,6 +109,19 @@ data class FinanceUser(
 }
 
 /**
+ * a local representation of a category received from the API service.
+ * Categories are read-only here: the app shows them, the API service owns them.
+ */
+data class FinanceCategory(
+    val id: String,
+    val name: String,
+    /** the colour the API service stores (`#rrggbb`) */
+    val hexColor: String = "#64748b",
+    /** income and expense categories are distinct (`Category.Type` on the server) */
+    val kind: TransactionKind = TransactionKind.EXPENSE
+)
+
+/**
  * a local representation of a transaction.
  * Transactions are the only entity the user can modify without a network connection,
  * so every record keeps its own sync state.

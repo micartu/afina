@@ -46,6 +46,20 @@ nonisolated final class FinanceRemoteBridge: FinanceRemoteService, @unchecked Se
         }
     }
 
+    nonisolated func fetchCategories() async throws -> [FinanceCategory] {
+        let dtos = try await withCheckedThrowingContinuation { continuation in
+            api.getCategories { continuation.resume(with: $0) }
+        }
+        return dtos.map { dto in
+            FinanceCategory(
+                id: dto.id,
+                name: dto.name,
+                hexColor: dto.hexColor,
+                kind: TransactionKind(rawValue: dto.type.kindName) ?? .expense
+            )
+        }
+    }
+
     func fetchTransactions() async throws -> [FinanceTransaction] {
         let dtos = try await withCheckedThrowingContinuation { continuation in
             api.getTransactions { continuation.resume(with: $0) }
