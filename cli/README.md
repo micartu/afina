@@ -2,7 +2,8 @@
 
 A small Rust CLI that logs in to Keycloak the same way `scripts/kc-login.sh` does
 and prints a month-to-date summary of the family's transactions grouped by
-category (`--group:account` switches to grouping by account).
+category (`--group:account` switches to grouping by account). `afina --balance`
+shows the current balance of every account (or of a single one).
 
 ```
 $ afina
@@ -74,6 +75,7 @@ of the current token, `afina logout` drops the tokens.
 | `--filter KEY=~VALUE`            | substring match (case-insensitive) |
 | `--group:category`               | group rows by category — **default** |
 | `--group:account`                | group rows by account (`--group account` / `--group=account` also work) |
+| `-b`, `--balance [ACCOUNT]`      | show the balance of every account, or of `ACCOUNT` only |
 | `--no-refresh`                   | never refresh/log in automatically |
 | `afina config [options]`         | show settings; with `--api-url/--auth-url/--realm/--client-id/--client-secret` persist new ones |
 | `afina login / logout / whoami`  | token management |
@@ -98,7 +100,41 @@ afina --filter account=Credit --filter category=~Food
 afina --filter type=Expense --filter account-type=CreditCard
 afina --filter user=~Anna                            # only Anna's transactions
 afina --filter user=Anna --filter category=~Food     # who spent on food
+afina --balance                                     # every account
+afina --balance Credit                              # just one account
 ```
+
+## Account balances
+
+`afina --balance` prints the current balance of every account; `afina --balance
+ACCOUNT` (`afina balance ACCOUNT`, `--balance=ACCOUNT`) narrows it down to one
+account. The name is matched case-insensitively, exact match first and a unique
+substring otherwise, so `--balance Credit` never picks the wrong account and
+`--balance che` still works.
+
+```
+$ afina --balance
+Afina  ·  account balances
+ ════════════════════════════════════════════════════════════════
+
+  ACCOUNT       TYPE               INITIAL         BALANCE    TX
+ ────────────────────────────────────────────────────────────────
+  Cash          Cash                  120.00          120.00 RUB     0
+  Checking      Checking            1 250.00      301 250.00 RUB     1
+  Credit        CreditCard              0.00      -12 345.67 RUB     1
+ ────────────────────────────────────────────────────────────────
+  TOTAL  RUB  ·  3 accounts  ·  289 024.33
+
+ note: balance = opening balance + every transaction on the account (all dates, not just the period).
+```
+
+A balance is **cumulative**: opening balance plus the signed amount of every
+transaction on the account (positive income, negative expense, transfers as two
+legs — out of the source, into the destination). Because of that, `-sd`/`-se` and
+`--filter` do not apply to `--balance`; the CLI says so when you pass them.
+Totals are shown per currency and never added across currencies. Transactions that
+point at an account you cannot see are counted in a footnote instead of being
+dropped silently.
 
 ## Report layout
 

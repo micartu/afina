@@ -56,6 +56,9 @@ pub struct Account {
     #[serde(rename = "type", deserialize_with = "de_account_type")]
     pub kind: String,
     pub currency: String,
+    /// Opening balance; the running balance is this plus every transaction amount.
+    #[serde(rename = "initialBalance", default)]
+    pub initial_balance: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

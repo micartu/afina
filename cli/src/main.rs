@@ -1,5 +1,6 @@
 mod api;
 mod auth;
+mod balance;
 mod config;
 mod date;
 mod filters;
@@ -25,6 +26,7 @@ Usage: afina [OPTIONS]
                      [--client-id ID] [--client-secret SECRET]
        afina config --show
        afina whoami
+       afina --balance [ACCOUNT]
        afina --import FILE.csv [--dry-run]
 
 Summarises the family's transactions for a period: expenses grouped by category
@@ -40,6 +42,14 @@ Options for the summary (the default command):
   --no-refresh                   never refresh/login automatically
   -v, --verbose                  show each group's trend bar and biggest movements
                                  (default: a compact one-line-per-group summary)
+
+Account balances:
+  -b, --balance [ACCOUNT]        show the balance of every account, or of ACCOUNT
+                                 only. A balance is opening balance + every
+                                 transaction on the account, so -sd/-se and --filter
+                                 do not apply. ACCOUNT is matched by name (exact
+                                 first, then a unique substring); `afina balance`
+                                 and `--balance=ACCOUNT` work as well
 
 Importing a bank CSV export:
   --import PATH                  upload PATH to POST /api/transactions/import; rows
@@ -62,6 +72,8 @@ Filter keys (repeatable, combined with AND):
 Examples:
   afina
   afina --group:account
+  afina --balance
+  afina --balance Credit
   afina -sd 01.01.2026 -se 31.01.2026
   afina --filter account=~Credit
   afina --filter account=Credit --filter category=~Food
@@ -85,6 +97,8 @@ struct Cli {
     end: Option<CivilDate>,
     group_by: GroupBy,
     filters: Filters,
+    /// Set by `--balance [ACCOUNT]`; the inner value is the account query, if any.
+    balance_account: Option<String>,
     import_path: Option<std::path::PathBuf>,
     dry_run: bool,
     no_refresh: bool,
@@ -101,6 +115,7 @@ struct Cli {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Command {
     Report,
+    Balance,
     Import,
     Login,
     Logout,
@@ -243,6 +258,23 @@ fn run() -> Result<(), String> {
             );
             print!("{}", report::render(&report));
         }
+        Command::Balance => {
+            // A balance is cumulative, so the period and the row filters do not apply.
+            if cli.start.is_some() || cli.end.is_some() {
+                eprintln!("note: --balance is cumulative; -sd/-se are ignored");
+            }
+            if cli.start.is_none() && cli.end.is_none() && !cli.filters.is_empty() {
+                eprintln!(
+                    "note: --balance ignores --filter; use `--balance ACCOUNT` to narrow it down"
+                );
+            }
+            let (accounts, transactions) = with_api(&mut settings, &cli, |api| {
+                Ok::<_, ApiError>((api.accounts()?, api.transactions()?))
+            })?;
+            let balances =
+                balance::build(&accounts, &transactions, cli.balance_account.as_deref())?;
+            print!("{}", balance::render(&balances));
+        }
     }
 
     Ok(())
@@ -310,7 +342,25 @@ fn parse_args(args: Vec<String>) -> Result<ParseOutcome, String> {
             "--import" => {
                 let raw = take_value(&flag, &mut iter)?;
                 cli.import_path = Some(std::path::PathBuf::from(raw));
-                cli.command = Some(Command::Import);
+                set_command(&mut cli, Command::Import)?;
+            }
+            // `--balance` shows every account; a following non-flag argument (or
+            // `--balance=ACCOUNT`) narrows it down to that account.
+            "--balance" | "-b" | "balances" => {
+                set_command(&mut cli, Command::Balance)?;
+                let mut value = inline.clone();
+                if value.is_none()
+                    && matches!(iter.peek(), Some(next) if !next.starts_with('-')
+                        && !is_command_word(next))
+                {
+                    value = iter.next();
+                }
+                if let Some(v) = value {
+                    let v = v.trim().to_string();
+                    if !v.is_empty() {
+                        cli.balance_account = Some(v);
+                    }
+                }
             }
             "--dry-run" => cli.dry_run = true,
             "--verbose" | "-v" => cli.verbose = true,
@@ -329,23 +379,73 @@ fn parse_args(args: Vec<String>) -> Result<ParseOutcome, String> {
             other => {
                 let command = match other {
                     "report" | "summary" => Command::Report,
+                    "balance" | "balances" => Command::Balance,
                     "login" | "auth" => Command::Login,
                     "logout" => Command::Logout,
                     "config" | "setup" => Command::Config,
                     "whoami" => Command::Whoami,
+                    // `afina balance Cash` / `afina balance=Cash`: a bare word after
+                    // `--balance` is the account to show, not an unknown command.
+                    _ if cli.command == Some(Command::Balance) => {
+                        if cli.balance_account.is_some() {
+                            return Err(format!("cannot combine '{other}' with another command"));
+                        }
+                        cli.balance_account = Some(other.to_string());
+                        continue;
+                    }
                     _ => return Err(format!("unknown command '{other}'")),
                 };
-                if let Some(previous) = cli.command {
-                    if previous != command {
-                        return Err(format!("cannot combine '{other}' with another command"));
-                    }
-                }
-                cli.command = Some(command);
+                set_command(&mut cli, command)?;
             }
         }
     }
 
     Ok(ParseOutcome::Run(Box::new(cli)))
+}
+
+/// Words that name a command; `--balance` must not swallow them as an account name.
+fn is_command_word(word: &str) -> bool {
+    matches!(
+        word,
+        "report"
+            | "summary"
+            | "balance"
+            | "balances"
+            | "login"
+            | "auth"
+            | "logout"
+            | "config"
+            | "setup"
+            | "whoami"
+    )
+}
+
+/// Records the command, rejecting two different commands in the same invocation.
+fn set_command(cli: &mut Cli, command: Command) -> Result<(), String> {
+    if let Some(previous) = cli.command {
+        if previous != command {
+            return Err(format!(
+                "cannot combine '{}' with another command",
+                command.name()
+            ));
+        }
+    }
+    cli.command = Some(command);
+    Ok(())
+}
+
+impl Command {
+    fn name(self) -> &'static str {
+        match self {
+            Command::Report => "report",
+            Command::Balance => "balance",
+            Command::Import => "import",
+            Command::Login => "login",
+            Command::Logout => "logout",
+            Command::Config => "config",
+            Command::Whoami => "whoami",
+        }
+    }
 }
 
 fn parse_group(raw: &str) -> Result<GroupBy, String> {
@@ -660,3 +760,68 @@ fn fetch_all(settings: &mut Settings, cli: &Cli) -> Result<Snapshot, String> {
 /// Keeps the environment variables documented in `--help` referenced in code.
 #[allow(dead_code)]
 const ENV_NAMES: [&str; 3] = [CONFIG_ENV, API_URL_ENV, AUTH_URL_ENV];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(args: &[&str]) -> Result<Cli, String> {
+        match parse_args(args.iter().map(|s| s.to_string()).collect())? {
+            ParseOutcome::Run(cli) => Ok(*cli),
+            ParseOutcome::Print(_) => Err("printed instead of running".to_string()),
+        }
+    }
+
+    #[test]
+    fn balance_without_account_lists_everything() {
+        for args in [vec!["--balance"], vec!["-b"], vec!["balance"], vec!["balances"]] {
+            let cli = parse(&args).unwrap();
+            assert_eq!(cli.command, Some(Command::Balance), "{args:?}");
+            assert_eq!(cli.balance_account, None, "{args:?}");
+        }
+    }
+
+    #[test]
+    fn balance_accepts_an_account_name() {
+        for (args, expected) in [
+            (vec!["--balance", "Credit"], "Credit"),
+            (vec!["--balance=Credit"], "Credit"),
+            (vec!["-b", "Credit"], "Credit"),
+            (vec!["balance", "Credit"], "Credit"),
+            // A name with a space survives quoting as one argument.
+            (vec!["--balance", "Credit Card"], "Credit Card"),
+        ] {
+            let cli = parse(&args).unwrap();
+            assert_eq!(cli.command, Some(Command::Balance), "{args:?}");
+            assert_eq!(cli.balance_account.as_deref(), Some(expected), "{args:?}");
+        }
+    }
+
+    #[test]
+    fn balance_does_not_swallow_the_next_option() {
+        let cli = parse(&["--balance", "--no-refresh"]).unwrap();
+        assert_eq!(cli.command, Some(Command::Balance));
+        assert_eq!(cli.balance_account, None);
+        assert!(cli.no_refresh);
+
+        let cli = parse(&["--balance", "-sd", "01.01.2026"]).unwrap();
+        assert_eq!(cli.balance_account, None);
+        assert_eq!(cli.start, CivilDate::new(2026, 1, 1));
+    }
+
+    #[test]
+    fn balance_combines_with_filters_and_verbose() {
+        let cli = parse(&["--balance", "--filter", "account=~Credit", "-v"]).unwrap();
+        assert_eq!(cli.command, Some(Command::Balance));
+        assert_eq!(cli.balance_account, None);
+        assert!(cli.filters.uses(Field::Account));
+        assert!(cli.verbose);
+    }
+
+    #[test]
+    fn balance_rejects_a_second_account_or_command() {
+        assert!(parse(&["--balance", "Cash", "Credit"]).is_err());
+        assert!(parse(&["--balance", "--import", "a.csv"]).is_err());
+        assert!(parse(&["--balance", "whoami"]).is_err());
+    }
+}

@@ -729,6 +729,7 @@ mod tests {
             name: name.into(),
             kind: kind.into(),
             currency: "EUR".into(),
+            initial_balance: 0.0,
         }
     }
 
