@@ -3,6 +3,7 @@ using AfinApp.Data.Shared;
 using AfinApp.Data.Context;
 using AfinApp.ApiService.Features.Users;
 using FluentValidation;
+using AfinApp.Data.Entities;
 using AfinApp.ApiService.Features.Accounts.Requests;
 
 namespace AfinApp.ApiService.Features.Accounts;
@@ -21,6 +22,8 @@ public class UpdateAccountHandler(IAccountRelevantContext ctx, IValidator<IAccou
         item.Type = req.Type;
         item.Currency = req.Currency;
         item.InitialBalance = req.InitialBalance;
+        // changing the kind away from a credit card drops the limit it carried
+        item.CreditLimit = req.Type == AccountType.CreditCard ? req.CreditLimit : null;
         await ctx.SaveChangesAsync(ct);
         return item.ConvertToResponse();
     }

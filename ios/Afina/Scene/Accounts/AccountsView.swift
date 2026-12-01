@@ -57,25 +57,37 @@ struct AccountsView: View {
     }
 
     @ViewBuilder private func row(_ summary: AccountSummary) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: summary.account.kind.image)
-                .frame(width: 34, height: 34)
-                .background(Color.secondary.opacity(0.12), in: Circle())
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                Image(systemName: summary.account.kind.image)
+                    .frame(width: 34, height: 34)
+                    .background(Color.secondary.opacity(0.12), in: Circle())
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(summary.account.name)
-                    .font(.body.weight(.medium))
-                Text(verbatim: "\(summary.account.kind.localizedTitle) · "
-                    + L10n.t("accounts.operationsCount", count: summary.transactionsCount))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(summary.account.name)
+                        .font(.body.weight(.medium))
+                    Text(verbatim: "\(summary.account.kind.localizedTitle) · "
+                        + L10n.t("accounts.operationsCount", count: summary.transactionsCount))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 8)
+
+                Text("\(TransactionRowView.format(summary.balance)) \(summary.account.currency)")
+                    .font(.callout.monospacedDigit())
+                    .foregroundStyle(summary.balance < 0 ? .red : .primary)
             }
 
-            Spacer(minLength: 8)
-
-            Text("\(TransactionRowView.format(summary.balance)) \(summary.account.currency)")
-                .font(.callout.monospacedDigit())
-                .foregroundStyle(summary.balance < 0 ? .red : .primary)
+            // a credit card also has to say what is left of its limit
+            if let position = summary.creditPosition {
+                CreditCardPositionView(
+                    position: position,
+                    currencyCode: summary.account.currency,
+                    compact: true
+                )
+                .accessibilityIdentifier("accounts.credit.\(summary.account.id)")
+            }
         }
         .contentShape(Rectangle())
     }

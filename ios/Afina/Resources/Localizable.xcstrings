@@ -235,6 +235,23 @@
         }
       }
     },
+    "accounts.availableCredit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступно"
+          }
+        }
+      }
+    },
     "accounts.balance": {
       "extractionState": "manual",
       "localizations": {
@@ -269,6 +286,125 @@
         }
       }
     },
+    "accounts.creditCard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credit card"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кредитная карта"
+          }
+        }
+      }
+    },
+    "accounts.creditCardPosition": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credit card usage"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использование кредитной карты"
+          }
+        }
+      }
+    },
+    "accounts.creditLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credit limit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кредитный лимит"
+          }
+        }
+      }
+    },
+    "accounts.creditLimitExceeded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The debt is above the limit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Долг превышает лимит."
+          }
+        }
+      }
+    },
+    "accounts.creditLimitHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The maximum the issuer granted. Leave it empty when the card has no recorded limit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Максимальная сумма, которую предоставил банк. Оставьте пустым, если лимит не указан."
+          }
+        }
+      }
+    },
+    "accounts.creditLimitInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a limit with digits only, for example 5000."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите лимит только цифрами, например 5000."
+          }
+        }
+      }
+    },
+    "accounts.creditLimitPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не задан"
+          }
+        }
+      }
+    },
     "accounts.currency": {
       "extractionState": "manual",
       "localizations": {
@@ -282,6 +418,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Валюта"
+          }
+        }
+      }
+    },
+    "accounts.currentDebt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current debt"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущий долг"
           }
         }
       }
@@ -708,7 +861,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "ОК"
+            "value": "OK"
           }
         }
       }

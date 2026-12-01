@@ -17,6 +17,7 @@
     </entity>
     <entity name="CAccountEntity" representedClassName="CAccountEntity" syncable="YES" codeGenerationType="class">
         <attribute name="currency" optional="YES" attributeType="String"/>
+        <attribute name="creditLimit" optional="YES" attributeType="Decimal" usesScalarValueType="NO"/>
         <attribute name="familyId" optional="YES" attributeType="String"/>
         <attribute name="id" optional="YES" attributeType="String"/>
         <attribute name="initialBalance" attributeType="Decimal" defaultValueString="0.0" usesScalarValueType="YES"/>

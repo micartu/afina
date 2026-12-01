@@ -29,14 +29,32 @@ struct AccountTransactionsView: View {
                         HStack {
                             Text("accounts.balance")
                             Spacer()
-                            Text("\(TransactionRowView.format(store.state.total)) \(currency)")
+                            Text("\(TransactionRowView.format(store.state.balance)) \(currency)")
                                 .monospacedDigit()
-                                .foregroundStyle(store.state.total < 0 ? .red : .primary)
+                                .foregroundStyle(store.state.balance < 0 ? .red : .primary)
                         }
                         .font(.footnote.weight(.semibold))
                     }
 
+                    // a credit card also has to say what is left of its limit, so the
+                    // section is there even before the first operation was recorded
+                    if let position = store.state.creditPosition {
+                        Section("accounts.creditCard") {
+                            CreditCardPositionView(
+                                position: position,
+                                currencyCode: currency
+                            )
+                            .accessibilityIdentifier("account.credit")
+                        }
+                    }
+
                     Section("start.operations") {
+                        if store.state.transactions.isEmpty {
+                            Text("account.noOperationsInAccount")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("account.noOperations")
+                        }
                         ForEach(store.state.transactions) { transaction in
                             Button {
                                 store.send(.transactionTapped(transaction))

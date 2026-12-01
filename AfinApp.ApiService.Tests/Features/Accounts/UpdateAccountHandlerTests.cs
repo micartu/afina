@@ -90,6 +90,69 @@ public class UpdateAccountHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenSwitchingToACreditCard_KeepsTheLimit()
+    {
+        using var context = TestContext.Create();
+        var account = new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Everyday",
+            Type = AccountType.Checking,
+            Currency = "EUR",
+            InitialBalance = 0m
+        };
+        context.Accounts.Add(account);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new UpdateAccountHandler(context, _validator, _owner);
+        var request = new UpdateAccountRequest(
+            account.Id, account.FamilyId, "Everyday", AccountType.CreditCard, "EUR", 0m, CreditLimit: 2500m);
+        _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
+            .Returns(new ValidationResult());
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.Type.ShouldBe(AccountType.CreditCard);
+        result.Value.CreditLimit.ShouldBe(2500m);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSwitchingAwayFromACreditCard_DropsTheLimit()
+    {
+        using var context = TestContext.Create();
+        var account = new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Name = "Visa Gold",
+            Type = AccountType.CreditCard,
+            Currency = "EUR",
+            InitialBalance = 0m,
+            CreditLimit = 5000m
+        };
+        context.Accounts.Add(account);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new UpdateAccountHandler(context, _validator, _owner);
+        // the client keeps sending the old limit while it switches the kind
+        var request = new UpdateAccountRequest(
+            account.Id, account.FamilyId, "Visa Gold", AccountType.Checking, "EUR", 0m, CreditLimit: 5000m);
+        _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
+            .Returns(new ValidationResult());
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.CreditLimit.ShouldBeNull();
+        context.ChangeTracker.Clear();
+        (await context.Accounts.SingleAsync(a => a.Id == account.Id)).CreditLimit.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Handle_WhenTheAccountBelongsToSomebodyElse_ReportsNotFound()
     {
         using var context = TestContext.Create();

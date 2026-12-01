@@ -65,4 +65,40 @@ public class AccountValidatorTests
         result.IsValid.ShouldBeTrue();
         result.Errors.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Validate_WhenCreditCardHasALimit_ShouldNotHaveErrors()
+    {
+        var request = new CreateAccountRequest(
+            Guid.NewGuid(),
+            "Visa Gold",
+            AccountType.CreditCard,
+            "EUR",
+            0m,
+            CreditLimit: 5000m
+        );
+
+        var result = _validator.Validate(request);
+
+        result.IsValid.ShouldBeTrue();
+        result.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Validate_WhenCreditLimitIsNegative_ShouldHaveValidationError()
+    {
+        var request = new CreateAccountRequest(
+            Guid.NewGuid(),
+            "Visa Gold",
+            AccountType.CreditCard,
+            "EUR",
+            0m,
+            CreditLimit: -1m
+        );
+
+        var result = _validator.Validate(request);
+
+        result.IsValid.ShouldBeFalse();
+        result.Errors.ShouldContain(e => e.PropertyName == nameof(request.CreditLimit));
+    }
 }

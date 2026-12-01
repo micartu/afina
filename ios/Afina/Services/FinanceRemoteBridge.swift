@@ -41,7 +41,8 @@ nonisolated final class FinanceRemoteBridge: FinanceRemoteService, @unchecked Se
                 name: dto.name,
                 kind: AccountKind(apiValue: dto.type.kindName),
                 currency: dto.currency,
-                initialBalance: dto.initialBalance
+                initialBalance: dto.initialBalance,
+                creditLimit: dto.creditLimit
             )
         }
     }

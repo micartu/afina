@@ -27,4 +27,20 @@ public class AccountExtensionTests
         response.Name.ShouldBe(account.Name);
         response.Currency.ShouldBe(account.Currency);
     }
+
+    [Fact]
+    public void ToAccountResponse_CarriesTheCreditLimit()
+    {
+        var account = new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            Name = "Visa Gold",
+            Currency = "EUR",
+            Type = AccountType.CreditCard,
+            CreditLimit = 5000m
+        };
+
+        account.ConvertToResponse().CreditLimit.ShouldBe(5000m);
+    }
 }

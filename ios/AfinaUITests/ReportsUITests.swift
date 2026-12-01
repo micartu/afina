@@ -28,12 +28,17 @@ final class ReportsUITests: XCTestCase {
         // the period is on top and the default one is the current month
         let period = app.buttons["reports.period.lastMonth"]
         XCTAssertTrue(period.waitForExistence(timeout: 10), "the period picker is missing")
-        XCTAssertTrue(period.isSelected || period.exists, "the default period is not the current month")
+
+        // `DebugSeeder` seeds relative to today, so on the first days of a month the
+        // current month only holds a part of it. Widen the period so the test checks
+        // the grouping instead of the day it happens to run on.
+        app.buttons["reports.period.lastThreeMonths"].tap()
 
         // the seeded operations are grouped by all three dimensions by default:
-        // the top level is the categories, so a category name is a header
+        // the top level is the categories, biggest first, so the salary is the
+        // header that is on screen without scrolling
         XCTAssertTrue(
-            app.staticTexts["Groceries"].waitForExistence(timeout: 10),
+            app.staticTexts["Salary"].waitForExistence(timeout: 10),
             "the operations are not grouped by category"
         )
         let categoryGroup = app.descendants(matching: .any).matching(identifier: "reports.group.category")
@@ -90,17 +95,21 @@ final class ReportsUITests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 10), "the Statistics tab offers no way into the reports")
         open.tap()
 
-        // the report opens on everyone: the operations of two members are listed
+        // The seeded operations spread over the last months, so the current month
+        // alone is not guaranteed to hold the ones asserted below.
+        XCTAssertTrue(
+            app.buttons["reports.period.lastThreeMonths"].waitForExistence(timeout: 10),
+            "the period picker is missing"
+        )
+        app.buttons["reports.period.lastThreeMonths"].tap()
+
+        // the report opens on everyone: the top group of the whole family is the
+        // salary of Michael, and it is the biggest category so it is the first header
         let filter = app.buttons["reports.user"]
         XCTAssertTrue(filter.waitForExistence(timeout: 10), "the member filter is missing")
         XCTAssertTrue(
-            app.staticTexts["Groceries"].waitForExistence(timeout: 10),
-            "the report lists nothing before the filter is used"
-        )
-        // the top group of the whole family is the salary of Michael
-        XCTAssertTrue(
             app.staticTexts["Salary"].waitForExistence(timeout: 10),
-            "the report of everyone misses the biggest category"
+            "the report lists nothing before the filter is used"
         )
 
         // Anna owns the groceries, the salary is Michael's alone
@@ -109,19 +118,37 @@ final class ReportsUITests: XCTestCase {
         XCTAssertTrue(anna.waitForExistence(timeout: 10), "the member is not offered by the filter")
         anna.tap()
 
-        XCTAssertTrue(
-            app.staticTexts["Groceries"].waitForExistence(timeout: 10),
-            "choosing a member dropped her own operations"
-        )
-        XCTAssertFalse(
-            app.staticTexts["Salary"].exists,
-            "the group of another member survived the filter"
-        )
+        // the filter keeps its place above the list
         XCTAssertTrue(filter.exists, "the member filter collapsed after choosing a member")
         XCTAssertTrue(
             app.staticTexts["Anna"].exists,
             "the filter does not show the chosen member"
         )
+        // a report that still opens on the salary is not limited to Anna
+        XCTAssertFalse(
+            app.staticTexts["Salary"].exists,
+            "the group of another member survived the filter"
+        )
+        // her own operations are further down the shortened list
+        XCTAssertTrue(
+            reveal("Groceries", in: app),
+            "choosing a member dropped her own operations"
+        )
+    }
+
+    /// Scrolls the list until the row is part of the hierarchy.
+    ///
+    /// The rows below the screen are not realized, so a row further down the
+    /// long report is invisible to the queries until it is scrolled into view.
+    @MainActor
+    private func reveal(_ text: String, in app: XCUIApplication, swipes: Int = 8) -> Bool {
+        let element = app.staticTexts[text]
+        if element.exists { return true }
+        for _ in 0..<swipes {
+            app.swipeUp()
+            if element.exists { return true }
+        }
+        return false
     }
 
     @MainActor

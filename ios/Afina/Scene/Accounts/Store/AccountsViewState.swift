@@ -11,6 +11,11 @@ struct AccountSummary: Identifiable, Hashable {
     let account: FinanceAccount
     let transactionsCount: Int
     let balance: Double
+
+    /// where a credit card stands, `nil` for every other kind of account
+    var creditPosition: CreditCardPosition? {
+        account.creditPosition(balance: balance)
+    }
 }
 
 struct AccountsViewState {
@@ -30,5 +35,16 @@ struct AccountTransactionsState {
     var isLoading = true
     var account: FinanceAccount?
     var transactions: [FinanceTransaction] = []
+    /// sum of the operations, without the opening balance of the account
     var total: Double = 0
+
+    /// what the account holds now: the opening balance plus every operation
+    var balance: Double {
+        (account?.initialBalance ?? 0) + total
+    }
+
+    /// where a credit card stands, `nil` for every other kind of account
+    var creditPosition: CreditCardPosition? {
+        account?.creditPosition(balance: balance)
+    }
 }

@@ -58,4 +58,42 @@ public class CreateAccountHandlerTests
         result.Value.OwnerId.ShouldBe(OwnerAccessorStub.DefaultOwner);
         (await context.Accounts.CountAsync()).ShouldBe(1);
     }
+
+    [Fact]
+    public async Task Handle_WhenCreditCard_PersistsTheLimit()
+    {
+        using var context = TestContext.Create();
+        _families.ResolveFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        _validator.ValidateAsync(Arg.Any<IAccountRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ValidationResult());
+
+        var handler = new CreateAccountHandler(context, _validator, _families, _owner);
+        var request = new CreateAccountRequest(
+            Guid.NewGuid(), "Visa Gold", AccountType.CreditCard, "EUR", 0m, CreditLimit: 5000m);
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.CreditLimit.ShouldBe(5000m);
+        (await context.Accounts.SingleAsync()).CreditLimit.ShouldBe(5000m);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheKindIsNotACreditCard_DropsTheLimit()
+    {
+        using var context = TestContext.Create();
+        _families.ResolveFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
+        _validator.ValidateAsync(Arg.Any<IAccountRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new ValidationResult());
+
+        var handler = new CreateAccountHandler(context, _validator, _families, _owner);
+        var request = new CreateAccountRequest(
+            Guid.NewGuid(), "Cash", AccountType.Cash, "EUR", 0m, CreditLimit: 5000m);
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.CreditLimit.ShouldBeNull();
+        (await context.Accounts.SingleAsync()).CreditLimit.ShouldBeNull();
+    }
 }

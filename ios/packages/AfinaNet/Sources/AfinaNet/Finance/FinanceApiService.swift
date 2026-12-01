@@ -73,6 +73,8 @@ public struct AccountDto: Codable, Sendable, Equatable {
     public let type: ApiAccountType
     public let currency: String
     public let initialBalance: Double
+    /// maximum the issuer granted; only a credit card carries one
+    public let creditLimit: Double?
 
     public init(
         id: String,
@@ -80,7 +82,8 @@ public struct AccountDto: Codable, Sendable, Equatable {
         name: String,
         type: ApiAccountType,
         currency: String,
-        initialBalance: Double
+        initialBalance: Double,
+        creditLimit: Double? = nil
     ) {
         self.id = id
         self.familyId = familyId
@@ -88,6 +91,7 @@ public struct AccountDto: Codable, Sendable, Equatable {
         self.type = type
         self.currency = currency
         self.initialBalance = initialBalance
+        self.creditLimit = creditLimit
     }
 
     /// `CreateAccountRequest` / `UpdateAccountRequest` on the API service side
@@ -97,6 +101,7 @@ public struct AccountDto: Codable, Sendable, Equatable {
         let type: ApiAccountType
         let currency: String
         let initialBalance: Double
+        let creditLimit: Double?
     }
 
     func asRequestPayload() -> Payload {
@@ -105,7 +110,10 @@ public struct AccountDto: Codable, Sendable, Equatable {
             name: name,
             type: type,
             currency: currency,
-            initialBalance: initialBalance
+            initialBalance: initialBalance,
+            // the API service ignores the limit of every kind but a credit card,
+            // so it is only sent where it means something
+            creditLimit: type == .creditCard ? creditLimit : nil
         )
     }
 }

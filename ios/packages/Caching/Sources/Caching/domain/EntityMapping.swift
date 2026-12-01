@@ -42,7 +42,8 @@ extension FinanceAccount {
             name: entity.name ?? "",
             kind: AccountKind(rawValue: entity.type ?? "") ?? .checking,
             currency: entity.currency ?? "RUB",
-            initialBalance: entity.initialBalance?.doubleValue ?? 0
+            initialBalance: entity.initialBalance?.doubleValue ?? 0,
+            creditLimit: entity.creditLimit?.doubleValue
         )
     }
 
@@ -53,6 +54,7 @@ extension FinanceAccount {
         entity.type = kind.rawValue
         entity.currency = currency
         entity.initialBalance = NSDecimalNumber(value: initialBalance)
+        entity.creditLimit = creditLimit.map { NSDecimalNumber(value: $0) }
     }
 }
 

@@ -63,6 +63,11 @@ public enum AccountKind: String, Codable, CaseIterable, Sendable {
         self = AccountKind(rawValue: apiValue) ?? .checking
     }
 
+    /// only a credit card has a spending limit and a debt to show
+    public var isCreditCard: Bool {
+        self == .creditCard
+    }
+
     public var image: String {
         switch self {
         case .checking: return "building.columns"
@@ -84,6 +89,8 @@ public struct FinanceAccount: Identifiable, Codable, Hashable, Sendable {
     public var kind: AccountKind
     public var currency: String
     public var initialBalance: Double
+    /// maximum the issuer granted; only a credit card carries one
+    public var creditLimit: Double?
 
     public init(
         id: String,
@@ -91,7 +98,8 @@ public struct FinanceAccount: Identifiable, Codable, Hashable, Sendable {
         name: String,
         kind: AccountKind,
         currency: String,
-        initialBalance: Double
+        initialBalance: Double,
+        creditLimit: Double? = nil
     ) {
         self.id = id
         self.familyId = familyId
@@ -99,6 +107,46 @@ public struct FinanceAccount: Identifiable, Codable, Hashable, Sendable {
         self.kind = kind
         self.currency = currency
         self.initialBalance = initialBalance
+        self.creditLimit = kind.isCreditCard ? creditLimit : nil
+    }
+
+    /// the credit card view of the account at `balance`, `nil` for every other kind
+    public func creditPosition(balance: Double) -> CreditCardPosition? {
+        guard kind.isCreditCard else { return nil }
+        return CreditCardPosition(limit: creditLimit, balance: balance)
+    }
+}
+
+/// Where a credit card stands: how much of the granted limit is used and how much is left.
+/// The card balance follows the app convention (expenses are negative), so a debt is the
+/// negative balance and the available amount is what remains of the limit above it.
+public struct CreditCardPosition: Equatable, Sendable {
+    /// the limit the issuer granted, `nil` when the card has none recorded yet
+    public let limit: Double?
+    /// what is owed right now, always a positive amount
+    public let debt: Double
+
+    public init(limit: Double?, balance: Double) {
+        self.limit = limit
+        debt = max(0, -balance)
+    }
+
+    /// the part of the limit which can still be spent, `nil` without a recorded limit
+    public var available: Double? {
+        guard let limit else { return nil }
+        return limit - debt
+    }
+
+    /// share of the limit in use, clamped to `0...1` for the progress bar
+    public var usedFraction: Double {
+        guard let limit, limit > 0 else { return 0 }
+        return min(max(debt / limit, 0), 1)
+    }
+
+    /// the card is over its limit, for example after interest was posted
+    public var isOverLimit: Bool {
+        guard let limit else { return false }
+        return debt > limit
     }
 }
 

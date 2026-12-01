@@ -33,7 +33,9 @@ public class CreateAccountHandler(IAccountRelevantContext ctx, IValidator<IAccou
             Name = req.Name,
             Type = req.Type,
             Currency = req.Currency,
-            InitialBalance = req.InitialBalance
+            InitialBalance = req.InitialBalance,
+            // only a credit card has a limit, so every other kind stores none
+            CreditLimit = req.Type == AccountType.CreditCard ? req.CreditLimit : null
         };
         ctx.Accounts.Add(item);
         await ctx.SaveChangesAsync(ct);

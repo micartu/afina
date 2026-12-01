@@ -28,6 +28,9 @@ namespace AfinApp.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("CreditLimit")
+                        .HasColumnType("numeric");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasColumnType("text");

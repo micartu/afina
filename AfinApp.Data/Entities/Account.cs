@@ -16,6 +16,11 @@ public class Account
     public AccountType Type { get; set; }
     public string Currency { get; set; } = "RUB";
     public decimal InitialBalance { get; set; }
+    /// <summary>
+    /// Maximum amount the card issuer granted. Only meaningful for
+    /// <see cref="AccountType.CreditCard"/> and <c>null</c> for every other kind of account.
+    /// </summary>
+    public decimal? CreditLimit { get; set; }
 
     public ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
     public ICollection<Holding> Holdings { get; set; } = new List<Holding>(); // Only used if Type == Investment

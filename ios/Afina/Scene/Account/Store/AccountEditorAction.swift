@@ -12,6 +12,7 @@ enum AccountEditorAction {
     case kindChanged(AccountKind)
     case currencyChanged(String)
     case initialBalanceChanged(String)
+    case creditLimitChanged(String)
     case save
     case delete
     case cancel

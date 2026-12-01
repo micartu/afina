@@ -36,6 +36,7 @@ final class AccountEditorStore: Store, ObservableObject {
             state.kind = account.kind
             state.currency = account.currency
             state.initialBalanceText = Self.format(account.initialBalance)
+            state.creditLimitText = account.creditLimit.map(Self.format) ?? ""
         }
         // a new account joins the family of the accounts already cached
         state.familyId = state.familyId.isEmpty ? context.fallbackFamilyId : state.familyId
@@ -49,6 +50,7 @@ extension AccountEditorStore {
         switch action {
         case .appeared:
             loadFamilyIfNeeded()
+            loadTransactionsTotal()
 
         case let .nameChanged(name):
             state.name = name
@@ -61,6 +63,9 @@ extension AccountEditorStore {
 
         case let .initialBalanceChanged(text):
             state.initialBalanceText = text
+
+        case let .creditLimitChanged(text):
+            state.creditLimitText = text
 
         case .save:
             save()
@@ -87,6 +92,16 @@ private extension AccountEditorStore {
         }
     }
 
+    /// the credit card preview needs the sum of the operations of the account
+    @MainActor func loadTransactionsTotal() {
+        guard !state.isNew else { return }
+        Task { [cache, weak self, accountId = state.accountId] in
+            let transactions = await cache.loadTransactions(accountId: accountId)
+            guard let self else { return }
+            self.state.transactionsTotal = transactions.reduce(0) { $0 + $1.amount }
+        }
+    }
+
     @MainActor func save() {
         guard state.canSave else { return }
         state.isSaving = true
@@ -97,7 +112,8 @@ private extension AccountEditorStore {
             name: state.name.trimmingCharacters(in: .whitespaces),
             kind: state.kind,
             currency: state.currency,
-            initialBalance: state.initialBalance ?? 0
+            initialBalance: state.initialBalance ?? 0,
+            creditLimit: state.kind.isCreditCard ? state.creditLimit : nil
         )
         let isNew = state.isNew
         let dto = AccountDto(
@@ -106,7 +122,8 @@ private extension AccountEditorStore {
             name: account.name,
             type: ApiAccountType(kindName: account.kind.rawValue) ?? .checking,
             currency: account.currency,
-            initialBalance: account.initialBalance
+            initialBalance: account.initialBalance,
+            creditLimit: account.creditLimit
         )
 
         Task { [api, cache, weak self] in
@@ -128,7 +145,8 @@ private extension AccountEditorStore {
                     name: saved.name,
                     kind: AccountKind(apiValue: saved.type.kindName),
                     currency: saved.currency,
-                    initialBalance: saved.initialBalance
+                    initialBalance: saved.initialBalance,
+                    creditLimit: saved.creditLimit
                 ))
                 guard let self else { return }
                 self.state.isSaving = false
