@@ -104,6 +104,9 @@ private extension AccountEditorStore {
 
     @MainActor func save() {
         guard state.canSave else { return }
+        // the API service reads the family as a Guid, so an account created
+        // before any family is known can only be kept locally
+        let hasFamily = UUID(uuidString: state.familyId) != nil
         state.isSaving = true
 
         let account = FinanceAccount(
@@ -130,6 +133,20 @@ private extension AccountEditorStore {
             // the cache is written first so the account shows up immediately,
             // even when the API service is unreachable
             await cache.save(account: account)
+
+            guard hasFamily else {
+                guard let self else { return }
+                self.state.isSaving = false
+                self.coordinator.didFinish()
+                self.coordinator.presentAlert(
+                    CustomAlert(
+                        title: L10n.t("accounts.savedLocallyTitle"),
+                        message: L10n.t("accounts.noFamilyMessage"),
+                        buttons: [.cancelButton(title: L10n.t("common.ok"))]
+                    )
+                )
+                return
+            }
 
             do {
                 let saved: AccountDto = try await withCheckedThrowingContinuation { continuation in

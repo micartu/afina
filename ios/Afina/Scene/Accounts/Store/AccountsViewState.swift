@@ -27,6 +27,12 @@ struct AccountsViewState {
     var isEmpty: Bool {
         !isLoading && summaries.isEmpty
     }
+
+    /// The family a new account has to join: the one the cached accounts are in.
+    /// The API service takes a `Guid`, so an empty value cannot be sent.
+    var familyId: String {
+        summaries.first(where: { !$0.account.familyId.isEmpty })?.account.familyId ?? ""
+    }
 }
 
 struct AccountTransactionsState {

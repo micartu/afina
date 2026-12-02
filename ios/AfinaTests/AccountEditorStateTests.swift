@@ -8,6 +8,7 @@
 //
 
 @testable import Afina
+import AfinaNet
 import Caching
 import XCTest
 
@@ -98,5 +99,49 @@ final class AccountEditorStateTests: XCTestCase {
         state.creditLimitText = "1000"
 
         XCTAssertNil(state.creditPosition)
+    }
+
+    // MARK: family
+
+    /// A new account has to join the family of the accounts already cached: the
+    /// API service reads the family as a Guid and rejects an empty one with a 400.
+    func testTheFallbackFamilyIsWhatTheAccountsTabHandsOver() {
+        let familyId = "6F9619FF-8B86-D011-B42D-00C04FC964FF"
+        var summaries = [AccountSummary]()
+        summaries.append(AccountSummary(
+            account: FinanceAccount(
+                id: "acc-1",
+                familyId: familyId,
+                name: "Main",
+                kind: .checking,
+                currency: "EUR",
+                initialBalance: 0
+            ),
+            transactionsCount: 0,
+            balance: 0
+        ))
+
+        var state = AccountsViewState()
+        state.summaries = summaries
+
+        XCTAssertEqual(state.familyId, familyId)
+    }
+
+    /// With nothing cached there is no family to join, and the tab must not
+    /// invent one: an empty Guid is what the service rejects.
+    func testAnEmptyCacheHandsOverNoFamily() {
+        var state = AccountsViewState()
+        state.summaries = []
+
+        XCTAssertTrue(state.familyId.isEmpty)
+    }
+
+    /// The editor keeps the fallback it was given, so a statement imported
+    /// before the first sync cannot silently file everything under an empty family.
+    func testTheEditorTakesTheFallbackFamily() {
+        let context = AccountEditorContext(account: nil, fallbackFamilyId: "6F9619FF-8B86-D011-B42D-00C04FC964FF")
+
+        XCTAssertEqual(context.fallbackFamilyId, "6F9619FF-8B86-D011-B42D-00C04FC964FF")
+        XCTAssertTrue(AccountEditorContext(account: nil).fallbackFamilyId.isEmpty)
     }
 }

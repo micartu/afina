@@ -128,12 +128,24 @@ public protocol FinanceCache: AnyObject, Sendable {
     /// categories the API service assigns to a transaction; read-only locally
     func loadCategories() async -> [FinanceCategory]
     func replaceCategories(_ categories: [FinanceCategory]) async
+    /// stores a single category without touching the others
+    func save(category: FinanceCategory) async
+
+    /// Categories the user picked for imported statement rows.
+    /// They live in their own table so an import of one bank never touches
+    /// the categories or the records the app syncs with the API service.
+    func loadImportAssignments() async -> [FinanceImportAssignment]
+    func loadImportAssignments(provider: String) async -> [FinanceImportAssignment]
+    /// stores (or replaces) the assignment with the same id
+    func save(importAssignment: FinanceImportAssignment) async
     func deleteAccount(id: String) async
     /// stores a single account without touching the others
     func save(account: FinanceAccount) async
 
     /// saves the record locally and marks it as dirty
     func save(_ transaction: FinanceTransaction) async
+    /// saves several records at once: an import writes a whole statement
+    func save(transactions: [FinanceTransaction]) async
     /// hides the record from the UI and marks the deletion as pending
     func delete(id: String) async
 
@@ -211,6 +223,14 @@ public final class CoreDataFinanceCache: FinanceCache, @unchecked Sendable {
         }
     }
 
+    public func loadImportAssignments() async -> [FinanceImportAssignment] {
+        await importAssignments(predicate: nil)
+    }
+
+    public func loadImportAssignments(provider: String) async -> [FinanceImportAssignment] {
+        await importAssignments(predicate: NSPredicate(format: "provider == %@", provider))
+    }
+
     // MARK: writes
 
     public func replaceCategories(_ categories: [FinanceCategory]) async {
@@ -229,6 +249,30 @@ public final class CoreDataFinanceCache: FinanceCache, @unchecked Sendable {
             }
             if !touched.isEmpty {
                 try? ctx.addOrUpdate(touched)
+            }
+        }
+    }
+
+    public func save(category: FinanceCategory) async {
+        await perform { ctx in
+            if let entity = Self.first(CCategoryEntity.self, id: category.id, in: ctx) {
+                category.fill(entity)
+                try? ctx.addOrUpdate(entity)
+            } else if let entity: CCategoryEntity = try? ctx.create() {
+                category.fill(entity)
+                try? ctx.addOrUpdate(entity)
+            }
+        }
+    }
+
+    public func save(importAssignment: FinanceImportAssignment) async {
+        await perform { ctx in
+            if let entity = Self.first(CImportAssignmentEntity.self, id: importAssignment.id, in: ctx) {
+                importAssignment.fill(entity)
+                try? ctx.addOrUpdate(entity)
+            } else if let entity: CImportAssignmentEntity = try? ctx.create() {
+                importAssignment.fill(entity)
+                try? ctx.addOrUpdate(entity)
             }
         }
     }
@@ -315,6 +359,17 @@ public final class CoreDataFinanceCache: FinanceCache, @unchecked Sendable {
             guard let entity else { return }
             transaction.fill(entity)
             try? ctx.addOrUpdate(entity)
+        }
+    }
+
+    public func save(transactions: [FinanceTransaction]) async {
+        await perform { ctx in
+            for transaction in transactions {
+                let existing = Self.first(CTransactionEntity.self, id: transaction.id, in: ctx)
+                guard let entity = existing ?? (try? ctx.create()) else { continue }
+                transaction.fill(entity)
+                try? ctx.addOrUpdate(entity)
+            }
         }
     }
 
@@ -449,6 +504,16 @@ public final class CoreDataFinanceCache: FinanceCache, @unchecked Sendable {
 // MARK: - private helpers
 
 private extension CoreDataFinanceCache {
+    func importAssignments(predicate: NSPredicate?) async -> [FinanceImportAssignment] {
+        await perform { ctx in
+            let entities: [CImportAssignmentEntity]? = try? ctx.directFetch(
+                predicate: predicate,
+                sortDescriptors: [.init(key: "updatedAt", ascending: false)]
+            )
+            return (entities ?? []).compactMap { FinanceImportAssignment(entity: $0) }
+        }
+    }
+
     func transactions(predicate: NSPredicate?) async -> [FinanceTransaction] {
         let filter: NSPredicate = if let predicate {
             NSCompoundPredicate(andPredicateWithSubpredicates: [

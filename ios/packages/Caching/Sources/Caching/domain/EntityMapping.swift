@@ -135,3 +135,31 @@ extension FinanceCategory {
         entity.type = kind.rawValue
     }
 }
+
+// MARK: - Import assignment
+
+extension FinanceImportAssignment {
+    init?(entity: CImportAssignmentEntity?) {
+        guard let entity = entity,
+              let provider = entity.provider,
+              let matchKey = entity.matchKey,
+              let categoryId = entity.categoryId
+        else { return nil }
+        self.init(
+            provider: provider,
+            matchKey: matchKey,
+            categoryId: categoryId,
+            categoryName: entity.categoryName ?? "",
+            updatedAt: entity.updatedAt ?? .distantPast
+        )
+    }
+
+    func fill(_ entity: CImportAssignmentEntity) {
+        entity.id = id
+        entity.provider = provider
+        entity.matchKey = matchKey
+        entity.categoryId = categoryId
+        entity.categoryName = categoryName
+        entity.updatedAt = updatedAt
+    }
+}

@@ -49,7 +49,9 @@ final class TabBarCoordinator: ObservableObject {
             sync: sync,
             preferences: preferences,
             language: language,
-            auth: auth
+            auth: auth,
+            cache: cache,
+            api: api
         )
 
         // the sign-out lives in the settings tab

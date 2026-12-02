@@ -97,7 +97,9 @@ private extension SettingsViewStoreTests {
             sync: makeSync(),
             preferences: SyncPreferences(storage: makeStorage()),
             language: LanguagePreferences(storage: makeStorage()),
-            auth: makeAuth()
+            auth: makeAuth(),
+            cache: makeCache(),
+            api: makeApi()
         )
     }
 
@@ -107,12 +109,24 @@ private extension SettingsViewStoreTests {
             coordinator: coordinator ?? makeCoordinator(),
             sync: makeSync(),
             preferences: SyncPreferences(storage: makeStorage()),
-            auth: auth
+            auth: auth,
+            cache: makeCache(),
+            api: makeApi()
         )
     }
 
+    func makeCache() -> FinanceCache {
+        CoreDataFinanceCache(storage: Caching.Module.initializeInMemory())
+    }
+
     func makeSync() -> SyncService {
-        SyncService(cache: CoreDataFinanceCache(), remote: FailingRemote())
+        SyncService(cache: makeCache(), remote: FailingRemote())
+    }
+
+    /// The import section of the settings only needs a service to hand to the
+    /// review screen, so a service over the local configuration is enough.
+    func makeApi() -> FinanceApiService {
+        FinanceApiService(config: .local, auth: makeAuth())
     }
 
     /// A throwaway suite per test, so the stored switches stay untouched.

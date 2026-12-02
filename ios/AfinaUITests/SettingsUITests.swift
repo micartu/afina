@@ -57,4 +57,31 @@ final class SettingsUITests: XCTestCase {
         )
         XCTAssertFalse(app.tabBars.firstMatch.exists, "the tab bar is still on screen")
     }
+
+    /// The import of a statement starts from Settings: a bank picker and the
+    /// button which opens the file browser.
+    @MainActor
+    func testTheImportSectionLivesInTheSettingsTab() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-afina-demo-data", "-afina.interface.language", "en"]
+        app.launch()
+
+        let settingsTab = app.tabBars.buttons["Settings"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "the app did not start")
+        settingsTab.tap()
+
+        let importButton = app.buttons["settings.importData"]
+        XCTAssertTrue(importButton.waitForExistence(timeout: 10), "the import button is missing from the Settings tab")
+
+        // the section sits at the bottom of the form, so it is scrolled into view
+        app.swipeUp()
+        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "the import button is not on screen")
+        XCTAssertTrue(importButton.isHittable, "the import button is not reachable")
+        XCTAssertTrue(importButton.label.contains("Import statement"), "the import button has no title: \(importButton.label)")
+
+        // the picker starts with the single supported bank
+        let provider = app.buttons["settings.importProvider"]
+        XCTAssertTrue(provider.waitForExistence(timeout: 5), "the bank picker is missing")
+        XCTAssertTrue(provider.label.contains("Bank") || provider.label.contains("Sber"), "the bank picker has no title: \(provider.label)")
+    }
 }

@@ -77,8 +77,59 @@ struct SettingsView: View {
             Section("settings.language") {
                 LanguagePicker(selected: language.languageIdentifier) { language.select($0) }
             }
+
+            Section {
+                Picker("settings.importProvider", selection: Binding(
+                    get: { store.state.importProvider },
+                    set: { store.send(.importProviderChanged($0)) }
+                )) {
+                    ForEach(ImportProvider.allCases) { provider in
+                        Text(verbatim: provider.title).tag(provider)
+                    }
+                }
+                .accessibilityIdentifier("settings.importProvider")
+
+                Button {
+                    store.send(.importTapped)
+                } label: {
+                    HStack {
+                        if store.state.isReadingImportFile {
+                            ProgressView()
+                        }
+                        Text(store.state.isReadingImportFile
+                            ? L10n.t("settings.importing")
+                            : L10n.t("settings.importData"))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .disabled(store.state.isReadingImportFile)
+                .accessibilityIdentifier("settings.importData")
+            } header: {
+                Text("settings.import")
+            } footer: {
+                Text("settings.importHint")
+            }
         }
         .onAppear { store.send(.appeared) }
+        .fileImporter(
+            isPresented: Binding(
+                get: { store.state.isPickingImportFile },
+                set: { if !$0 { store.send(.importCancelled) } }
+            ),
+            allowedContentTypes: store.state.importProvider.contentTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case let .success(urls):
+                guard let url = urls.first else {
+                    store.send(.importCancelled)
+                    return
+                }
+                store.send(.importFilePicked(url))
+            case .failure:
+                store.send(.importCancelled)
+            }
+        }
         .navigationTitle(L10n.t("tab.settings"))
 #endif
     }

@@ -135,6 +135,8 @@ enum DebugSeeder {
         #endif
     }
 
+    /// `-afina-importprobe` reads the Sber statement bundled for the Simulator,
+    /// files it the way the review screen does and reports what landed in the
     static func runSelfTest(cache: FinanceCache) async {
         let accounts = await cache.loadAccounts()
         guard let account = accounts.first else {

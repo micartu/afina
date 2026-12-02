@@ -22,18 +22,24 @@ final class SettingsViewStore: Store, ObservableObject {
     private let sync: SyncService
     private let preferences: SyncPreferences
     private let auth: AuthService
+    private let cache: FinanceCache
+    private let api: FinanceApiService
 
     @MainActor
     init(
         coordinator: SettingsCoordinator,
         sync: SyncService,
         preferences: SyncPreferences,
-        auth: AuthService
+        auth: AuthService,
+        cache: FinanceCache,
+        api: FinanceApiService
     ) {
         self.coordinator = coordinator
         self.sync = sync
         self.preferences = preferences
         self.auth = auth
+        self.cache = cache
+        self.api = api
         self.syncEnabled = preferences.syncEnabled
         self.state.lastSync = preferences.lastSyncDate
         self.state.user = auth.currentUser?.displayName
@@ -61,6 +67,19 @@ extension SettingsViewStore {
 
         case .logoutTapped:
             confirmLogout()
+
+        case let .importProviderChanged(provider):
+            state.importProvider = provider
+
+        case .importTapped:
+            state.isPickingImportFile = true
+
+        case .importCancelled:
+            state.isPickingImportFile = false
+
+        case let .importFilePicked(url):
+            state.isPickingImportFile = false
+            readImportFile(url)
         }
     }
 }
@@ -87,6 +106,53 @@ private extension SettingsViewStore {
         state.lastSync = preferences.lastSyncDate
         state.user = auth.currentUser?.displayName
         state.isSyncing = false
+    }
+
+    /// A picked statement is read here, before the review screen opens: a file
+    /// the parser cannot make sense of has to fail next to the settings, not
+    /// behind a sheet.
+    @MainActor func readImportFile(_ url: URL) {
+        guard !state.isReadingImportFile else { return }
+        state.isReadingImportFile = true
+
+        let provider = state.importProvider
+        Task { [cache, weak self] in
+            defer { url.stopAccessingSecurityScopedResource() }
+            let accessed = url.startAccessingSecurityScopedResource()
+            if !accessed {
+                // the picker of a sandboxed app hands the file out with a
+                // scoped permission; without it the read below fails with a
+                // permission error which is better than silently doing nothing
+                _ = url.startAccessingSecurityScopedResource()
+            }
+
+            let accounts = await cache.loadAccounts()
+            guard let self else { return }
+
+            do {
+                let statement = try provider.parse(url: url)
+                guard let account = accounts.first else {
+                    throw StatementImportError.emptyAccount
+                }
+                self.state.importAccount = account
+                self.state.isReadingImportFile = false
+                self.coordinator.openImportReview(
+                    ImportReviewContext(
+                        provider: provider,
+                        statement: statement,
+                        accountId: account.id
+                    )
+                )
+            } catch {
+                self.state.isReadingImportFile = false
+                self.coordinator.presentAlert(
+                    CustomAlert.ok(
+                        title: L10n.t("import.failedTitle"),
+                        message: error.localizedDescription
+                    )
+                )
+            }
+        }
     }
 
     /// The cache stays on the device, so the confirmation says so.

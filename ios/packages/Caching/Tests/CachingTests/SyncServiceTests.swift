@@ -69,6 +69,27 @@ private actor MemoryCache: FinanceCache {
 
     func replaceCategories(_ categories: [FinanceCategory]) async {}
 
+    func save(category: FinanceCategory) async {}
+
+    func save(transactions: [FinanceTransaction]) async {
+        for record in transactions {
+            await save(record)
+        }
+    }
+
+    var importAssignments: [FinanceImportAssignment] = []
+
+    func loadImportAssignments() async -> [FinanceImportAssignment] { importAssignments }
+
+    func loadImportAssignments(provider: String) async -> [FinanceImportAssignment] {
+        importAssignments.filter { $0.provider == provider }
+    }
+
+    func save(importAssignment: FinanceImportAssignment) async {
+        importAssignments.removeAll { $0.id == importAssignment.id }
+        importAssignments.append(importAssignment)
+    }
+
     func replaceUsers(_ users: [FinanceUser]) async { self.users = users }
 
     func save(user: FinanceUser) async {

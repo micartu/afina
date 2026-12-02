@@ -24,6 +24,7 @@ struct SettingsMacLayout: View {
             VStack(alignment: .leading, spacing: 22) {
                 accountSection
                 syncSection
+                importSection
                 languageSection
             }
             .padding(.horizontal, 24)
@@ -34,6 +35,25 @@ struct SettingsMacLayout: View {
         .background(windowBackground)
         .navigationTitle(L10n.t("tab.settings"))
         .onAppear { store.send(.appeared) }
+        .fileImporter(
+            isPresented: Binding(
+                get: { store.state.isPickingImportFile },
+                set: { if !$0 { store.send(.importCancelled) } }
+            ),
+            allowedContentTypes: store.state.importProvider.contentTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case let .success(urls):
+                guard let url = urls.first else {
+                    store.send(.importCancelled)
+                    return
+                }
+                store.send(.importFilePicked(url))
+            case .failure:
+                store.send(.importCancelled)
+            }
+        }
     }
 }
 
@@ -126,6 +146,67 @@ private extension SettingsMacLayout {
             rowDivider
 
             Text("settings.syncHint")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+        }
+    }
+
+    @ViewBuilder var importSection: some View {
+        card("settings.import", systemImage: "square.and.arrow.down", tint: .teal) {
+            HStack(spacing: 10) {
+                badge(systemImage: "building.columns", tint: .teal)
+                Text("settings.importProvider")
+                    .font(.system(size: 13))
+                Spacer(minLength: 16)
+                Picker("settings.importProvider", selection: Binding(
+                    get: { store.state.importProvider },
+                    set: { store.send(.importProviderChanged($0)) }
+                )) {
+                    ForEach(ImportProvider.allCases) { provider in
+                        Text(verbatim: provider.title).tag(provider)
+                    }
+                }
+                .labelsHidden()
+                .frame(maxWidth: 180)
+                .accessibilityIdentifier("settings.importProvider")
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+
+            rowDivider
+
+            Button {
+                store.send(.importTapped)
+            } label: {
+                HStack(spacing: 10) {
+                    if store.state.isReadingImportFile {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(width: 22, height: 22)
+                    } else {
+                        badge(systemImage: "square.and.arrow.down", tint: .teal)
+                    }
+                    Text(store.state.isReadingImportFile
+                        ? L10n.t("settings.importing")
+                        : L10n.t("settings.importData"))
+                        .font(.system(size: 13, weight: .medium))
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(store.state.isReadingImportFile)
+            .accessibilityIdentifier("settings.importData")
+
+            rowDivider
+
+            Text("settings.importHint")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

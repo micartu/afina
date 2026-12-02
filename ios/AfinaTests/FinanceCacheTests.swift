@@ -217,4 +217,62 @@ final class FinanceCacheTests: XCTestCase {
         XCTAssertEqual(stats.accounts, 1)
         XCTAssertEqual(stats.pending, 1)
     }
+
+    // MARK: import assignments
+
+    /// The categories picked while importing a statement live in their own table:
+    /// they must survive a re-import and must not be touched by the sync.
+    func testAnImportAssignmentIsRememberedPerProvider() async {
+        await cache.save(importAssignment: FinanceImportAssignment(
+            provider: "sber",
+            matchKey: "перевод в gazprombank. операция по счету ****4508",
+            categoryId: "cat-1",
+            categoryName: "Transfers"
+        ))
+        await cache.save(importAssignment: FinanceImportAssignment(
+            provider: "other",
+            matchKey: "same description",
+            categoryId: "cat-2",
+            categoryName: "Other"
+        ))
+
+        let sber = await cache.loadImportAssignments(provider: "sber")
+        let all = await cache.loadImportAssignments()
+        XCTAssertEqual(sber.map(\.categoryId), ["cat-1"], "the provider filter lost the assignment")
+        XCTAssertEqual(all.count, 2, "an assignment of another provider leaked away")
+    }
+
+    func testSavingAnAssignmentTwiceReplacesIt() async {
+        await cache.save(importAssignment: FinanceImportAssignment(
+            provider: "sber",
+            matchKey: "перевод в gazprombank",
+            categoryId: "cat-1",
+            categoryName: "Transfers"
+        ))
+        await cache.save(importAssignment: FinanceImportAssignment(
+            provider: "sber",
+            matchKey: "перевод в gazprombank",
+            categoryId: "cat-2",
+            categoryName: "Bank fees"
+        ))
+
+        let stored = await cache.loadImportAssignments()
+        XCTAssertEqual(stored.count, 1, "the same description was stored twice")
+        XCTAssertEqual(stored.first?.categoryId, "cat-2", "the newer assignment did not win")
+    }
+
+    /// a sync replaces the categories, the assignments have to stay usable
+    func testAssignmentsSurviveACategorySync() async {
+        await cache.save(importAssignment: FinanceImportAssignment(
+            provider: "sber",
+            matchKey: "перевод в gazprombank",
+            categoryId: "cat-1",
+            categoryName: "Transfers"
+        ))
+        await cache.replaceCategories([FinanceCategory(id: "cat-1", name: "Transfers")])
+        await cache.replaceCategories([])
+
+        let stored = await cache.loadImportAssignments()
+        XCTAssertEqual(stored.count, 1, "the sync dropped the remembered categories")
+    }
 }

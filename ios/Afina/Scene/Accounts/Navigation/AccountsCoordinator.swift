@@ -80,7 +80,7 @@ extension AccountsCoordinator {
 
     /// opens the account dialog; `account == nil` adds a new one
     func openAccountEditor(_ account: FinanceAccount?) {
-        let context = AccountEditorContext(account: account)
+        let context = AccountEditorContext(account: account, fallbackFamilyId: store.state.familyId)
         let coordinator = AccountEditorCoordinator(
             cache: cache,
             api: api,

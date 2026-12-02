@@ -183,6 +183,9 @@ private extension AppCoordinator {
             if DebugSeeder.isSelfTest {
                 await DebugSeeder.runSelfTest(cache: cache)
             }
+            if DebugSeeder.isImportProbe {
+                await DebugSeeder.runImportProbe(cache: cache)
+            }
             await MainActor.run {
                 self.tabBarCoordinator?.reloadAll()
             }
