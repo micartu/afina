@@ -6,6 +6,7 @@ mod date;
 mod filters;
 mod import;
 mod report;
+mod sber;
 
 use std::process::ExitCode;
 
@@ -28,6 +29,8 @@ Usage: afina [OPTIONS]
        afina whoami
        afina --balance [ACCOUNT]
        afina --import FILE.csv [--dry-run]
+       afina --import-sber FILE.pdf --to_account ACCOUNT [--dry-run]
+       afina --import-sber FILE.pdf [--dry-run]   (account `Sber PDF`)
 
 Summarises the family's transactions for a period: expenses grouped by category
 (largest first), then incomes, then the net result.
@@ -56,8 +59,21 @@ Importing a bank CSV export:
                                  become income/expense, `Transfer In`/`Transfer Out`
                                  pairs are merged into transfers, and rows that
                                  duplicate an existing transaction are skipped
-  --dry-run                      with --import: validate the file and show what would
-                                 be sent, without uploading anything
+  --dry-run                      with --import/--import-sber: validate the file and
+                                 show what would be sent, without uploading anything
+
+Importing a Sberbank PDF statement:
+  --import-sber PATH             read a «Выписка по платёжному счёту» PDF and import
+                                 it: every movement is rewritten as a CSV row and
+                                 uploaded through the same import endpoint
+  --to_account ACCOUNT           with --import-sber: the account the statement belongs
+                                 to. Matched by name (exact first, then a unique
+                                 substring) like `--balance`; created if missing.
+                                 Defaults to `Sber PDF`
+  --sber-transfers               with --import-sber: import each movement as a two-leg
+                                 transfer between the account above and a transfer
+                                 counterpart instead of income/expense; use it when the
+                                 statement only mirrors another account's activity
   -h, --help                     print this help
   -V, --version                  print the version
 
@@ -81,6 +97,7 @@ Examples:
   afina --filter user=~Anna
   afina --import ~/Downloads/export.csv
   afina --import export.csv --dry-run
+  afina --import-sber sber.pdf --to_account Cash
 
 Configuration:
   Settings are stored in ~/.config/afina/cli.saved (override with $AFINA_CLI_CONFIG).
@@ -100,6 +117,12 @@ struct Cli {
     /// Set by `--balance [ACCOUNT]`; the inner value is the account query, if any.
     balance_account: Option<String>,
     import_path: Option<std::path::PathBuf>,
+    /// Set by `--import-sber PATH`.
+    sber_path: Option<std::path::PathBuf>,
+    /// Set by `--to_account NAME`; defaults to [`sber::PDF_ACCOUNT`].
+    to_account: Option<String>,
+    /// Set by `--sber-transfers`.
+    sber_transfers: bool,
     dry_run: bool,
     no_refresh: bool,
     verbose: bool,
@@ -117,6 +140,7 @@ enum Command {
     Report,
     Balance,
     Import,
+    SberImport,
     Login,
     Logout,
     Config,
@@ -236,6 +260,50 @@ fn run() -> Result<(), String> {
                 }
             }
         }
+        Command::SberImport => {
+            // The PDF is converted to the CSV the API already understands, so a Sber
+            // statement goes through exactly the same importer as a CSV export.
+            let path = cli.sber_path.clone().ok_or_else(|| {
+                "--import-sber requires a PDF file, e.g. `afina --import-sber sber.pdf`".to_string()
+            })?;
+            let statement = sber::load(&path)?;
+            let account = cli
+                .to_account
+                .clone()
+                .unwrap_or_else(|| sber::PDF_ACCOUNT.to_string());
+
+            // Transfers need a counterpart account; without one the movement would be
+            // stored as a plain expense and lose its other side.
+            let counterpart = if cli.sber_transfers {
+                format!("{account} (перевод)")
+            } else {
+                String::new()
+            };
+            let csv = statement.to_csv(&account, &counterpart, cli.sber_transfers);
+
+            if cli.dry_run {
+                println!("{}", sber::describe(&statement));
+                println!("  account: {account}");
+                if cli.sber_transfers {
+                    println!("  mode: transfers (both legs, counterpart {counterpart})");
+                } else {
+                    println!("  mode: income/expense");
+                }
+                println!("\n{csv}");
+                println!("dry run: nothing was uploaded");
+            } else {
+                eprintln!("{}", sber::describe(&statement));
+                eprintln!("  account: {account}");
+                let result = with_api(&mut settings, &cli, |api| api.import_csv(&csv))?;
+                print!("{}", import::render(&result));
+                if !result.is_clean() {
+                    return Err(format!(
+                        "{} row(s) could not be imported",
+                        result.errors.len()
+                    ));
+                }
+            }
+        }
         Command::Report => {
             let today = CivilDate::today();
             let start = cli.start.unwrap_or_else(|| today.first_of_month());
@@ -344,6 +412,20 @@ fn parse_args(args: Vec<String>) -> Result<ParseOutcome, String> {
                 cli.import_path = Some(std::path::PathBuf::from(raw));
                 set_command(&mut cli, Command::Import)?;
             }
+            "--import-sber" => {
+                let raw = take_value(&flag, &mut iter)?;
+                cli.sber_path = Some(std::path::PathBuf::from(raw));
+                set_command(&mut cli, Command::SberImport)?;
+            }
+            "--to_account" | "--to-account" => {
+                let raw = take_value(&flag, &mut iter)?;
+                let raw = raw.trim().to_string();
+                if raw.is_empty() {
+                    return Err(format!("option {flag} requires a non-empty account name"));
+                }
+                cli.to_account = Some(raw);
+            }
+            "--sber-transfers" => cli.sber_transfers = true,
             // `--balance` shows every account; a following non-flag argument (or
             // `--balance=ACCOUNT`) narrows it down to that account.
             "--balance" | "-b" | "balances" => {
@@ -440,6 +522,7 @@ impl Command {
             Command::Report => "report",
             Command::Balance => "balance",
             Command::Import => "import",
+            Command::SberImport => "import-sber",
             Command::Login => "login",
             Command::Logout => "logout",
             Command::Config => "config",
@@ -774,7 +857,12 @@ mod tests {
 
     #[test]
     fn balance_without_account_lists_everything() {
-        for args in [vec!["--balance"], vec!["-b"], vec!["balance"], vec!["balances"]] {
+        for args in [
+            vec!["--balance"],
+            vec!["-b"],
+            vec!["balance"],
+            vec!["balances"],
+        ] {
             let cli = parse(&args).unwrap();
             assert_eq!(cli.command, Some(Command::Balance), "{args:?}");
             assert_eq!(cli.balance_account, None, "{args:?}");

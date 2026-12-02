@@ -76,6 +76,10 @@ of the current token, `afina logout` drops the tokens.
 | `--group:category`               | group rows by category — **default** |
 | `--group:account`                | group rows by account (`--group account` / `--group=account` also work) |
 | `-b`, `--balance [ACCOUNT]`      | show the balance of every account, or of `ACCOUNT` only |
+| `--import-sber FILE.pdf`         | import a Sberbank «Выписка по платёжному счёту» PDF statement |
+| `--to_account ACCOUNT`           | with `--import-sber`: the account the statement belongs to (default `Sber PDF`) |
+| `--sber-transfers`               | with `--import-sber`: import every movement as a two-leg transfer |
+| `--dry-run`                      | with `--import*`: validate the file and print the CSV instead of uploading |
 | `--no-refresh`                   | never refresh/log in automatically |
 | `afina config [options]`         | show settings; with `--api-url/--auth-url/--realm/--client-id/--client-secret` persist new ones |
 | `afina login / logout / whoami`  | token management |
@@ -103,6 +107,35 @@ afina --filter user=Anna --filter category=~Food     # who spent on food
 afina --balance                                     # every account
 afina --balance Credit                              # just one account
 ```
+
+## Importing a Sberbank statement
+
+`afina --import-sber FILE.pdf` reads a Sberbank «Выписка по платёжному счёту»
+statement and uploads it through `POST /api/transactions/import`, the same endpoint
+`--import` uses. The PDF is parsed by the CLI itself and converted to the CSV the
+importer understands, so the server needs no PDF support.
+
+```sh
+afina --import-sber sber.pdf --dry-run                # parse and print the CSV only
+afina --import-sber sber.pdf --to_account Cash        # upload to the "Cash" account
+afina --import-sber sber.pdf --sber-transfers         # every movement as a transfer
+```
+
+`--to_account` names the account the rows are booked on; it defaults to `Sber PDF`.
+The account is resolved by the importer, so the name must already exist or be
+creatable by the usual rules (a new name simply creates a new account).
+
+By default every movement becomes a single income or expense row, with the Sber
+category folded into the description (`Перевод СБП · Перевод в …`). With
+`--sber-transfers` each movement instead becomes a *pair* of legs — `Transfer Out`
+from one account and `Transfer In` to the counterpart `ACCOUNT (перевод)` — which
+the importer pairs by amount and date and then links. Use it when the statement
+describes money moving between two of your own accounts.
+
+The parser reads the value dates, the times, the categories, the amounts and the
+description that continues on the line below each movement, plus the holder, the
+account number and the period from the header. Rows it cannot read are reported as
+warnings and skipped rather than silently dropped.
 
 ## Account balances
 

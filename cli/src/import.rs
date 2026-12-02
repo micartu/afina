@@ -104,11 +104,7 @@ pub fn load(path: &Path) -> Result<CsvDocument, String> {
         text,
         data_rows,
         columns,
-        warnings: transfer_warnings(
-            &lines[header_index + 1..],
-            header_index + 2,
-            &lowered,
-        ),
+        warnings: transfer_warnings(&lines[header_index + 1..], header_index + 2, &lowered),
     })
 }
 
@@ -227,7 +223,10 @@ fn transfer_marker(cell: &str) -> Option<&'static str> {
 
 /// Whole days between two ISO dates (`YYYY-MM-DD`); `i64::MAX` when they cannot be parsed.
 fn days_between(a: &str, b: &str) -> i64 {
-    match (crate::api::transaction_day(a), crate::api::transaction_day(b)) {
+    match (
+        crate::api::transaction_day(a),
+        crate::api::transaction_day(b),
+    ) {
         (Some(x), Some(y)) => (x.to_unix_days() - y.to_unix_days()).abs(),
         _ => i64::MAX,
     }
@@ -498,7 +497,8 @@ category,parent,payee,location,project,notes";
     fn warns_about_an_unpaired_transfer_leg() {
         let path = write_temp(
             "unpaired.csv",
-            format!("{HEADER}\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,,Transfer Out,No project,\n").as_bytes(),
+            format!("{HEADER}\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,,Transfer Out,No project,\n")
+                .as_bytes(),
         );
         let doc = load(&path).unwrap();
         assert_eq!(doc.warnings.len(), 1);
