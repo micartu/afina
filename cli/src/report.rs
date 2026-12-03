@@ -738,6 +738,8 @@ mod tests {
             id: id.into(),
             owner_id: "kc-subject".into(),
             name: name.into(),
+            kind: "Expense".into(),
+            hex_color: "#64748b".into(),
         }
     }
 

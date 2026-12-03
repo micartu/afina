@@ -237,7 +237,9 @@ pub fn now_unix() -> i64 {
         .unwrap_or(0)
 }
 
-fn config_dir() -> PathBuf {
+/// `~/.config/afina` (`$XDG_CONFIG_HOME/afina`). Shared with the SQLite store, which
+/// keeps `afina.db` next to `cli.saved`.
+pub fn config_dir() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
         if !xdg.trim().is_empty() {
             return PathBuf::from(xdg).join("afina");

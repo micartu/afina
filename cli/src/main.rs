@@ -7,17 +7,21 @@ mod filters;
 mod import;
 mod report;
 mod sber;
+mod store;
+mod sync;
+mod transaction;
 
 use std::process::ExitCode;
 
-use api::{Api, ApiError, Category, Transaction, User};
+use api::Api;
 use auth::{
     agent, base64url_decode, login_with_password, read_line, read_password, RefreshOutcome,
 };
-use config::{now_unix, Settings, API_URL_ENV, AUTH_URL_ENV, CONFIG_ENV};
+use config::{now_unix, Settings};
 use date::CivilDate;
 use filters::{Field, Filters};
 use report::GroupBy;
+use store::Store;
 
 const USAGE: &str = "\
 Usage: afina [OPTIONS]
@@ -31,6 +35,14 @@ Usage: afina [OPTIONS]
        afina --import FILE.csv [--dry-run]
        afina --import-sber FILE.pdf --to_account ACCOUNT [--dry-run]
        afina --import-sber FILE.pdf [--dry-run]   (account `Sber PDF`)
+       afina --sync
+       afina --status
+
+Works on a local SQLite database (~/.config/afina/afina.db) and never touches the
+network unless you ask it to. `--import` and `--import-sber` only write locally;
+`--sync` is the one command that talks to the server, reconciling both sides so the
+local database and the cloud end up with the same records. Reports, balances and filters always read the local database, so they
+work offline and are instant.
 
 Summarises the family's transactions for a period: expenses grouped by category
 (largest first), then incomes, then the net result.
@@ -53,19 +65,23 @@ Account balances:
                                  do not apply. ACCOUNT is matched by name (exact
                                  first, then a unique substring); `afina balance`
                                  and `--balance=ACCOUNT` work as well
+  --show_empty                   with --balance: also list accounts whose balance is
+                                 zero (to the cent). Without it, empty accounts are
+                                 hidden
 
 Importing a bank CSV export:
-  --import PATH                  upload PATH to POST /api/transactions/import; rows
-                                 become income/expense, `Transfer In`/`Transfer Out`
-                                 pairs are merged into transfers, and rows that
-                                 duplicate an existing transaction are skipped
+  --import PATH                  store PATH in the local database; rows become
+                                 income/expense, `Transfer In`/`Transfer Out` pairs
+                                 are merged into transfers, and rows that duplicate
+                                 an existing transaction are skipped. Nothing is
+                                 uploaded until `--sync`
   --dry-run                      with --import/--import-sber: validate the file and
-                                 show what would be sent, without uploading anything
+                                 show what would be stored, without writing anything
 
 Importing a Sberbank PDF statement:
   --import-sber PATH             read a «Выписка по платёжному счёту» PDF and import
                                  it: every movement is rewritten as a CSV row and
-                                 uploaded through the same import endpoint
+                                 stored by the same local importer as `--import`
   --to_account ACCOUNT           with --import-sber: the account the statement belongs
                                  to. Matched by name (exact first, then a unique
                                  substring) like `--balance`; created if missing.
@@ -74,6 +90,18 @@ Importing a Sberbank PDF statement:
                                  transfer between the account above and a transfer
                                  counterpart instead of income/expense; use it when the
                                  statement only mirrors another account's activity
+  --sync                         exchange missing records with the API service in both
+                                 directions: first download everything the cloud has
+                                 and this database lacks (accounts, categories, users,
+                                 transactions), then upload every local row that is not
+                                 on the server yet and mark it synced. Uses the access
+                                 token stored in cli.saved, refreshing it from the
+                                 stored refresh token when it expired; if that fails
+                                 too, you are asked to sign in again with username and
+                                 password. Re-running is safe: rows keep their ids and
+                                 an interrupted sync resumes where it stopped
+  --status                       show what the local database holds and how many rows
+                                 still wait for `--sync`
   -h, --help                     print this help
   -V, --version                  print the version
 
@@ -90,6 +118,7 @@ Examples:
   afina --group:account
   afina --balance
   afina --balance Credit
+  afina --balance --show_empty
   afina -sd 01.01.2026 -se 31.01.2026
   afina --filter account=~Credit
   afina --filter account=Credit --filter category=~Food
@@ -98,9 +127,13 @@ Examples:
   afina --import ~/Downloads/export.csv
   afina --import export.csv --dry-run
   afina --import-sber sber.pdf --to_account Cash
+  afina --status
+  afina --sync
 
 Configuration:
   Settings are stored in ~/.config/afina/cli.saved (override with $AFINA_CLI_CONFIG).
+  Data lives in ~/.config/afina/afina.db (override with $AFINA_CLI_DB, or point
+  $XDG_CONFIG_HOME elsewhere).
   Environment: $AFINA_CLI_API_URL, $AFINA_CLI_AUTH_URL adjust the endpoints.
   Credentials may also come from $AFINA_USERNAME / $AFINA_PASSWORD.
 ";
@@ -116,6 +149,8 @@ struct Cli {
     filters: Filters,
     /// Set by `--balance [ACCOUNT]`; the inner value is the account query, if any.
     balance_account: Option<String>,
+    /// Set by `--show_empty`: keep accounts whose balance is zero in `--balance`.
+    show_empty: bool,
     import_path: Option<std::path::PathBuf>,
     /// Set by `--import-sber PATH`.
     sber_path: Option<std::path::PathBuf>,
@@ -141,6 +176,8 @@ enum Command {
     Balance,
     Import,
     SberImport,
+    Sync,
+    Status,
     Login,
     Logout,
     Config,
@@ -234,30 +271,27 @@ fn run() -> Result<(), String> {
             print_token_info(&settings);
         }
         Command::Import => {
+            // The CSV becomes local rows; nothing is uploaded until `--sync`.
+            let path = cli
+                .import_path
+                .as_deref()
+                .unwrap_or(std::path::Path::new(""));
+            let doc = import::load(path)?;
+            eprintln!("{}", import::describe(&doc));
+
+            let store = Store::open()?;
+            let result = import::import(&doc, &store, cli.dry_run)?;
+            print!("{}", import::render(&result));
             if cli.dry_run {
-                // Validate without uploading: no token, no network, no side effects.
-                let path = cli
-                    .import_path
-                    .as_deref()
-                    .unwrap_or(std::path::Path::new(""));
-                let doc = import::load(path)?;
-                println!("{}", import::describe(&doc));
-                println!("dry run: nothing was uploaded");
+                println!("dry run: nothing was written to {}", store.display_path());
             } else {
-                let doc = import::load(
-                    cli.import_path
-                        .as_deref()
-                        .unwrap_or(std::path::Path::new("")),
-                )?;
-                eprintln!("{}", import::describe(&doc));
-                let result = with_api(&mut settings, &cli, |api| api.import_csv(&doc.text))?;
-                print!("{}", import::render(&result));
-                if !result.is_clean() {
-                    return Err(format!(
-                        "{} row(s) could not be imported",
-                        result.errors.len()
-                    ));
-                }
+                print_pending_hint(&store);
+            }
+            if !result.is_clean() {
+                return Err(format!(
+                    "{} row(s) could not be imported",
+                    result.errors.len()
+                ));
             }
         }
         Command::SberImport => {
@@ -290,12 +324,16 @@ fn run() -> Result<(), String> {
                     println!("  mode: income/expense");
                 }
                 println!("\n{csv}");
-                println!("dry run: nothing was uploaded");
+                println!("dry run: nothing was written");
             } else {
                 eprintln!("{}", sber::describe(&statement));
                 eprintln!("  account: {account}");
-                let result = with_api(&mut settings, &cli, |api| api.import_csv(&csv))?;
+                // The generated CSV goes through the same local importer as a bank export.
+                let store = Store::open()?;
+                let doc = import::from_text(&csv, &path)?;
+                let result = import::import(&doc, &store, false)?;
                 print!("{}", import::render(&result));
+                print_pending_hint(&store);
                 if !result.is_clean() {
                     return Err(format!(
                         "{} row(s) could not be imported",
@@ -312,7 +350,17 @@ fn run() -> Result<(), String> {
                 return Err(format!("start date {start} is after end date {end}"));
             }
 
-            let (transactions, accounts, categories, users) = fetch_all(&mut settings, &cli)?;
+            // Everything is read from the local database; `--sync` is what fills it.
+            let store = Store::open()?;
+            let transactions = store.transactions()?;
+            let accounts = store.accounts()?;
+            let categories = store.categories()?;
+            // Only needed to resolve `--filter user=...` to a name.
+            let users = if cli.filters.uses(Field::User) {
+                store.users()?
+            } else {
+                Vec::new()
+            };
             let report = report::build(
                 &transactions,
                 &accounts,
@@ -336,12 +384,44 @@ fn run() -> Result<(), String> {
                     "note: --balance ignores --filter; use `--balance ACCOUNT` to narrow it down"
                 );
             }
-            let (accounts, transactions) = with_api(&mut settings, &cli, |api| {
-                Ok::<_, ApiError>((api.accounts()?, api.transactions()?))
-            })?;
-            let balances =
-                balance::build(&accounts, &transactions, cli.balance_account.as_deref())?;
+            let store = Store::open()?;
+            let accounts = store.accounts()?;
+            let transactions = store.transactions()?;
+            let balances = balance::build(
+                &accounts,
+                &transactions,
+                cli.balance_account.as_deref(),
+                cli.show_empty,
+            )?;
             print!("{}", balance::render(&balances));
+        }
+        Command::Status => {
+            let store = Store::open()?;
+            print!("{}", describe_store(&store)?);
+        }
+        Command::Sync => {
+            let store = Store::open()?;
+            // Never short-circuit on an empty local database: the cloud may hold records
+            // this machine has never seen, and pulling them is half of what --sync does.
+            let pending = store.pending()?;
+            if pending.is_empty() {
+                eprintln!(
+                    "no local rows to upload; checking {} for records missing here",
+                    settings.api_url
+                );
+            } else {
+                eprintln!("uploading {} to {}", pending.describe(), settings.api_url);
+            }
+            // The stored access token is used as-is; when it expired it is refreshed from
+            // the stored refresh token, exactly like the other API commands did before.
+            let report = sync_with_retry(&mut settings, &cli, &store)?;
+            print!("{}", sync::render(&report));
+            if !report.is_clean() {
+                return Err(format!(
+                    "{} row(s) could not be synced; they stay local and are retried next run",
+                    report.errors.len()
+                ));
+            }
         }
     }
 
@@ -445,6 +525,13 @@ fn parse_args(args: Vec<String>) -> Result<ParseOutcome, String> {
                 }
             }
             "--dry-run" => cli.dry_run = true,
+            // `--show_empty` only affects `--balance`: accounts sitting at exactly 0 are
+            // hidden by default and listed when this flag is given.
+            "--show_empty" | "--show-empty" => cli.show_empty = true,
+            // `--sync` uploads the local rows that are not synced yet, using the tokens
+            // stored in cli.saved (refreshed automatically when the access token expired).
+            "--sync" => set_command(&mut cli, Command::Sync)?,
+            "--status" => set_command(&mut cli, Command::Status)?,
             "--verbose" | "-v" => cli.verbose = true,
             "--no-refresh" => cli.no_refresh = true,
             "--api-url" => cli.api_url = Some(take_value(&flag, &mut iter)?),
@@ -466,6 +553,7 @@ fn parse_args(args: Vec<String>) -> Result<ParseOutcome, String> {
                     "logout" => Command::Logout,
                     "config" | "setup" => Command::Config,
                     "whoami" => Command::Whoami,
+                    "status" => Command::Status,
                     // `afina balance Cash` / `afina balance=Cash`: a bare word after
                     // `--balance` is the account to show, not an unknown command.
                     _ if cli.command == Some(Command::Balance) => {
@@ -499,6 +587,8 @@ fn is_command_word(word: &str) -> bool {
             | "config"
             | "setup"
             | "whoami"
+            | "sync"
+            | "status"
     )
 }
 
@@ -523,6 +613,8 @@ impl Command {
             Command::Balance => "balance",
             Command::Import => "import",
             Command::SberImport => "import-sber",
+            Command::Sync => "sync",
+            Command::Status => "status",
             Command::Login => "login",
             Command::Logout => "logout",
             Command::Config => "config",
@@ -742,107 +834,122 @@ fn ensure_token(settings: &mut Settings, cli: &Cli, force_refresh: bool) -> Resu
         .ok_or_else(|| "login did not return an access token".to_string())
 }
 
+/// Uploads the local rows with the stored tokens, renewing them when the API rejects
+/// them.
+///
+/// Three attempts at most, mirroring what the API-first commands used to do:
+/// 1. the stored access token is used as-is (refreshed from the refresh token when it
+///    expired locally — [`ensure_token`] does that);
+/// 2. if the API still rejects it, the access token is dropped and refreshed;
+/// 3. if the refresh token is dead too, the user is asked to sign in with
+///    username + password, exactly like `afina login`.
+///
+/// A failed sync never loses work: each accepted row is committed as it arrives, so the
+/// retry picks up the rows that are still `synced = 0`.
+fn sync_with_retry(
+    settings: &mut Settings,
+    cli: &Cli,
+    store: &Store,
+) -> Result<sync::SyncReport, String> {
+    // Stage 1: stored access token (refreshed locally when it is already expired).
+    let token = ensure_token(settings, cli, false)?;
+    let report = sync::run(store, &Api::new(settings, token))?;
+    if !report.unauthorized {
+        return Ok(report);
+    }
+
+    // Stage 2: the API rejected the token even though it looked usable — mint a new one
+    // from the stored refresh token.
+    eprintln!("the API rejected the access token; refreshing it");
+    settings.access_token = None;
+    // `ensure_token` falls through to an interactive login itself when the refresh token
+    // is dead, so a failure here means it could not ask (or --no-refresh was given).
+    let token = ensure_token(settings, cli, true)?;
+    let report = sync::run(store, &Api::new(settings, token))?;
+    if !report.unauthorized {
+        return Ok(report);
+    }
+
+    // Stage 3: the refresh token is dead too, so ask for username + password and retry.
+    let token = reauth(
+        settings,
+        cli,
+        "the stored tokens are no longer valid".to_string(),
+    )?;
+    let report = sync::run(store, &Api::new(settings, token))?;
+    if report.unauthorized {
+        return Err(
+            "the API rejected a freshly issued token; check the API service configuration"
+                .to_string(),
+        );
+    }
+    Ok(report)
+}
+
+/// Signs in with username + password — the same prompt `afina login` uses — and returns
+/// the new access token. `reason` explains why the stored tokens were not enough.
+fn reauth(settings: &mut Settings, cli: &Cli, reason: String) -> Result<String, String> {
+    if cli.no_refresh {
+        return Err(format!(
+            "{reason}; --no-refresh was given, so run `afina login` to sign in"
+        ));
+    }
+    eprintln!("{reason}");
+    eprintln!("Signing in to Keycloak ({})", settings.auth_url);
+    settings.clear_tokens();
+    settings.save()?;
+    do_login(settings, cli)?;
+    settings.save()?;
+    print_token_info(settings);
+    settings
+        .access_token
+        .clone()
+        .ok_or_else(|| "login did not return an access token".to_string())
+}
+
 /// Same as [`ensure_token`] but discards the token (used by `whoami`).
 fn do_ensure_token(settings: &mut Settings, cli: &Cli) -> Result<(), String> {
     ensure_token(settings, cli, false).map(|_| ())
 }
 
-/// Everything the report needs, fetched in one authenticated round trip.
-/// The user list is only fetched when a `user` filter asks for it.
-type Snapshot = (
-    Vec<Transaction>,
-    Vec<api::Account>,
-    Vec<Category>,
-    Vec<User>,
-);
-
-/// Runs `call` with a valid token, refreshing once if the API rejects it.
-fn with_api<T>(
-    settings: &mut Settings,
-    cli: &Cli,
-    call: impl Fn(&Api) -> Result<T, ApiError>,
-) -> Result<T, String> {
-    let mut force_refresh = false;
-    for attempt in 0..2 {
-        let token = ensure_token(settings, cli, force_refresh)?;
-        let api = Api::new(settings, token);
-        match call(&api) {
-            Ok(value) => return Ok(value),
-            Err(e) => {
-                if e.is_unauthorized() && attempt == 0 {
-                    eprintln!("the API rejected the access token; refreshing");
-                    settings.access_token = None;
-                    force_refresh = true;
-                    continue;
-                }
-                let hint = match &e {
-                    ApiError::Transport(_) => format!(
-                        "\nhint: is the API service running at {}? (override with {API_URL_ENV})",
-                        settings.api_url
-                    ),
-                    ApiError::Status { code: 400, .. } => {
-                        "\nhint: the import endpoint returns 400 when the CSV has no header row \
-                         or is missing `date`/`account`/`amount`."
-                            .to_string()
-                    }
-                    _ => String::new(),
-                };
-                return Err(format!("{e}{hint}"));
-            }
+/// One-line nudge after a local import: the rows are only on this machine until a sync.
+fn print_pending_hint(store: &Store) {
+    if let Ok(pending) = store.pending() {
+        if !pending.is_empty() {
+            println!(
+                "{} local row(s) not synced yet; run `afina --sync` to upload them",
+                pending.transactions + pending.accounts + pending.categories
+            );
         }
     }
-    Err("could not authenticate against the API service".to_string())
 }
 
-fn fetch_all(settings: &mut Settings, cli: &Cli) -> Result<Snapshot, String> {
-    let mut force_refresh = false;
-    for attempt in 0..2 {
-        let token = ensure_token(settings, cli, force_refresh)?;
-        let api = Api::new(settings, token);
-        // `/api/users` is only needed to resolve names for `--filter user=...`.
-        let needs_users = cli.filters.uses(Field::User);
-        let result = (|| {
-            let transactions = api.transactions()?;
-            let accounts = api.accounts()?;
-            let categories = api.categories()?;
-            let users = if needs_users {
-                api.users()?
-            } else {
-                Vec::new()
-            };
-            Ok::<_, ApiError>((transactions, accounts, categories, users))
-        })();
-        match result {
-            Ok(data) => return Ok(data),
-            Err(e) => {
-                if e.is_unauthorized() && attempt == 0 {
-                    eprintln!("the API rejected the access token; refreshing");
-                    settings.access_token = None;
-                    force_refresh = true;
-                    continue;
-                }
-                let hint = match &e {
-                    ApiError::Transport(_) => format!(
-                        "\nhint: is the API service running at {}? (override with {API_URL_ENV})",
-                        settings.api_url
-                    ),
-                    ApiError::Status { code: 404, .. } if needs_users => format!(
-                        "\nhint: `--filter user=...` needs GET /api/users, which {} \
-                         does not offer.",
-                        settings.api_url
-                    ),
-                    _ => String::new(),
-                };
-                return Err(format!("{e}{hint}"));
-            }
-        }
-    }
-    Err("could not authenticate against the API service".to_string())
-}
+/// `afina --status`: what is stored locally and what still waits for a sync.
+fn describe_store(store: &Store) -> Result<String, String> {
+    let transactions = store.transactions()?.len();
+    let accounts = store.accounts()?.len();
+    let categories = store.categories()?.len();
+    let users = store.users()?.len();
+    let pending = store.pending()?;
+    let last_sync = store
+        .meta("last_sync_at")
+        .and_then(|v| v.parse::<i64>().ok())
+        .map(format_timestamp)
+        .unwrap_or_else(|| "never".to_string());
 
-/// Keeps the environment variables documented in `--help` referenced in code.
-#[allow(dead_code)]
-const ENV_NAMES: [&str; 3] = [CONFIG_ENV, API_URL_ENV, AUTH_URL_ENV];
+    let mut out = String::new();
+    out.push_str(&format!("database:   {}\n", store.display_path()));
+    out.push_str(&format!(
+        "stored:     {transactions} transaction(s), {accounts} account(s), \
+         {categories} categor(y/ies), {users} user(s)\n"
+    ));
+    out.push_str(&format!(
+        "unsynced:   {} transaction(s), {} account(s), {} categor(y/ies)\n",
+        pending.transactions, pending.accounts, pending.categories
+    ));
+    out.push_str(&format!("last sync:  {last_sync}\n"));
+    Ok(out)
+}
 
 #[cfg(test)]
 mod tests {
@@ -911,5 +1018,37 @@ mod tests {
         assert!(parse(&["--balance", "Cash", "Credit"]).is_err());
         assert!(parse(&["--balance", "--import", "a.csv"]).is_err());
         assert!(parse(&["--balance", "whoami"]).is_err());
+    }
+
+    #[test]
+    fn show_empty_defaults_to_hiding_empty_accounts() {
+        for args in [
+            vec!["--balance"],
+            vec!["balance"],
+            vec!["balances"],
+            vec!["--balance", "Cash"],
+            vec!["--balance=Cash"],
+        ] {
+            let cli = parse(&args).unwrap();
+            assert!(!cli.show_empty, "{args:?}");
+        }
+    }
+
+    #[test]
+    fn show_empty_is_accepted_with_balance() {
+        for args in [
+            vec!["--balance", "--show_empty"],
+            vec!["--show_empty", "--balance"],
+            vec!["--balance", "Cash", "--show_empty"],
+            vec!["--balance", "--show-empty"],
+            vec!["--balance", "-v", "--show_empty"],
+        ] {
+            let cli = parse(&args).unwrap();
+            assert_eq!(cli.command, Some(Command::Balance), "{args:?}");
+            assert!(cli.show_empty, "{args:?}");
+        }
+        // The account is still read when --show_empty comes first.
+        let cli = parse(&["--show_empty", "--balance", "Cash"]).unwrap();
+        assert_eq!(cli.balance_account.as_deref(), Some("Cash"));
     }
 }

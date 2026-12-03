@@ -13,6 +13,10 @@ path = "src/main.rs"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ureq = { version = "2", features = ["json", "native-certs"] }
+# Local-first store: `rusqlite` is linked against the bundled SQLite so the release
+# binary stays a single static file (see build notes in README).
+rusqlite = { version = "0.37", features = ["bundled"] }
+uuid = { version = "1", features = ["v4"] }
 
 # Fully static: fast startup, no extra shared libraries.
 [profile.release]

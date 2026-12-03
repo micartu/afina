@@ -1,49 +1,55 @@
-//! `afina --import <file.csv>` — uploads a bank CSV export to `POST /api/transactions/import`.
+//! `afina --import <file.csv>` — turns a bank CSV export into local transactions.
 //!
-//! The API owns the authoritative parsing (see `AfinApp.ApiService/Features/Transactions/
-//! TransactionCsvParser.cs`), so this module does not re-implement the importer. It only
-//! performs a cheap local pre-flight so obvious mistakes (wrong file, empty file, missing
-//! `date`/`account`/`amount` header) are reported instantly instead of after a large upload,
-//! and then presents the API's answer in a readable form.
+//! The parsing rules mirror the API's importer (`AfinApp.ApiService/Features/Transactions/
+//! TransactionCsvParser.cs` + `TransactionImportBuilder.cs`) so a file imports to the same
+//! shape locally as it did on the server:
 //!
-//! The document is sent verbatim as `{"csv": "..."}` JSON — the same request the web
-//! frontend sends — because the server re-parses ragged rows itself and normalising them
-//! locally could change what gets imported.
+//! * `account` names a local account, created on first sight (as the API did);
+//! * `category` names a local category, created on first sight;
+//! * `payee` resolves to a family member (display name or e-mail local part), created when
+//!   unknown;
+//! * `Transfer In` / `Transfer Out` — looked for in *any* free-text column, because exports
+//!   are ragged — turns a row into one leg of a transfer. The two legs are paired on
+//!   magnitude + value date and stored together with opposite signs;
+//! * a row that duplicates an existing transaction (same day, amount and account) is
+//!   skipped, exactly like a re-import on the server.
+//!
+//! Everything written here is marked `synced = 0`, so `afina --sync` pushes it later.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::api::ImportResult;
+use crate::store::Store;
+use crate::transaction::{self, LocalTransaction};
 
-/// Column names the API insists on (case/space insensitive).
+/// Column names the importer insists on (case/space insensitive).
 const REQUIRED_COLUMNS: [&str; 3] = ["date", "account", "amount"];
 
-/// A validated CSV document ready to be uploaded.
-#[derive(Debug)]
-pub struct CsvDocument {
-    pub path: PathBuf,
-    pub text: String,
-    /// Data rows detected by the local pre-flight (the API is the authority).
-    pub data_rows: usize,
-    pub columns: Vec<String>,
-    /// Pre-flight observations about transfer legs, e.g. an unpaired leg. Purely advisory:
-    /// the API decides what is actually imported.
-    pub warnings: Vec<String>,
-}
-
-/// Columns the pre-flight needs by name.
 const DATE_COLUMN: &str = "date";
 const AMOUNT_COLUMN: &str = "amount";
 
 /// Transfer markers as the bank writes them.
-const TRANSFER_IN: &str = "Transfer In";
-const TRANSFER_OUT: &str = "Transfer Out";
+pub const TRANSFER_IN: &str = "Transfer In";
+pub const TRANSFER_OUT: &str = "Transfer Out";
 
 /// Largest difference between the two value dates of one transfer, in days. Mirrors
-/// `TransactionImportBuilder.TransferPairWindowDays` on the API side; only used to report
-/// legs the API will not be able to pair.
+/// `TransactionImportBuilder.TransferPairWindowDays` on the API side.
 const TRANSFER_PAIR_WINDOW_DAYS: i64 = 180;
 
-/// Reads and sanity-checks the CSV before uploading it.
+/// A validated CSV document ready to be imported.
+#[derive(Debug)]
+pub struct CsvDocument {
+    pub path: PathBuf,
+    pub text: String,
+    /// Data rows detected by the pre-flight.
+    pub data_rows: usize,
+    pub columns: Vec<String>,
+    /// Pre-flight observations about transfer legs, e.g. an unpaired leg.
+    pub warnings: Vec<String>,
+}
+
+/// Reads and sanity-checks the CSV before importing it.
 pub fn load(path: &Path) -> Result<CsvDocument, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
 
@@ -51,10 +57,18 @@ pub fn load(path: &Path) -> Result<CsvDocument, String> {
         return Err(format!("{} is empty", path.display()));
     }
 
-    // Exports come from Excel as often as from the bank; tolerate a UTF-8 BOM and
-    // Windows line endings, but hand the text to the API without the BOM.
+    // Exports come from Excel as often as from the bank; tolerate a UTF-8 BOM.
     let text = String::from_utf8_lossy(strip_bom(&bytes)).into_owned();
+    from_text(&text, path)
+}
 
+/// Validates CSV text that was produced elsewhere (e.g. the Sber PDF converter) as if it
+/// had been read from `path`, so it goes through exactly the same importer.
+pub fn from_text(text: &str, path: &Path) -> Result<CsvDocument, String> {
+    if text.trim().is_empty() {
+        return Err(format!("{} is empty", path.display()));
+    }
+    let text = text.to_string();
     let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
     let lines: Vec<&str> = normalized.split('\n').collect();
 
@@ -108,19 +122,451 @@ pub fn load(path: &Path) -> Result<CsvDocument, String> {
     })
 }
 
-/// Looks for transfer legs the API will not be able to pair up.
+// ------------------------------------------------------------- importing ---
+
+/// One parsed data row.
+#[derive(Debug, Clone)]
+struct Row {
+    line: usize,
+    /// Full value date plus time as the API stores it (`2026-11-07T17:07:00`).
+    date: String,
+    /// Day part (`2026-11-07`), used for the duplicate/transfer pairing keys.
+    day: String,
+    account: String,
+    amount: f64,
+    currency: String,
+    category: Option<String>,
+    payee: Option<String>,
+    notes: Option<String>,
+    location: Option<String>,
+    parent: Option<String>,
+    /// `Transfer In` / `Transfer Out` when the row is one leg of a transfer.
+    marker: Option<&'static str>,
+}
+
+/// Imports `doc` into the local store. `dry_run` parses and reports without writing.
+pub fn import(doc: &CsvDocument, store: &Store, dry_run: bool) -> Result<ImportResult, String> {
+    let normalized = doc.text.replace("\r\n", "\n").replace('\r', "\n");
+    let lines: Vec<&str> = normalized.split('\n').collect();
+    let header_index = find_header(&lines).ok_or_else(|| {
+        format!(
+            "{}: no header row found (expected a line with `date`, `account` and `amount`)",
+            doc.path.display()
+        )
+    })?;
+    let columns: Vec<String> = split_line(lines[header_index])
+        .iter()
+        .map(|c| normalize(c))
+        .collect();
+
+    let mut result = ImportResult::default();
+    let mut rows: Vec<Row> = Vec::new();
+
+    for (offset, raw) in lines[header_index + 1..].iter().enumerate() {
+        let line_number = header_index + offset + 2;
+        if raw.trim().is_empty() || looks_like_header(raw) {
+            continue;
+        }
+        let cells = split_line(raw);
+        let get = |name: &str| -> String {
+            columns
+                .iter()
+                .position(|c| c == name)
+                .and_then(|i| cells.get(i))
+                .map(|c| c.trim().to_string())
+                .unwrap_or_default()
+        };
+
+        let date_text = get(DATE_COLUMN);
+        let time_text = get("time");
+        let account = get("account");
+        let amount_text = get(AMOUNT_COLUMN);
+
+        let Some((day, date)) = parse_date(&date_text, &time_text) else {
+            result.errors.push(format!(
+                "line {line_number}: invalid date/time '{date_text} {time_text}'."
+            ));
+            continue;
+        };
+        if account.is_empty() {
+            result
+                .errors
+                .push(format!("line {line_number}: missing account."));
+            continue;
+        }
+        let Some(amount) = parse_amount(&amount_text) else {
+            result.errors.push(format!(
+                "line {line_number}: invalid amount '{amount_text}'."
+            ));
+            continue;
+        };
+        if amount == 0.0 {
+            continue;
+        }
+
+        // The marker is looked for in every free-text column: exports are ragged and put
+        // it in `project`, `notes`, `location` or `parent` depending on the bank.
+        let project = non_empty(get("project"));
+        let mut notes = non_empty(get("notes"));
+        let mut location = non_empty(get("location"));
+        let parent = non_empty(get("parent"));
+        let marker = [
+            project.clone(),
+            notes.clone(),
+            location.clone(),
+            parent.clone(),
+        ]
+        .into_iter()
+        .flatten()
+        .find_map(|v| transfer_marker(&v));
+
+        let mut category = non_empty(get("category"));
+        if marker.is_some() {
+            // Transfer legs carry no category and no meaningful description.
+            notes = None;
+            location = None;
+            category = None;
+        } else if notes.is_none() && project.is_some() {
+            // Short (card) rows stop one column early: the description sits in 'project'.
+            notes = project;
+        }
+
+        rows.push(Row {
+            line: line_number,
+            date,
+            day,
+            account,
+            amount,
+            currency: non_empty(get("currency")).unwrap_or_else(|| "RUB".to_string()),
+            category,
+            payee: non_empty(get("payee")),
+            notes,
+            location,
+            parent,
+            marker,
+        });
+    }
+
+    // 1. Pair the transfer legs. A leg is grouped by the sign of its amount (money leaving
+    //    vs arriving), not by its marker — exactly like the API.
+    let mut leaving: Vec<&Row> = Vec::new();
+    let mut arriving: Vec<Row> = Vec::new();
+    let mut plain: Vec<&Row> = Vec::new();
+    for row in &rows {
+        if row.marker.is_none() {
+            plain.push(row);
+        } else if row.amount < 0.0 {
+            leaving.push(row);
+        } else {
+            arriving.push(row.clone());
+        }
+    }
+
+    let mut pairs: Vec<(&Row, Row)> = Vec::new();
+    for departure in leaving {
+        let candidate = arriving
+            .iter()
+            .enumerate()
+            .filter(|(_, arrival)| mirrors(departure, arrival))
+            .min_by_key(|(_, arrival)| days_between(&departure.day, &arrival.day))
+            .map(|(index, _)| index);
+        match candidate {
+            Some(index) => {
+                let arrival = arriving.remove(index);
+                pairs.push((departure, arrival));
+            }
+            None => result.errors.push(format!(
+                "line {}: transfer of {} out of '{}' has no matching incoming leg.",
+                departure.line, departure.amount, departure.account
+            )),
+        }
+    }
+    for arrival in &arriving {
+        result.errors.push(format!(
+            "line {}: transfer of {} into '{}' has no matching outgoing leg.",
+            arrival.line, arrival.amount, arrival.account
+        ));
+    }
+
+    let tx = if dry_run {
+        None
+    } else {
+        Some(store.transaction()?)
+    };
+    let ctx = &mut ImportContext::load(store)?;
+
+    for (out_row, in_row) in &pairs {
+        let source = ctx.account(out_row)?;
+        let target = ctx.account(in_row)?;
+        let description = describe_row(out_row);
+
+        let legs: [(&Row, &String, &String, f64, f64); 2] = [
+            (
+                out_row,
+                &source,
+                &target,
+                -out_row.amount.abs(),
+                out_row.amount,
+            ),
+            (
+                in_row,
+                &target,
+                &source,
+                in_row.amount.abs(),
+                -in_row.amount.abs(),
+            ),
+        ];
+        let mut stored = Vec::new();
+        for (row, from, to, amount, dedupe_amount) in legs {
+            if ctx.already_present(store, &row.day, dedupe_amount, from)? {
+                result.skipped += 1;
+                continue;
+            }
+            let local = LocalTransaction {
+                id: transaction::new_id(),
+                account_id: from.clone(),
+                category_id: None,
+                actor_user_id: ctx.user(row.payee.as_deref())?,
+                amount,
+                date: row.date.clone(),
+                description: description.clone(),
+                kind: "Transfer".to_string(),
+                target_account_id: Some(to.clone()),
+                synced: false,
+            };
+            stored.push(local);
+        }
+
+        // Both legs or none: a half-stored transfer would credit one account and leave
+        // the other untouched, which is exactly what the API guards against too.
+        if stored.len() < 2 {
+            result.skipped += 1;
+            continue;
+        }
+        for local in &stored {
+            commit(tx.as_ref(), local, &mut result)?;
+        }
+        result.transfers += 1;
+    }
+
+    // 2. Everything else is a plain income/expense movement.
+    for row in plain {
+        let account = ctx.account(row)?;
+        let kind = if row.amount > 0.0 {
+            "Income"
+        } else {
+            "Expense"
+        };
+        if ctx.already_present(store, &row.day, row.amount, &account)? {
+            result.skipped += 1;
+            continue;
+        }
+        let local = LocalTransaction {
+            id: transaction::new_id(),
+            account_id: account,
+            category_id: ctx.category(row.category.as_deref(), kind)?,
+            actor_user_id: ctx.user(row.payee.as_deref())?,
+            amount: row.amount,
+            date: row.date.clone(),
+            description: describe_row(row),
+            kind: kind.to_string(),
+            target_account_id: None,
+            synced: false,
+        };
+        commit(tx.as_ref(), &local, &mut result)?;
+    }
+
+    if let Some(tx) = tx {
+        tx.commit()
+            .map_err(|e| format!("cannot commit the import: {e}"))?;
+    }
+    ctx.finish(store, dry_run)?;
+    Ok(result)
+}
+
+/// Counts a row as imported and, unless this is a dry run, writes it inside `tx`.
 ///
-/// The two legs of a transfer carry no implicit order: the export writes the incoming leg
-/// before the outgoing one as often as the reverse, so this scan must not rely on adjacency
-/// either — each leg is matched against its counterpart anywhere in the file, by amount and a
-/// date window (see `IsMirrorLeg` in `TransactionImportBuilder.cs`).
-/// `first_line` is the file line number of `data_lines[0]`; `columns` are the normalized header
-/// names, used to read the amount from the money column rather than guessing.
+/// A dry run passes `None` and writes nothing at all — it only validates the file.
+fn commit(
+    tx: Option<&rusqlite::Transaction<'_>>,
+    local: &LocalTransaction,
+    result: &mut ImportResult,
+) -> Result<(), String> {
+    if let Some(tx) = tx {
+        transaction::insert(tx, local)?;
+    }
+    result.imported += 1;
+    Ok(())
+}
+
+/// Accounts, categories and users resolved while importing. New entries are buffered and
+/// written once, so a dry run resolves the same names without touching the database.
+struct ImportContext {
+    accounts: HashMap<String, String>,
+    categories: HashMap<(String, String), String>,
+    users: HashMap<String, String>,
+    new_accounts: Vec<crate::api::Account>,
+    new_categories: Vec<crate::api::Category>,
+    new_users: Vec<crate::api::User>,
+}
+
+impl ImportContext {
+    fn load(store: &Store) -> Result<Self, String> {
+        let accounts = store
+            .accounts()?
+            .into_iter()
+            .map(|a| (a.name.trim().to_string(), a.id))
+            .collect();
+        let categories = store
+            .categories()?
+            .into_iter()
+            .map(|c| ((c.name.trim().to_lowercase(), c.kind), c.id))
+            .collect();
+        let users = store.users()?.into_iter().fold(
+            HashMap::new(),
+            |mut map: HashMap<String, String>, u| {
+                map.entry(u.display_name.to_lowercase())
+                    .or_insert(u.id.clone());
+                if let Some(alias) = u.email.split('@').next() {
+                    if !alias.is_empty() {
+                        map.entry(alias.to_lowercase()).or_insert(u.id);
+                    }
+                }
+                map
+            },
+        );
+        Ok(Self {
+            accounts,
+            categories,
+            users,
+            new_accounts: Vec::new(),
+            new_categories: Vec::new(),
+            new_users: Vec::new(),
+        })
+    }
+
+    fn account(&mut self, row: &Row) -> Result<String, String> {
+        let name = row.account.trim().to_string();
+        if let Some(id) = self.accounts.get(&name) {
+            return Ok(id.clone());
+        }
+        let id = transaction::new_id();
+        self.accounts.insert(name.clone(), id.clone());
+        self.new_accounts.push(crate::api::Account {
+            id: id.clone(),
+            family_id: String::new(),
+            owner_id: String::new(),
+            name,
+            kind: "Checking".to_string(),
+            currency: row.currency.clone(),
+            initial_balance: 0.0,
+        });
+        Ok(id)
+    }
+
+    fn category(&mut self, name: Option<&str>, kind: &str) -> Result<Option<String>, String> {
+        let Some(name) = name.map(str::trim).filter(|n| !n.is_empty()) else {
+            return Ok(None);
+        };
+        let key = (name.to_lowercase(), kind.to_string());
+        if let Some(id) = self.categories.get(&key) {
+            return Ok(Some(id.clone()));
+        }
+        let id = transaction::new_id();
+        self.categories.insert(key, id.clone());
+        self.new_categories.push(crate::api::Category {
+            id: id.clone(),
+            owner_id: String::new(),
+            name: name.to_string(),
+            kind: kind.to_string(),
+            hex_color: crate::api::default_category_color(),
+        });
+        Ok(Some(id))
+    }
+
+    fn user(&mut self, name: Option<&str>) -> Result<Option<String>, String> {
+        let Some(name) = name.map(str::trim).filter(|n| !n.is_empty()) else {
+            return Ok(None);
+        };
+        let key = name.to_lowercase();
+        if let Some(id) = self.users.get(&key) {
+            return Ok(Some(id.clone()));
+        }
+        let id = transaction::new_id();
+        self.users.insert(key, id.clone());
+        // The same convention the API uses for members created by an import.
+        self.new_users.push(crate::api::User {
+            id: id.clone(),
+            family_id: String::new(),
+            email: format!("{id}@local.afina"),
+            display_name: name.to_string(),
+        });
+        Ok(Some(id))
+    }
+
+    /// A row is a duplicate when the same account already has a transaction with the same
+    /// value date and amount — the identity the API uses too.
+    fn already_present(
+        &self,
+        store: &Store,
+        day: &str,
+        amount: f64,
+        account: &str,
+    ) -> Result<bool, String> {
+        store.has_transaction(day, amount, account)
+    }
+
+    fn finish(&self, store: &Store, dry_run: bool) -> Result<(), String> {
+        if dry_run {
+            return Ok(());
+        }
+        for account in &self.new_accounts {
+            store.upsert_account(account, false)?;
+        }
+        for category in &self.new_categories {
+            store.upsert_category(category, false)?;
+        }
+        for user in &self.new_users {
+            store.upsert_user(user)?;
+        }
+        Ok(())
+    }
+}
+
+/// `Places · note · location · parent` — the API's `Describe` rule.
+fn describe_row(row: &Row) -> String {
+    let parts: Vec<&str> = [
+        row.payee.as_deref(),
+        row.notes.as_deref(),
+        row.location.as_deref(),
+        row.parent.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .map(str::trim)
+    .filter(|p| !p.is_empty())
+    .collect();
+    if parts.is_empty() {
+        row.account.trim().to_string()
+    } else {
+        parts.join(" · ")
+    }
+}
+
+fn non_empty(value: String) -> Option<String> {
+    let trimmed = value.trim().to_string();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed)
+    }
+}
+
+// -------------------------------------------------------- transfer pairing ---
+
+/// Looks for transfer legs that will not pair up, so the user hears about it before the
+/// import writes anything.
 fn transfer_warnings(data_lines: &[&str], first_line: usize, columns: &[String]) -> Vec<String> {
-    // A transfer leg is recognised by its marker, but which side it is on comes from the sign of
-    // its amount — exactly as the API pairs them. The file is maintained by hand, so a row can be
-    // marked 'Transfer In' while carrying a negative amount; bucketing by the marker would then
-    // report a phantom mismatch that the API does not actually have.
     let mut leaving: Vec<Leg> = Vec::new();
     let mut arriving: Vec<Leg> = Vec::new();
 
@@ -134,14 +580,14 @@ fn transfer_warnings(data_lines: &[&str], first_line: usize, columns: &[String])
             continue;
         }
         let cell = |name: &str| column_index(columns, name).and_then(|index| cells.get(index));
-        // Only the money column carries the amount; scanning every cell would happily read the
-        // time of day (`08:08`) as a number.
+        // Only the money column carries the amount; scanning every cell would happily read
+        // the time of day (`08:08`) as a number.
         let signed = cell(AMOUNT_COLUMN)
             .and_then(|cell| parse_amount(cell))
             .unwrap_or(0.0);
         let date = cell(DATE_COLUMN)
-            .and_then(|cell| crate::api::transaction_day(cell.trim()))
-            .map(|d| d.to_iso());
+            .and_then(|cell| parse_date(cell.trim(), ""))
+            .map(|(day, _)| day);
         let leg = Leg {
             line: line_number,
             amount: signed.abs(),
@@ -186,8 +632,7 @@ struct Leg {
 }
 
 impl Leg {
-    /// Same magnitude, and value dates within the window the API accepts. A leg whose date
-    /// could not be read is not reported — the API reports it as an invalid row instead.
+    /// Same magnitude, and value dates within the window the importer accepts.
     fn mirrors(&self, other: &Leg) -> bool {
         if (self.amount - other.amount).abs() > 0.005 {
             return false;
@@ -199,14 +644,104 @@ impl Leg {
     }
 }
 
-/// Very small amount parser for the pre-flight only: the API re-parses the file authoritatively.
+fn mirrors(out_row: &Row, in_row: &Row) -> bool {
+    (out_row.amount.abs() - in_row.amount.abs()).abs() <= 0.005
+        && days_between(&out_row.day, &in_row.day) <= TRANSFER_PAIR_WINDOW_DAYS
+}
+
+/// Whole days between two ISO dates (`YYYY-MM-DD`); `i64::MAX` when they cannot be parsed.
+fn days_between(a: &str, b: &str) -> i64 {
+    match (
+        crate::api::transaction_day(a),
+        crate::api::transaction_day(b),
+    ) {
+        (Some(x), Some(y)) => (x.to_unix_days() - y.to_unix_days()).abs(),
+        _ => i64::MAX,
+    }
+}
+
+// ------------------------------------------------------------- primitives ---
+
+/// Parses the value date and optional time into `(day, timestamp)`.
+///
+/// Accepts `YYYY-MM-DD`, `DD.MM.YYYY` and `YYYYMMDD`, because banks write all three; the
+/// time column accepts `HH:MM`, `HH:MM:SS` or a bare authorization code (which is not a
+/// time and is ignored).
+pub fn parse_date(date: &str, time: &str) -> Option<(String, String)> {
+    let raw = date.trim();
+    let day = if let Some(d) = crate::api::transaction_day(raw) {
+        d
+    } else if let Some(d) = crate::date::CivilDate::parse_ddmmyyyy(raw) {
+        d
+    } else if raw.len() == 8 && raw.chars().all(|c| c.is_ascii_digit()) {
+        crate::date::CivilDate::new(
+            raw[0..4].parse().ok()?,
+            raw[4..6].parse().ok()?,
+            raw[6..8].parse().ok()?,
+        )?
+    } else {
+        return None;
+    };
+    let day_text = day.to_iso();
+    let clock = parse_time(time);
+    Some((day_text.clone(), format!("{day_text}T{clock}")))
+}
+
+/// `HH:MM` / `HH:MM:SS`, defaulting to midnight when the column is not a time.
+fn parse_time(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let mut parts = trimmed.split(':');
+    let (Some(h), Some(m)) = (parts.next(), parts.next()) else {
+        return "00:00:00".to_string();
+    };
+    if h.len() > 2
+        || m.len() > 2
+        || !h.chars().all(|c| c.is_ascii_digit())
+        || !m.chars().all(|c| c.is_ascii_digit())
+    {
+        return "00:00:00".to_string();
+    }
+    let h: u32 = h.parse().unwrap_or(0);
+    let m: u32 = m.parse().unwrap_or(0);
+    let s: u32 = parts
+        .next()
+        .filter(|s| s.len() <= 2 && s.chars().all(|c| c.is_ascii_digit()))
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    if h > 23 || m > 59 || s > 59 {
+        return "00:00:00".to_string();
+    }
+    format!("{h:02}:{m:02}:{s:02}")
+}
+
+/// Very small amount parser: `-149.00`, `1 234,56`, `1.234,56`.
 fn parse_amount(cell: &str) -> Option<f64> {
-    let cleaned: String = cell
-        .trim()
+    let trimmed = cell.trim().trim_matches('"').trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let negative = trimmed.starts_with('-') || (trimmed.starts_with('(') && trimmed.ends_with(')'));
+    let sign: String = trimmed
         .chars()
-        .filter(|c| !c.is_whitespace() && *c != '\u{a0}' && *c != ',')
+        .filter(|c| c.is_ascii_digit() || *c == '.' || *c == ',' || *c == '-' || *c == '+')
         .collect();
-    cleaned.parse().ok()
+    let cleaned: String = sign
+        .chars()
+        .filter(|c| *c != '-' && *c != '+')
+        .collect::<String>()
+        .replace([' ', '\u{a0}'], "");
+    if cleaned.is_empty() {
+        return None;
+    }
+    // Decide the decimal separator: the last `.` or `,` wins when both are present.
+    let normalized = match (cleaned.rfind('.'), cleaned.rfind(',')) {
+        (Some(dot), Some(comma)) if dot > comma => cleaned.replace(',', ""),
+        (Some(dot), Some(comma)) if comma > dot => cleaned.replace('.', "").replace(',', "."),
+        (None, Some(_)) => cleaned.replace(',', "."),
+        _ => cleaned,
+    };
+    let value: f64 = normalized.parse().ok()?;
+    Some(if negative { -value } else { value })
 }
 
 /// `Transfer In` / `Transfer Out`, case-insensitive.
@@ -218,17 +753,6 @@ fn transfer_marker(cell: &str) -> Option<&'static str> {
         Some(TRANSFER_OUT)
     } else {
         None
-    }
-}
-
-/// Whole days between two ISO dates (`YYYY-MM-DD`); `i64::MAX` when they cannot be parsed.
-fn days_between(a: &str, b: &str) -> i64 {
-    match (
-        crate::api::transaction_day(a),
-        crate::api::transaction_day(b),
-    ) {
-        (Some(x), Some(y)) => (x.to_unix_days() - y.to_unix_days()).abs(),
-        _ => i64::MAX,
     }
 }
 
@@ -252,7 +776,7 @@ fn find_header(lines: &[&str]) -> Option<usize> {
         .position(|line| looks_like_header(line))
 }
 
-/// Mirrors `TransactionCsvParser.LooksLikeHeader`: a row naming both `date` and `amount`.
+/// A row naming both `date` and `amount`.
 fn looks_like_header(line: &str) -> bool {
     let cells = split_line(line);
     if cells.len() < 3 {
@@ -263,7 +787,7 @@ fn looks_like_header(line: &str) -> bool {
 }
 
 /// RFC4180-ish splitter (quoted fields, `""` escapes) — same rules as the server's.
-fn split_line(line: &str) -> Vec<String> {
+pub fn split_line(line: &str) -> Vec<String> {
     let mut cells = Vec::new();
     let mut current = String::new();
     let mut in_quotes = false;
@@ -295,7 +819,7 @@ fn split_line(line: &str) -> Vec<String> {
     cells
 }
 
-/// Prints the upload that is about to happen, including pre-flight warnings.
+/// Prints what is about to be imported, including pre-flight warnings.
 pub fn describe(doc: &CsvDocument) -> String {
     let mut out = format!(
         "importing {} ({} data row(s), columns: {})",
@@ -309,11 +833,11 @@ pub fn describe(doc: &CsvDocument) -> String {
     out
 }
 
-/// Human-readable summary of the API's answer.
+/// Human-readable summary of the import.
 pub fn render(result: &ImportResult) -> String {
     let mut out = String::new();
     out.push_str(&format!(
-        "imported {} transaction(s) ({} of them paired transfers), {} skipped as duplicates\n",
+        "stored {} transaction(s) locally ({} of them paired transfers), {} skipped as duplicates\n",
         result.imported, result.transfers, result.skipped
     ));
 
@@ -359,8 +883,143 @@ category,parent,payee,location,project,notes";
         let doc = load(&path).unwrap();
         assert_eq!(doc.data_rows, 2);
         assert!(doc.columns.contains(&"amount".to_string()));
-        // The raw text is uploaded unchanged.
         assert!(doc.text.starts_with("date,time,account"));
+    }
+
+    #[test]
+    fn imports_plain_rows_and_marks_them_for_sync() {
+        let path = write_temp(
+            "plain.csv",
+            format!("{HEADER}\n2026-11-07,17:07,Credit,-149.00,RUB,,,VPN/Internet,,michael,loc,,note\n2026-11-08,10:00,Cash,25.00,RUB,,,Salary,,anna,loc,,note\n").as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, false).unwrap();
+        assert!(result.is_clean(), "{:?}", result.errors);
+        assert_eq!(result.imported, 2);
+
+        let txs = store.transactions().unwrap();
+        assert_eq!(txs.len(), 2);
+        // Expense keeps the bank's sign, income keeps its own; the time ends up in the timestamp.
+        let expense = txs.iter().find(|t| t.amount < 0.0).unwrap();
+        assert_eq!(expense.date, "2026-11-07T17:07:00");
+        assert_eq!(expense.kind, "Expense");
+        let income = txs.iter().find(|t| t.amount > 0.0).unwrap();
+        assert_eq!(income.kind, "Income");
+
+        // Accounts and categories were created locally, users too.
+        assert_eq!(store.accounts().unwrap().len(), 2);
+        assert_eq!(store.categories().unwrap().len(), 2);
+        assert_eq!(store.users().unwrap().len(), 2);
+        // Nothing is synced yet, so a later `--sync` has work to do.
+        assert_eq!(store.pending().unwrap().transactions, 2);
+        assert_eq!(store.pending().unwrap().accounts, 2);
+    }
+
+    #[test]
+    fn reimport_skips_duplicates() {
+        let path = write_temp(
+            "dup.csv",
+            format!("{HEADER}\n2026-11-07,17:07,Credit,-149.00,RUB,,,VPN,,m,'',,note\n").as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        assert_eq!(import(&doc, &store, false).unwrap().imported, 1);
+        let again = import(&doc, &store, false).unwrap();
+        assert_eq!(again.imported, 0);
+        assert_eq!(again.skipped, 1);
+        assert_eq!(store.transactions().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn dry_run_writes_nothing() {
+        let path = write_temp(
+            "dry.csv",
+            format!("{HEADER}\n2026-11-07,17:07,Credit,-149.00,RUB,,,VPN,,m,loc,,note\n")
+                .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, true).unwrap();
+        assert_eq!(result.imported, 1);
+        assert!(store.transactions().unwrap().is_empty());
+        assert!(store.accounts().unwrap().is_empty());
+    }
+
+    #[test]
+    fn import_pairs_transfer_legs() {
+        let path = write_temp(
+            "transfer.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-10-10,22:07,Alpha,950000.00,RUB,,,,,,Transfer In,No project,\n\
+                 2026-09-10,22:07,Sber,-950000.00,RUB,,,,,,Transfer Out,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, false).unwrap();
+        assert_eq!(result.transfers, 1);
+        assert_eq!(result.imported, 2);
+
+        let txs = store.transactions().unwrap();
+        assert_eq!(txs.len(), 2);
+        let out = txs.iter().find(|t| t.amount < 0.0).unwrap();
+        let into = txs.iter().find(|t| t.amount > 0.0).unwrap();
+        assert_eq!(out.kind, "Transfer");
+        assert_eq!(
+            out.target_account_id.as_deref(),
+            txs.iter()
+                .find(|t| t.account_id != out.account_id)
+                .map(|t| t.account_id.as_str())
+        );
+        // Legs point at each other.
+        assert_eq!(
+            into.target_account_id.as_deref(),
+            Some(out.account_id.as_str())
+        );
+    }
+
+    #[test]
+    fn unpaired_leg_is_an_error_not_a_half_transfer() {
+        let path = write_temp(
+            "orphan.csv",
+            format!("{HEADER}\n2026-11-01,10:00,Sovok,-500.00,RUB,,,,,,Transfer Out,No project,\n")
+                .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, false).unwrap();
+        assert_eq!(result.imported, 0);
+        assert_eq!(result.errors.len(), 1);
+        assert!(store.transactions().unwrap().is_empty());
+    }
+
+    #[test]
+    fn parses_dates_and_amounts_in_bank_formats() {
+        assert_eq!(
+            parse_date("2026-11-07", "17:07").unwrap(),
+            ("2026-11-07".to_string(), "2026-11-07T17:07:00".to_string())
+        );
+        assert_eq!(
+            parse_date("07.11.2026", "").unwrap().1,
+            "2026-11-07T00:00:00"
+        );
+        assert_eq!(parse_date("20261107", "").unwrap().0, "2026-11-07");
+        // An authorization code is not a time.
+        assert_eq!(
+            parse_date("2026-11-07", "110576").unwrap().1,
+            "2026-11-07T00:00:00"
+        );
+        assert!(parse_date("garbage", "").is_none());
+
+        assert_eq!(parse_amount("-149.00"), Some(-149.0));
+        assert_eq!(parse_amount("1 234,56"), Some(1234.56));
+        assert_eq!(parse_amount("1.234,56"), Some(1234.56));
+        assert_eq!(parse_amount("1,234.56"), Some(1234.56));
+        assert_eq!(parse_amount("(42.00)"), Some(-42.0));
+        assert_eq!(parse_amount(""), None);
     }
 
     #[test]
@@ -372,14 +1031,11 @@ category,parent,payee,location,project,notes";
         let path = write_temp("bom.csv", &bytes);
         let doc = load(&path).unwrap();
         assert_eq!(doc.data_rows, 1);
-        // BOM stripped from the text handed to the API.
         assert!(!doc.text.starts_with('\u{feff}'));
     }
 
     #[test]
     fn reports_missing_columns() {
-        // Three cells so it is recognised as a header, but `account` is absent — the API
-        // would answer 400 for this, so the pre-flight catches it first.
         let path = write_temp("cols.csv", b"date,payee,amount\n2026-11-07,m,149.00\n");
         let err = load(&path).unwrap_err();
         assert!(err.contains("missing required column(s): account"), "{err}");
@@ -409,8 +1065,6 @@ category,parent,payee,location,project,notes";
 
     #[test]
     fn splits_quoted_fields() {
-        // Escaped quotes only exist inside a quoted field, as in RFC4180.
-        // `"d""e"` is one quoted field containing `d"e`.
         assert_eq!(split_line(r#"a,"b,c","d""e""#), vec!["a", "b,c", "d\"e"]);
         assert_eq!(split_line("plain,line,here"), vec!["plain", "line", "here"]);
         assert_eq!(split_line("a,,c"), vec!["a", "", "c"]);
@@ -427,8 +1081,6 @@ category,parent,payee,location,project,notes";
 
     #[test]
     fn amount_is_read_from_the_money_column_not_an_earlier_numeric_cell() {
-        // `2099` (a date spelled without dashes, as some exports write it) parses as a number;
-        // so does `08:08` in the time column. Only the money column counts.
         let path = write_temp(
             "early-numeric.csv",
             format!(
@@ -444,7 +1096,6 @@ category,parent,payee,location,project,notes";
 
     #[test]
     fn no_warning_when_transfer_in_comes_first() {
-        // The order the bank actually writes: incoming leg, then outgoing leg.
         let path = write_temp(
             "in-first.csv",
             format!(
@@ -460,7 +1111,6 @@ category,parent,payee,location,project,notes";
 
     #[test]
     fn no_warning_when_transfer_out_comes_first() {
-        // The reverse order of the same pair must be just as acceptable.
         let path = write_temp(
             "out-first.csv",
             format!(
@@ -476,21 +1126,22 @@ category,parent,payee,location,project,notes";
 
     #[test]
     fn pairs_legs_that_are_not_adjacent() {
-        // The two legs of one transfer are exported per account, so they can be pages apart.
         let path = write_temp(
             "far-apart.csv",
             format!(
                 "{HEADER}\n\
-                 2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B\n\
-                 2026-11-02,10:00,Credit,-20.00,RUB,,,Food,,x,C,D\n\
                  2026-11-03,10:00,Alpha,500.00,RUB,,,,,,Transfer In,No project,\n\
-                 2026-11-04,10:00,Credit,-30.00,RUB,,,Food,,x,E,F\n\
+                 2026-11-01,10:00,Credit,-10.00,RUB,,,Food,,x,A,B\n\
                  2026-11-05,10:00,Sber,-500.00,RUB,,,,,,Transfer Out,No project,\n"
             )
             .as_bytes(),
         );
         let doc = load(&path).unwrap();
-        assert!(doc.warnings.is_empty(), "{:?}", doc.warnings);
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, false).unwrap();
+        assert!(result.is_clean(), "{:?}", result.errors);
+        assert_eq!(result.transfers, 1);
+        assert_eq!(result.imported, 3);
     }
 
     #[test]
@@ -503,14 +1154,11 @@ category,parent,payee,location,project,notes";
         let doc = load(&path).unwrap();
         assert_eq!(doc.warnings.len(), 1);
         assert!(doc.warnings[0].contains("500"), "{:?}", doc.warnings);
-        // The warning is surfaced to the user.
         assert!(describe(&doc).contains("warning:"));
     }
 
     #[test]
     fn no_warning_when_a_leg_is_mislabelled_but_the_signs_pair() {
-        // Both legs are marked 'Transfer In', but the amounts say money left Bar and reached
-        // Alpha. The API pairs by sign, so the pre-flight must not warn.
         let path = write_temp(
             "mislabelled.csv",
             format!(
@@ -556,8 +1204,7 @@ category,parent,payee,location,project,notes";
 
     #[test]
     fn renders_result_with_error_cap() {
-        let mut errors: Vec<String> = (1..=25).map(|i| format!("Line {i}: bad")).collect();
-        errors.truncate(25);
+        let errors: Vec<String> = (1..=25).map(|i| format!("Line {i}: bad")).collect();
         let result = ImportResult {
             imported: 10,
             skipped: 2,
@@ -565,7 +1212,7 @@ category,parent,payee,location,project,notes";
             errors,
         };
         let text = render(&result);
-        assert!(text.contains("imported 10 transaction(s)"));
+        assert!(text.contains("stored 10 transaction(s) locally"));
         assert!(text.contains("3 of them paired transfers"));
         assert!(text.contains("2 skipped"));
         assert!(text.contains("⋯ 5 more"));

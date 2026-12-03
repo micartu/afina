@@ -9,6 +9,8 @@ use crate::config::Settings;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Transaction {
+    /// Only meaningful for rows read from the API; local rows leave it empty.
+    #[allow(dead_code)]
     pub id: String,
     /// Keycloak subject of the user who owns the row.
     #[serde(rename = "ownerId", default)]
@@ -68,6 +70,21 @@ pub struct Category {
     #[serde(rename = "ownerId", default)]
     pub owner_id: String,
     pub name: String,
+    /// `Income` / `Expense` / `Transfer`; defaults to `Expense` when the API omits it.
+    #[serde(
+        rename = "type",
+        default,
+        deserialize_with = "de_optional_transaction_type"
+    )]
+    pub kind: String,
+    /// Hex colour the API assigns when a category is created by an import.
+    #[serde(rename = "hexColor", default = "default_category_color")]
+    pub hex_color: String,
+}
+
+/// Colour the API uses for categories created implicitly (`TransactionImportBuilder`).
+pub fn default_category_color() -> String {
+    "#64748b".to_string()
 }
 
 // ------------------------------------------------------------ enum fields ---
@@ -85,6 +102,29 @@ fn de_transaction_type<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Err
 
 fn de_account_type<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
     enum_value(d, &ACCOUNT_TYPES)
+}
+
+fn de_optional_transaction_type<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    // `/api/categories` is not load-bearing for the local store; a category whose type
+    // cannot be read must not fail the whole list, so anything unrecognised is treated as
+    // an expense (the default the API itself uses for imported rows).
+    let value = serde_json::Value::deserialize(d)?;
+    let parsed = match value {
+        serde_json::Value::Number(n) => n.as_u64().and_then(|i| TRANSACTION_TYPES.get(i as usize)),
+        serde_json::Value::String(s) => {
+            let trimmed = s.trim();
+            match trimmed.parse::<u64>() {
+                Ok(i) => TRANSACTION_TYPES.get(i as usize),
+                Err(_) => TRANSACTION_TYPES
+                    .iter()
+                    .find(|name| name.eq_ignore_ascii_case(trimmed)),
+            }
+        }
+        _ => None,
+    };
+    Ok(parsed
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| "Expense".to_string()))
 }
 
 /// Accepts `1`, `"1"` or `"Expense"` and returns the canonical enum name.
@@ -137,7 +177,7 @@ fn enum_value<'de, D: Deserializer<'de>>(
 }
 
 /// Result of `POST /api/transactions/import`, mirroring `ImportResult` in the API.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct ImportResult {
     #[serde(default)]
     pub imported: u64,
@@ -185,11 +225,10 @@ impl std::fmt::Display for ApiError {
 }
 
 impl ApiError {
+    /// The API rejected the access token, so refreshing it may help.
     pub fn is_unauthorized(&self) -> bool {
-        matches!(
-            self,
-            ApiError::Unauthorized(_) | ApiError::Status { code: 401, .. }
-        )
+        matches!(self, ApiError::Unauthorized(_))
+            || matches!(self, ApiError::Status { code: 401, .. })
     }
 }
 
@@ -211,15 +250,41 @@ impl Api {
     }
 
     fn get_json<T: for<'de> Deserialize<'de>>(&self, path: &str) -> Result<T, ApiError> {
+        self.send::<T>(self.request("GET", path), None)
+    }
+
+    /// `POST path` with a JSON body, decoded into `T`.
+    fn post_json<B: serde::Serialize, T: for<'de> Deserialize<'de>>(
+        &self,
+        path: &str,
+        body: &B,
+    ) -> Result<T, ApiError> {
+        let payload = serde_json::to_string(body)
+            .map_err(|e| ApiError::Decode(format!("cannot encode request body: {e}")))?;
+        self.send(self.request("POST", path), Some(&payload))
+    }
+
+    fn request(&self, method: &str, path: &str) -> ureq::Request {
         let url = format!("{}{}", self.base_url, path);
-        let resp = self
-            .http
-            .get(&url)
+        self.http
+            .request(method, &url)
             .set("Authorization", &format!("Bearer {}", self.token))
             .set("Accept", "application/json")
-            .call();
+    }
 
-        let resp: Response = match resp {
+    fn send<T: for<'de> Deserialize<'de>>(
+        &self,
+        request: ureq::Request,
+        body: Option<&str>,
+    ) -> Result<T, ApiError> {
+        let result = match body {
+            Some(payload) => request
+                .set("Content-Type", "application/json")
+                .send_string(payload),
+            None => request.call(),
+        };
+
+        let resp: Response = match result {
             Ok(r) => r,
             Err(ureq::Error::Status(code, r)) => {
                 let body = r.into_string().unwrap_or_default();
@@ -236,39 +301,49 @@ impl Api {
             .map_err(|e| ApiError::Decode(e.to_string()))
     }
 
-    /// `POST /api/transactions/import` with `ImportTransactionsRequest { csv }`.
+    /// `POST /api/transactions` with `CreateTransactionRequest`.
     ///
-    /// The API keeps a full copy of the document in memory, so the body is sent as-is
-    /// (one JSON string field) exactly like the web frontend does.
-    pub fn import_csv(&self, csv: &str) -> Result<ImportResult, ApiError> {
-        let url = format!("{}/api/transactions/import", self.base_url);
-        let body = serde_json::json!({ "csv": csv }).to_string();
-
-        let resp = self
-            .http
-            .post(&url)
-            .set("Authorization", &format!("Bearer {}", self.token))
-            .set("Accept", "application/json")
-            .set("Content-Type", "application/json")
-            .send_string(&body);
-
-        let resp: Response = match resp {
-            Ok(r) => r,
-            Err(ureq::Error::Status(code, r)) => {
-                let body = r.into_string().unwrap_or_default();
-                return Err(status_error(code, body));
-            }
-            Err(e) => {
-                return Err(ApiError::Transport(format!(
-                    "cannot reach the API service ({e})"
-                )))
-            }
-        };
-
-        resp.into_json::<ImportResult>()
-            .map_err(|e| ApiError::Decode(e.to_string()))
+    /// The local id is sent as `id`, which the API accepts so an offline row keeps its
+    /// identity once it reaches the cloud.
+    pub fn create_transaction(&self, tx: &Transaction) -> Result<Transaction, ApiError> {
+        let body = serde_json::json!({
+            "id": tx.id,
+            "accountId": tx.account_id,
+            "categoryId": tx.category_id,
+            "actorUserId": tx.actor_user_id,
+            "amount": tx.amount,
+            "date": tx.date,
+            "description": tx.description,
+            "type": tx.kind,
+            "targetAccountId": tx.target_account_id,
+        });
+        self.post_json("/api/transactions", &body)
     }
 
+    /// `POST /api/accounts` with `CreateAccountRequest`.
+    pub fn create_account(&self, account: &Account) -> Result<Account, ApiError> {
+        let body = serde_json::json!({
+            "familyId": account.family_id,
+            "name": account.name,
+            "type": account.kind,
+            "currency": account.currency,
+            "initialBalance": account.initial_balance,
+        });
+        self.post_json("/api/accounts", &body)
+    }
+
+    /// `POST /api/categories` with `CreateCategoryRequest`.
+    pub fn create_category(&self, category: &Category) -> Result<Category, ApiError> {
+        let body = serde_json::json!({
+            "name": category.name,
+            "type": category.kind,
+            "hexColor": category.hex_color,
+        });
+        self.post_json("/api/categories", &body)
+    }
+
+    /// `POST /api/transactions/import` with `ImportTransactionsRequest { csv }`.
+    ///
     pub fn accounts(&self) -> Result<Vec<Account>, ApiError> {
         self.get_json("/api/accounts")
     }
@@ -277,11 +352,12 @@ impl Api {
         self.get_json("/api/categories")
     }
 
+    /// Every transaction of the family, used to pull cloud rows into the local database.
     pub fn transactions(&self) -> Result<Vec<Transaction>, ApiError> {
         self.get_json("/api/transactions")
     }
 
-    /// Family members of the signed-in user; used to resolve `actorUserId` to a name.
+    /// The family members, used to resolve the names an import attributes rows to.
     pub fn users(&self) -> Result<Vec<User>, ApiError> {
         self.get_json("/api/users")
     }

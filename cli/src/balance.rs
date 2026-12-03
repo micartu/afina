@@ -47,10 +47,15 @@ pub struct Balances {
 /// `only` matches the account name: an exact (case-insensitive) match wins, otherwise a
 /// unique substring match is accepted. Anything else is an error naming the candidates,
 /// so `--balance Cash` never prints the wrong account by accident.
+///
+/// Accounts whose balance is zero are hidden unless `show_empty` is set (that is what
+/// `--show_empty` does). Account selection happens before the empty accounts are dropped,
+/// so `--balance Cash --show_empty` still prints a single, possibly empty, account.
 pub fn build(
     accounts: &[Account],
     transactions: &[Transaction],
     only: Option<&str>,
+    show_empty: bool,
 ) -> Result<Balances, String> {
     let index: HashMap<&str, usize> = accounts
         .iter()
@@ -92,11 +97,26 @@ pub fn build(
             .then_with(|| a.currency.cmp(&b.currency))
     });
 
-    balances.rows = match only.map(str::trim).filter(|q| !q.is_empty()) {
+    let mut rows = match only.map(str::trim).filter(|q| !q.is_empty()) {
         Some(query) => select(rows, query)?,
         None => rows,
     };
+    if !show_empty {
+        rows.retain(|r| !is_empty(r.balance));
+    }
+
+    balances.rows = rows;
     Ok(balances)
+}
+
+/// A balance counts as empty when it rounds to zero at cent precision.
+///
+/// Amounts are stored as `f64`, so adding thousands of transactions leaves tiny
+/// residues (`±1e-10`) on an account that is really empty; comparing them against a
+/// bare `0.0` would keep those accounts in the list. A real balance is never smaller
+/// than a cent, so cents are the right unit to decide this in.
+fn is_empty(balance: f64) -> bool {
+    (balance * 100.0).round() == 0.0
 }
 
 fn select(rows: Vec<AccountBalance>, query: &str) -> Result<Vec<AccountBalance>, String> {
@@ -156,7 +176,9 @@ pub fn render(balances: &Balances) -> String {
     out.push_str(&format!(" {}\n", "═".repeat(RULE)));
 
     if balances.rows.is_empty() {
-        out.push_str("\n  No accounts are visible to you.\n");
+        out.push_str(
+            "\n  No accounts with a non-zero balance (use --show_empty to list every account).\n",
+        );
         return out;
     }
 
@@ -295,7 +317,7 @@ mod tests {
     #[test]
     fn balance_is_opening_plus_every_transaction() {
         let (accounts, transactions) = sample();
-        let b = build(&accounts, &transactions, None).unwrap();
+        let b = build(&accounts, &transactions, None, true).unwrap();
         let get = |name: &str| b.rows.iter().find(|r| r.name == name).unwrap().clone();
 
         assert_eq!(b.rows.len(), 4);
@@ -318,21 +340,21 @@ mod tests {
 
         // Exact match, any case.
         for query in ["Credit", "credit", " CREDIT "] {
-            let b = build(&accounts, &transactions, Some(query)).unwrap();
+            let b = build(&accounts, &transactions, Some(query), true).unwrap();
             assert_eq!(b.rows.len(), 1, "{query}");
             assert_eq!(b.rows[0].name, "Credit");
         }
 
         // Unique substring.
-        let b = build(&accounts, &transactions, Some("che")).unwrap();
+        let b = build(&accounts, &transactions, Some("che"), true).unwrap();
         assert_eq!(b.rows[0].name, "Checking");
 
         // Unknown and ambiguous queries name the candidates instead of guessing.
-        let err = build(&accounts, &transactions, Some("Nope")).unwrap_err();
+        let err = build(&accounts, &transactions, Some("Nope"), true).unwrap_err();
         assert!(err.contains("no account matches"), "{err}");
         assert!(err.contains("Credit"), "{err}");
 
-        let err = build(&accounts, &transactions, Some("c")).unwrap_err();
+        let err = build(&accounts, &transactions, Some("c"), true).unwrap_err();
         assert!(err.contains("matches 3 accounts"), "{err}");
     }
 
@@ -340,7 +362,7 @@ mod tests {
     fn count_ignores_empty_query() {
         let (accounts, transactions) = sample();
         assert_eq!(
-            build(&accounts, &transactions, Some("  "))
+            build(&accounts, &transactions, Some("  "), true)
                 .unwrap()
                 .rows
                 .len(),
@@ -352,7 +374,7 @@ mod tests {
     fn counts_transactions_on_unknown_accounts() {
         let (accounts, _) = sample();
         let transactions = vec![tx("gone", -42.0, "Expense", None)];
-        let b = build(&accounts, &transactions, None).unwrap();
+        let b = build(&accounts, &transactions, None, true).unwrap();
         assert_eq!(b.orphan_transactions, 1);
         assert!((b.orphan_total - -42.0).abs() < 1e-9);
         assert!(render(&b).contains("not visible"));
@@ -361,7 +383,7 @@ mod tests {
     #[test]
     fn renders_all_accounts_with_per_currency_totals() {
         let (accounts, transactions) = sample();
-        let text = render(&build(&accounts, &transactions, None).unwrap());
+        let text = render(&build(&accounts, &transactions, None, true).unwrap());
         assert!(text.contains("account balances"));
         assert!(text.contains("Credit"));
         assert!(text.contains("-600.00"));
@@ -375,17 +397,87 @@ mod tests {
     #[test]
     fn renders_a_single_account() {
         let (accounts, transactions) = sample();
-        let text = render(&build(&accounts, &transactions, Some("Cash")).unwrap());
+        let text = render(&build(&accounts, &transactions, Some("Cash"), true).unwrap());
         assert!(text.contains("Cash"));
         assert!(!text.contains("Credit"));
         assert!(text.contains("TOTAL  EUR  ·  1 account"));
     }
 
     #[test]
+    fn hides_accounts_with_a_zero_balance_unless_asked() {
+        let accounts = vec![
+            account("a1", "Credit", "CreditCard", "EUR", 0.0),
+            account("a2", "Checking", "Checking", "EUR", 1250.0),
+            account("a3", "Empty", "Cash", "EUR", 0.0),
+            account("a4", "Settled", "Cash", "EUR", 0.0),
+            account("a5", "Cent", "Cash", "EUR", 0.01),
+        ];
+        let transactions = vec![
+            tx("a1", -600.0, "Expense", None),
+            // Opening 0 and a +50/-50 pair: the account ends at exactly zero.
+            tx("a4", 50.0, "Income", None),
+            tx("a4", -50.0, "Expense", None),
+        ];
+
+        let hidden = build(&accounts, &transactions, None, false).unwrap();
+        let names: Vec<&str> = hidden.rows.iter().map(|r| r.name.as_str()).collect();
+        assert_eq!(names, vec!["Cent", "Checking", "Credit"]);
+        // The hidden accounts are gone from the totals as well.
+        assert!(render(&hidden).contains("TOTAL  EUR  ·  3 accounts"));
+
+        let shown = build(&accounts, &transactions, None, true).unwrap();
+        let names: Vec<&str> = shown.rows.iter().map(|r| r.name.as_str()).collect();
+        assert_eq!(
+            names,
+            vec!["Cent", "Checking", "Credit", "Empty", "Settled"],
+            "--show_empty lists the zero-balance accounts too"
+        );
+    }
+
+    #[test]
+    fn an_explicitly_named_empty_account_stays_with_show_empty() {
+        let accounts = vec![account("a1", "Empty", "Cash", "EUR", 0.0)];
+
+        let hidden = build(&accounts, &[], Some("Empty"), false).unwrap();
+        assert!(hidden.rows.is_empty());
+        let text = render(&hidden);
+        assert!(text.contains("--show_empty"), "{text}");
+
+        let shown = build(&accounts, &[], Some("Empty"), true).unwrap();
+        assert_eq!(shown.rows.len(), 1);
+        assert_eq!(shown.rows[0].name, "Empty");
+        assert!(render(&shown).contains("Empty"));
+    }
+
+    #[test]
+    fn float_residues_do_not_keep_empty_accounts() {
+        // The shape real data has: a balance that is arithmetically zero but carries
+        // the f64 residue of thousands of additions, so it is never `== 0.0`.
+        let accounts = vec![
+            account("a1", "Busy", "Checking", "EUR", 0.0),
+            account("a2", "Settled", "Checking", "EUR", 0.0),
+        ];
+        // 9.9e-11 is the residue an otherwise-empty account had in real data (Sber).
+        let transactions = vec![
+            tx("a1", 9.906386821967317e-11, "Income", None),
+            tx("a2", -1.204898403273091e-10, "Expense", None),
+        ];
+
+        let shown = build(&accounts, &transactions, None, true).unwrap();
+        assert_ne!(
+            shown.rows[0].balance, 0.0,
+            "the residue is real, left by f64"
+        );
+
+        let hidden = build(&accounts, &transactions, None, false).unwrap();
+        assert!(hidden.rows.is_empty(), "a cent-precision zero is hidden");
+    }
+
+    #[test]
     fn handles_no_accounts() {
-        let b = build(&[], &[], None).unwrap();
+        let b = build(&[], &[], None, true).unwrap();
         assert!(render(&b).contains("No accounts"));
-        let err = build(&[], &[], Some("Cash")).unwrap_err();
+        let err = build(&[], &[], Some("Cash"), true).unwrap_err();
         assert!(err.contains("no accounts are visible"), "{err}");
     }
 }
