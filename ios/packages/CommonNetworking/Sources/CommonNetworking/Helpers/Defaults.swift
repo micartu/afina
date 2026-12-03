@@ -11,9 +11,10 @@ public enum Defaults {
     public static let headers = [
         contentType: jsonType,
         userAgent: UserAgent.userAgent,
-        "Accept": jsonType
+        accept: jsonType
     ]
     public static let cookie = "cookie"
+    public static let accept = "Accept"
     public static let userAgent = "User-Agent"
     public static let jsonType = "application/json"
     public static let xformType = "application/x-www-form-urlencoded"

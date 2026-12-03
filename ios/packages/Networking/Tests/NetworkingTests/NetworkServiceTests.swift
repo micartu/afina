@@ -21,7 +21,7 @@ class NetworkServiceTests: XCTestCase {
         var bodyParametersEncodable: Encodable?
         var bodyParameters: [String: Any] = [:]
         var bodyEncoding: BodyEncoding = .stringEncodingAscii
-        var interceptRequest: ((URLRequest) -> URLRequest?)?
+        var interceptChain: [(URLRequest) -> URLRequest?] = []
         var timeoutInterval: TimeInterval?
         var rawBodyString: String?
 
@@ -222,5 +222,27 @@ class NetworkServiceTests: XCTestCase {
             guard case NetworkError.notConnected = $0 else { return false }
             return true
         })
+    }
+
+    func test_whenEndpointHasProgressHandler_shouldPassItToSessionManager() {
+        // given
+        let config = NetworkConfigurableMock()
+        let sessionManager = NetworkSessionManagerMock(
+            response: nil,
+            data: Data(),
+            error: nil
+        )
+        let sut = DefaultNetworkService(config: config, sessionManager: sessionManager)
+
+        // when
+        let endpoint = Endpoint<EmptyResponse>(
+            path: "http://mock.test.com",
+            method: .post,
+            progressHandler: { _ in }
+        )
+        _ = sut.request(endpoint: endpoint) { _ in }
+
+        // then
+        XCTAssertNotNil(sessionManager.receivedProgressHandler)
     }
 }

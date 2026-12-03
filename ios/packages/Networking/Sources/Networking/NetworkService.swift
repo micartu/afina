@@ -7,6 +7,7 @@
 
 import CommonNetworking
 import Foundation
+import ObjectiveC
 
 /// @mockable
 public protocol NetworkService {
@@ -40,8 +41,12 @@ public final class DefaultNetworkService {
         self.logger = logger
     }
 
-    private func request(request: URLRequest, completion: @escaping CompletionHandler) -> NetworkCancellable {
-        let sessionDataTask = sessionManager.request(request) { data, response, requestError in
+    private func request(
+        request: URLRequest,
+        progress: ((Double) -> Void)?,
+        completion: @escaping CompletionHandler
+    ) -> NetworkCancellable {
+        let sessionDataTask = sessionManager.request(request, progress: progress) { data, response, requestError in
             let responseCode = (response as? HTTPURLResponse)?.statusCode ?? 200
             if let requestError = requestError {
                 var error: NetworkError
@@ -93,7 +98,11 @@ extension DefaultNetworkService: NetworkService {
     public func request(endpoint: Requestable, completion: @escaping CompletionHandler) -> NetworkCancellable? {
         do {
             let urlRequest = try endpoint.urlRequest(with: config)
-            return request(request: urlRequest, completion: completion)
+            return request(
+                request: urlRequest,
+                progress: endpoint.progressHandler,
+                completion: completion
+            )
         } catch {
             completion(.failure(.urlGeneration))
             return nil
@@ -130,8 +139,8 @@ public class DefaultNetworkSessionManager: NSObject {
     override public init() {
         super.init()
         let cfg = URLSessionConfiguration.ephemeral
-        cfg.timeoutIntervalForRequest = 30
-        cfg.timeoutIntervalForResource = 30
+        // cfg.timeoutIntervalForRequest = 30
+        // cfg.timeoutIntervalForResource = 30
         session = URLSession(
             configuration: cfg,
             delegate: self,
@@ -140,12 +149,49 @@ public class DefaultNetworkSessionManager: NSObject {
     }
 }
 
+/// Carries an upload-progress handler on the task it belongs to. The
+/// `URLSessionTaskDelegate` progress callback does not receive the endpoint's
+/// handler, and an associated object ties the handler's lifetime to the task.
+private final class ProgressHandlerBox {
+    let handler: (Double) -> Void
+    /// Last fraction handed to `handler`. When URLSession follows a redirect and
+    /// re-sends the body it starts `totalBytesSent` over, so without this the bar
+    /// would fill once per send. Only touched on the session's (serial) delegate
+    /// queue.
+    private var lastFraction: Double = 0
+
+    init(_ handler: @escaping (Double) -> Void) {
+        self.handler = handler
+    }
+
+    /// Returns the fraction to report when it is progress, or `nil` when the
+    /// value went backwards (e.g. the body was re-sent after a redirect).
+    func advance(to fraction: Double) -> Double? {
+        guard fraction > lastFraction else { return nil }
+        lastFraction = fraction
+        return fraction
+    }
+}
+
+private var progressHandlerBoxKey: UInt8 = 0
+
+extension URLSessionTask {
+    fileprivate var progressHandlerBox: ProgressHandlerBox? {
+        get { objc_getAssociatedObject(self, &progressHandlerBoxKey) as? ProgressHandlerBox }
+        set { objc_setAssociatedObject(self, &progressHandlerBoxKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
+}
+
 extension DefaultNetworkSessionManager: NetworkSessionManager {
     public func request(
         _ request: URLRequest,
+        progress: ((Double) -> Void)?,
         completion: @escaping CompletionHandler
     ) -> NetworkCancellable {
         let task = session.dataTask(with: request, completionHandler: completion)
+        if let progress {
+            task.progressHandlerBox = ProgressHandlerBox(progress)
+        }
         task.resume()
         NotificationCenter.default.post(
             name: Notification.Name.Task.DidResume,
@@ -171,6 +217,26 @@ extension DefaultNetworkSessionManager: URLSessionDelegate, URLSessionTaskDelega
         didCompleteWithError _: Error?
     ) {
         postCompleted(task: task)
+    }
+
+    /// Upload progress. URLSession calls this as the request body is sent; it is
+    /// the reliable way to observe an upload's progress (the `Progress` object
+    /// on the task only tracks the response body for data tasks).
+    public func urlSession(
+        _: URLSession,
+        task: URLSessionTask,
+        didSendBodyData _: Int64,
+        totalBytesSent: Int64,
+        totalBytesExpectedToSend: Int64
+    ) {
+        guard totalBytesExpectedToSend > 0,
+              let box = task.progressHandlerBox else { return }
+        let fraction = Double(totalBytesSent) / Double(totalBytesExpectedToSend)
+        let clamped = min(max(fraction, 0), 1)
+        // A redirect makes URLSession re-send the body and restart
+        // `totalBytesSent`; keeping the value monotonic fills the bar once.
+        guard let progress = box.advance(to: clamped) else { return }
+        DispatchQueue.main.async { box.handler(progress) }
     }
 
     public func urlSession(
@@ -199,6 +265,42 @@ extension DefaultNetworkSessionManager: URLSessionDelegate, URLSessionTaskDelega
         if task.error == nil {
             postCompleted(task: task)
         }
+    }
+
+    /// When a request is redirected (e.g. a large multipart video upload bounced
+    /// to a storage/CDN host), URLSession re-issues a fresh request that drops the
+    /// in-memory `httpBody` (→ `Content-Length: 0`) and, across hosts, the
+    /// `Authorization` header. Preserve the payload and bearer so uploads survive.
+    @available(iOS 10.0, *)
+    public func urlSession(
+        _: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        var redirectRequest = newRequest
+
+        if let original = task.originalRequest,
+           response.statusCode == 307 || response.statusCode == 308 {
+            // 307/308 must be re-sent with the same method and body. Re-issuing
+            // via `httpBody` alone (Set via URLSession internally) drops the body on
+            // redirect; re-streaming it from the original Data is the reliable way.
+            redirectRequest.httpMethod = original.httpMethod
+            if let body = original.httpBody {
+                redirectRequest.httpBodyStream = InputStream(data: body)
+            } else {
+                redirectRequest.httpBodyStream = original.httpBodyStream
+            }
+        }
+
+        // The bearer token must follow the request even across a host change.
+        if let authorization = task.originalRequest?.value(forHTTPHeaderField: Defaults.authorization),
+           !authorization.isEmpty {
+            redirectRequest.setValue(authorization, forHTTPHeaderField: Defaults.authorization)
+        }
+
+        completionHandler(redirectRequest)
     }
 
     public func urlSession(

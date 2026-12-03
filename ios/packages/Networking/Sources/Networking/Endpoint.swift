@@ -39,7 +39,14 @@ public class Endpoint<R>: ResponseRequestable {
     public let rawBodyString: String?
     public let bodyEncoding: BodyEncoding
     public let responseDecoder: ResponseDecoder
-    public var interceptRequest: ((URLRequest) -> URLRequest?)?
+    public var interceptChain: [((URLRequest) -> URLRequest?)] = []
+    /// Caps how many times this particular request may refresh/recreate its
+    /// token before it is failed. `nil` keeps the previous unbounded behaviour.
+    public let maxRefreshRetries: Int?
+    /// Reports how much of the request body has been sent, as a fraction from
+    /// `0` to `1`. Called on the main thread. Mainly useful for large uploads
+    /// (video, files) where the request body is the bulk of the work.
+    public let progressHandler: ((Double) -> Void)?
     public let timeoutInterval: TimeInterval?
 
     public init(
@@ -54,6 +61,8 @@ public class Endpoint<R>: ResponseRequestable {
         rawBodyString: String? = nil,
         bodyEncoding: BodyEncoding = .jsonSerializationData,
         interceptRequest: ((URLRequest) -> URLRequest?)? = nil,
+        maxRefreshRetries: Int? = nil,
+        progressHandler: ((Double) -> Void)? = nil,
         responseDecoder: ResponseDecoder = JSONResponseDecoder(),
         timeoutInterval: TimeInterval? = nil
     ) {
@@ -67,7 +76,11 @@ public class Endpoint<R>: ResponseRequestable {
         self.bodyParameters = bodyParameters
         self.rawBodyString = rawBodyString
         self.bodyEncoding = bodyEncoding
-        self.interceptRequest = interceptRequest
+        if let interceptRequest {
+            self.interceptChain.append(interceptRequest)
+        }
+        self.maxRefreshRetries = maxRefreshRetries
+        self.progressHandler = progressHandler
         self.responseDecoder = responseDecoder
         self.timeoutInterval = timeoutInterval
     }
@@ -84,7 +97,18 @@ public protocol Requestable {
     var bodyParameters: [String: Any] { get }
     var rawBodyString: String? { get }
     var bodyEncoding: BodyEncoding { get }
-    var interceptRequest: ((URLRequest) -> URLRequest?)? { get set }
+    var interceptChain: [((URLRequest) -> URLRequest?)] { get set }
+
+    /// Optional per-request cap on token refresh/recreate attempts. When set,
+    /// the auth layer stops retrying once it is reached and reports the failure
+    /// instead of looping forever (e.g. a token that can never authorize the
+    /// request). `nil` means no per-request limit.
+    var maxRefreshRetries: Int? { get }
+
+    /// Reports how much of the request body has been sent, as a fraction from
+    /// `0` to `1`. Called on the main thread. `nil` means progress is not
+    /// observed for this request.
+    var progressHandler: ((Double) -> Void)? { get }
 
     var timeoutInterval: TimeInterval? { get }
     func urlRequest(with networkConfig: NetworkConfigurable) throws -> URLRequest
@@ -101,6 +125,12 @@ enum RequestGenerationError: Error {
 }
 
 extension Requestable {
+    /// By default a request has no per-request refresh limit.
+    public var maxRefreshRetries: Int? { nil }
+
+    /// By default a request reports no upload progress.
+    public var progressHandler: ((Double) -> Void)? { nil }
+
     func url(with config: NetworkConfigurable) throws -> URL {
         let baseURL = config.baseURL.absoluteString.last != "/" ?
             config.baseURL.absoluteString + "/" : config.baseURL.absoluteString
@@ -165,13 +195,17 @@ extension Requestable {
 
         urlRequest.httpMethod = method.rawValue
         urlRequest.allHTTPHeaderFields = allHeaders
+        if let timeoutInterval {
+            // The per-request timeout overrides the session's default
+            // (`DefaultNetworkSessionManager` hardcodes 30s); large uploads need it.
+            urlRequest.timeoutInterval = timeoutInterval
+        }
 
-        let finalRequest: URLRequest
-        if let interceptor = interceptRequest,
-           let request = interceptor(urlRequest) {
-            finalRequest = request
-        } else {
-            finalRequest = urlRequest
+        var finalRequest: URLRequest = urlRequest
+        for interceptor in interceptChain {
+            if let new = interceptor(finalRequest) {
+                finalRequest = new
+            }
         }
 
         return finalRequest
@@ -271,11 +305,7 @@ private extension Dictionary {
 
 private extension Encodable {
     func toDictionary() throws -> [String: Any]? {
-        // Dates travel as ISO-8601 strings: the default strategy writes a bare
-        // number (seconds since 2001), which HTTP API services reject.
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(self)
+        let data = try JSONEncoder().encode(self)
         let josnData = try JSONSerialization.jsonObject(with: data)
         return josnData as? [String: Any]
     }

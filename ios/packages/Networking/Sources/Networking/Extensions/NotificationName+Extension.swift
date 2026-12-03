@@ -8,7 +8,7 @@
 import Foundation
 
 private enum const {
-    static let name = "com.afina.networking"
+    static let name = "ru.Bork.home.networking"
 }
 
 public extension Notification.Name {

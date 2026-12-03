@@ -41,10 +41,18 @@ extension AuthedNetworkService: NetworkService {
         endpoint: Requestable,
         completion: @escaping CompletionHandler
     ) -> NetworkCancellable? {
+        performRequest(endpoint: endpoint, retries: 0, completion: completion)
+    }
+
+    private func performRequest(
+        endpoint: Requestable,
+        retries: Int,
+        completion: @escaping CompletionHandler
+    ) -> NetworkCancellable? {
         let ept: Requestable
         if let bearerAdder {
             var endpoint = endpoint
-            endpoint.interceptRequest = bearerAdder
+            endpoint.interceptChain.insert(bearerAdder, at: 0)
             ept = endpoint
         } else {
             ept = endpoint
@@ -56,9 +64,11 @@ extension AuthedNetworkService: NetworkService {
             case let .failure(err):
                 self?.handleError(
                     err,
+                    retries: retries,
+                    maxRetries: endpoint.maxRefreshRetries,
                     retryBlock: {
                         // ignore cancellable
-                        _ = self?.request(endpoint: endpoint, completion: completion)
+                        _ = self?.performRequest(endpoint: endpoint, retries: retries + 1, completion: completion)
                     },
                     failureBlock: { _ in
                         DispatchQueue.main.async {
@@ -88,12 +98,23 @@ extension AuthedNetworkService {
         return false
     }
 
+    /// Whether a request that already retried `retries` times may refresh or
+    /// recreate its token once more. A `nil` limit keeps the previous
+    /// (unbounded) behaviour.
+    private func withinRefreshLimit(retries: Int, maxRetries: Int?) -> Bool {
+        guard let maxRetries else { return true }
+        return retries < maxRetries
+    }
+
     func decideOnError(
         _ error: Error,
+        retries: Int,
+        maxRetries: Int?,
         retryBlock: @escaping (() -> Void),
         failureBlock: @escaping ((Error?) -> Void)
     ) {
         if issuingErrors < const.maxErrs,
+           withinRefreshLimit(retries: retries, maxRetries: maxRetries),
            let error = error as? DataTransferError {
             switch error {
             case let .networkFailure(netErr):
@@ -112,6 +133,8 @@ extension AuthedNetworkService {
 
     private func tryRefreshTokenFor(
         _ error: Error,
+        retries: Int,
+        maxRetries: Int?,
         retryBlock: @escaping (() -> Void),
         failureBlock: @escaping ((Error?) -> Void)
     ) {
@@ -137,7 +160,13 @@ extension AuthedNetworkService {
             }
             auth.refreshToken { [weak self] err in
                 if let err {
-                    self?.decideOnError(err, retryBlock: retryBlock, failureBlock: failureBlock)
+                    self?.decideOnError(
+                        err,
+                        retries: retries,
+                        maxRetries: maxRetries,
+                        retryBlock: retryBlock,
+                        failureBlock: failureBlock
+                    )
                 } else {
                     retryBlock()
                 }
@@ -153,14 +182,25 @@ extension AuthedNetworkService {
 
     func handleError(
         _ error: Error,
+        retries: Int,
+        maxRetries: Int?,
         retryBlock: @escaping (() -> Void),
         failureBlock: @escaping ((Error?) -> Void)
     ) {
         var handled = false
         let refreshables = [401]
+        let mayRetry = withinRefreshLimit(retries: retries, maxRetries: maxRetries)
         func tryRefreshToken() {
+            // Do not refresh forever when the request itself caps its retries.
+            guard mayRetry else { return }
             handled = true
-            tryRefreshTokenFor(error, retryBlock: retryBlock, failureBlock: failureBlock)
+            tryRefreshTokenFor(
+                error,
+                retries: retries,
+                maxRetries: maxRetries,
+                retryBlock: retryBlock,
+                failureBlock: failureBlock
+            )
         }
         if let err = error as? NetworkError {
             let need2update = refreshables
@@ -169,7 +209,7 @@ extension AuthedNetworkService {
                 tryRefreshToken()
             } else if case .auth = err {
                 tryRefreshToken()
-            } else if needToRecreateOn(err), issuingErrors < const.maxErrs {
+            } else if mayRetry, needToRecreateOn(err), issuingErrors < const.maxErrs {
                 handled = true
                 retryBlock()
             }
