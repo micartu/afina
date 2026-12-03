@@ -18,7 +18,8 @@ public class AfinAppContext(DbContextOptions<AfinAppContext> options) : DbContex
     IHoldingContext,
     IHoldingRelevantContext,
     IFamilyRelevantContext,
-    IFamilyContext
+    IFamilyContext,
+    IDataPurgeContext
 {
     public DbSet<User> Users { get; set; }
 

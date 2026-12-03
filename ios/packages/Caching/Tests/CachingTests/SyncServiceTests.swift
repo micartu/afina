@@ -98,6 +98,13 @@ private actor MemoryCache: FinanceCache {
     }
     func deleteAccount(id: String) async {}
 
+    func deleteAll() async {
+        transactions.removeAll()
+        accounts.removeAll()
+        users.removeAll()
+        importAssignments.removeAll()
+    }
+
     func save(_ transaction: FinanceTransaction) async {
         transactions.removeAll { $0.id == transaction.id }
         transactions.append(transaction)

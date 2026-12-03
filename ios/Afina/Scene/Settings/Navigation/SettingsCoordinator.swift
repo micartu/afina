@@ -34,7 +34,8 @@ final class SettingsCoordinator: Coordinator {
         preferences: preferences,
         auth: auth,
         cache: cache,
-        api: api
+        api: api,
+        purge: DataPurgeService(cache: cache, remote: FinanceRemoteBridge(api: api))
     )
 
     @ViewBuilder @MainActor var rootView: some View {

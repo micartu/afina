@@ -11,8 +11,10 @@ plugins {
  * localhost to the dev machine, see scripts/emulator-tunnel.sh)
  * or to a deployed instance.
  */
-fun config(key: String, fallback: String): String =
-    (project.findProperty(key) as String?)?.takeIf { it.isNotBlank() } ?: fallback
+fun config(
+    key: String,
+    fallback: String,
+): String = (project.findProperty(key) as String?)?.takeIf { it.isNotBlank() } ?: fallback
 
 val applicationIdValue = "com.bearmoni.Afina"
 
@@ -64,11 +66,23 @@ android {
     }
 
     packaging {
-        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // pdfbox-android bundles the licence of Apache PDFBox, which every
+        // dependency of the app ships as well
+        resources.excludes +=
+            listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/INDEX.LIST",
+            )
     }
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -101,6 +115,9 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.okhttp)
+
+    // reads a bank statement (PDF) for the import of the Settings tab
+    implementation(libs.pdfbox)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -9,3 +9,5 @@ captures/
 .cxx/
 *.apk
 *.aab
+# Kotlin compiler session files of the Gradle build
+.kotlin/

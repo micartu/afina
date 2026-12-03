@@ -9,7 +9,9 @@ import AfinaNet
 
 /// Adapts the callback based API client to the async `FinanceRemoteService`
 /// protocol used by the sync engine, which drives it from a background queue.
-nonisolated final class FinanceRemoteBridge: FinanceRemoteService, @unchecked Sendable {
+/// It is also the `FinanceRemoteWiper` of the settings tab: the "delete my data"
+/// choice needs the same client behind an async call.
+nonisolated final class FinanceRemoteBridge: FinanceRemoteService, FinanceRemoteWiper, @unchecked Sendable {
     private let api: FinanceApiService
 
     init(api: FinanceApiService) {
@@ -79,6 +81,14 @@ nonisolated final class FinanceRemoteBridge: FinanceRemoteService, @unchecked Se
     func deleteTransaction(id: String) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             api.deleteTransaction(id: id) { result in
+                continuation.resume(with: result)
+            }
+        }
+    }
+
+    nonisolated func deleteAllData() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            api.deleteAllData { result in
                 continuation.resume(with: result)
             }
         }

@@ -216,7 +216,7 @@ impl Store {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT id, name, kind, currency, initial_balance, synced, name_synced, server_id \
+                "SELECT id, name, kind, currency, initial_balance, server_id \
                  FROM accounts ORDER BY created_at, rowid",
             )
             .map_err(err)?;
@@ -228,9 +228,7 @@ impl Store {
                     kind: r.get(2)?,
                     currency: r.get(3)?,
                     initial_balance: r.get(4)?,
-                    synced: r.get::<_, i64>(5)? != 0,
-                    name_synced: r.get::<_, i64>(6)? != 0,
-                    server_id: r.get(7)?,
+                    server_id: r.get(5)?,
                 })
             })
             .map_err(err)?
@@ -397,8 +395,8 @@ impl Store {
         };
         Ok(Pending {
             transactions: count("SELECT count(*) FROM transactions WHERE synced = 0")?,
-            accounts: count("SELECT count(*) FROM accounts WHERE synced = 0 OR name_synced = 0")?,
-            categories: count("SELECT count(*) FROM categories WHERE synced = 0")?,
+            accounts: count("SELECT count(*) FROM accounts WHERE server_id IS NULL")?,
+            categories: count("SELECT count(*) FROM categories WHERE server_id IS NULL")?,
         })
     }
 
@@ -515,11 +513,7 @@ pub struct AccountRow {
     pub kind: String,
     pub currency: String,
     pub initial_balance: f64,
-    /// The API has the record.
-    pub synced: bool,
-    /// The local name has been mapped to a server account id.
-    pub name_synced: bool,
-    /// Id the API knows the account by (set once mapped).
+    /// Id the API knows the account by; `None` means it has to be created there.
     pub server_id: Option<String>,
 }
 
@@ -624,7 +618,7 @@ mod tests {
     }
 
     #[test]
-    fn pending_accounts_include_renamed_ones() {
+    fn pending_accounts_until_the_server_knows_them() {
         let store = Store::open_in_memory().unwrap();
         let a = Account {
             id: "a1".into(),
@@ -637,16 +631,13 @@ mod tests {
         };
         store.upsert_account(&a, false).unwrap();
         assert_eq!(store.pending().unwrap().accounts, 1);
-        // A synced row whose name is still local keeps waiting for the name mapping.
+        // Only a server id settles the account; the local flags alone do not.
         store
             .conn
             .execute("UPDATE accounts SET synced = 1 WHERE id = 'a1'", [])
             .unwrap();
         assert_eq!(store.pending().unwrap().accounts, 1);
-        store
-            .conn
-            .execute("UPDATE accounts SET name_synced = 1 WHERE id = 'a1'", [])
-            .unwrap();
+        store.map_account("a1", "srv-a1").unwrap();
         assert!(store.pending().unwrap().is_empty());
     }
 }

@@ -24,6 +24,7 @@ final class SettingsViewStore: Store, ObservableObject {
     private let auth: AuthService
     private let cache: FinanceCache
     private let api: FinanceApiService
+    private let purge: DataPurgeService
 
     @MainActor
     init(
@@ -32,7 +33,8 @@ final class SettingsViewStore: Store, ObservableObject {
         preferences: SyncPreferences,
         auth: AuthService,
         cache: FinanceCache,
-        api: FinanceApiService
+        api: FinanceApiService,
+        purge: DataPurgeService
     ) {
         self.coordinator = coordinator
         self.sync = sync
@@ -40,6 +42,7 @@ final class SettingsViewStore: Store, ObservableObject {
         self.auth = auth
         self.cache = cache
         self.api = api
+        self.purge = purge
         self.syncEnabled = preferences.syncEnabled
         self.state.lastSync = preferences.lastSyncDate
         self.state.user = auth.currentUser?.displayName
@@ -80,6 +83,19 @@ extension SettingsViewStore {
         case let .importFilePicked(url):
             state.isPickingImportFile = false
             readImportFile(url)
+
+        case .deleteDataTapped:
+            confirmDeleteData()
+
+        case .deleteLocalConfirmed:
+            purgeData(.localCache)
+
+        case .deleteEverythingConfirmed:
+            // wiping the cloud copy cannot be undone: ask once more
+            confirmDeleteEverything()
+
+        case .deleteEverythingFinalConfirmed:
+            purgeData(.everything)
         }
     }
 }
@@ -169,6 +185,79 @@ private extension SettingsViewStore {
                 ]
             )
         )
+    }
+
+    /// The two choices are named after what they touch, so the confirmation
+    /// says which one keeps the records in the cloud.
+    @MainActor func confirmDeleteData() {
+        coordinator.presentAlert(
+            CustomAlert(
+                title: L10n.t("settings.deleteDataConfirmTitle"),
+                message: L10n.t("settings.deleteDataConfirmMessage"),
+                buttons: [
+                    .destructiveButton(title: L10n.t("settings.deleteLocalOnly")) { [weak self] in
+                        self?.send(.deleteLocalConfirmed)
+                    },
+                    .destructiveButton(title: L10n.t("settings.deleteEverything")) { [weak self] in
+                        self?.send(.deleteEverythingConfirmed)
+                    },
+                    .cancelButton(title: L10n.t("common.cancel"))
+                ]
+            )
+        )
+    }
+
+    @MainActor func confirmDeleteEverything() {
+        coordinator.presentAlert(
+            CustomAlert(
+                title: L10n.t("settings.deleteEverythingConfirmTitle"),
+                message: L10n.t("settings.deleteEverythingConfirmMessage"),
+                buttons: [
+                    .destructiveButton(title: L10n.t("settings.deleteEverything")) { [weak self] in
+                        self?.send(.deleteEverythingFinalConfirmed)
+                    },
+                    .cancelButton(title: L10n.t("common.cancel"))
+                ]
+            )
+        )
+    }
+
+    /// The cache is emptied here, the deletion of the cloud copy happens in
+    /// ``DataPurgeService``; "last sync" is meaningless for an empty cache.
+    @MainActor func purgeData(_ scope: DataPurgeScope) {
+        guard !state.isDeletingData else { return }
+        state.isDeletingData = true
+
+        Task { [purge, weak self] in
+            do {
+                try await purge.purge(scope)
+                guard let self else { return }
+                self.state.isDeletingData = false
+                self.preferences.lastSyncDate = nil
+                self.state.lastSync = nil
+                // every other tab shows records which are gone now
+                self.coordinator.didSync()
+                self.coordinator.presentAlert(
+                    CustomAlert.ok(title: L10n.t("settings.deleteFinished"))
+                )
+            } catch AuthError.unauthorized {
+                guard let self else { return }
+                self.state.isDeletingData = false
+            } catch let error as AuthError {
+                guard let self else { return }
+                self.state.isDeletingData = false
+                self.presentSignInRequired(error)
+            } catch {
+                guard let self else { return }
+                self.state.isDeletingData = false
+                self.coordinator.presentAlert(
+                    CustomAlert.ok(
+                        title: L10n.t("settings.deleteFailed"),
+                        message: error.localizedDescription
+                    )
+                )
+            }
+        }
     }
 
     @MainActor func performSync() {

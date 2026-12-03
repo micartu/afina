@@ -178,6 +178,16 @@ final class FinanceApiServiceTests: XCTestCase {
         XCTAssertEqual(request.httpMethod, "DELETE")
     }
 
+    func testDeletingAllDataSendsADeleteToTheDataPath() throws {
+        StubURLProtocol.register(json: #"{"transactions":0,"holdings":0,"accounts":0,"categories":0,"members":0,"families":0}"#, statusCode: 200)
+
+        try awaitValue { self.service.deleteAllData(completion: $0) }
+
+        let request = try XCTUnwrap(StubURLProtocol.requests.first)
+        XCTAssertEqual(request.url?.absoluteString, "http://localhost:5455/api/data")
+        XCTAssertEqual(request.httpMethod, "DELETE")
+    }
+
     func testDeletingARecordTheServerDoesNotHaveSucceeds() throws {
         // the end state of a delete is "not present", so an already missing record is fine
         StubURLProtocol.register(statusCode: 404, body: Data("Not found".utf8))

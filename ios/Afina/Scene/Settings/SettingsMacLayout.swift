@@ -26,6 +26,7 @@ struct SettingsMacLayout: View {
                 syncSection
                 importSection
                 languageSection
+                dataSection
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
@@ -221,6 +222,47 @@ private extension SettingsMacLayout {
             LanguagePicker(selected: language.languageIdentifier) { language.select($0) }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+        }
+    }
+
+    /// Last card: everything above is reversible, this is not.
+    @ViewBuilder var dataSection: some View {
+        card("settings.data", systemImage: "trash", tint: .red) {
+            Button {
+                store.send(.deleteDataTapped)
+            } label: {
+                HStack(spacing: 10) {
+                    if store.state.isDeletingData {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(width: 22, height: 22)
+                    } else {
+                        badge(systemImage: "trash", tint: .red)
+                    }
+                    Text(store.state.isDeletingData
+                        ? L10n.t("settings.deletingData")
+                        : L10n.t("settings.deleteData"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.red)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(store.state.isDeletingData)
+            .accessibilityIdentifier("settings.deleteData")
+
+            rowDivider
+
+            Text("settings.deleteDataHint")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
         }

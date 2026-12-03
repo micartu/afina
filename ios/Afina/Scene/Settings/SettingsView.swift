@@ -109,6 +109,29 @@ struct SettingsView: View {
             } footer: {
                 Text("settings.importHint")
             }
+
+            // last: everything above is reversible, this is not
+            Section {
+                Button(role: .destructive) {
+                    store.send(.deleteDataTapped)
+                } label: {
+                    HStack {
+                        if store.state.isDeletingData {
+                            ProgressView()
+                        }
+                        Text(store.state.isDeletingData
+                            ? L10n.t("settings.deletingData")
+                            : L10n.t("settings.deleteData"))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .disabled(store.state.isDeletingData)
+                .accessibilityIdentifier("settings.deleteData")
+            } header: {
+                Text("settings.data")
+            } footer: {
+                Text("settings.deleteDataHint")
+            }
         }
         .onAppear { store.send(.appeared) }
         .fileImporter(

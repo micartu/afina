@@ -176,4 +176,45 @@
     <string name="reports_user">Member</string>
     <string name="reports_user_everyone">All members</string>
     <string name="reports_user_hint">Only the operations of the chosen member are shown.</string>
+    <!-- import of a bank statement -->
+    <string name="settings_import">Import data</string>
+    <string name="settings_import_provider">Bank</string>
+    <string name="settings_import_data">Import statement</string>
+    <string name="settings_import_hint">Pick a statement file. Every operation is shown with the category it goes to, and the categories you choose are remembered for the next import.</string>
+    <string name="settings_importing">Reading the statement…</string>
+    <string name="import_title">Import</string>
+    <string name="import_summary">Statement</string>
+    <string name="import_account">Account</string>
+    <string name="import_account_unknown">Not found</string>
+    <string name="import_operations_found">Operations</string>
+    <string name="import_operations">Operations</string>
+    <string name="import_balance">Balance</string>
+    <string name="import_total_income">In</string>
+    <string name="import_total_expense">Out</string>
+    <string name="import_category_hint">The category on the left of an operation is the one it is filed under. Tap it to pick another one.</string>
+    <string name="import_category_marker">CATEGORY</string>
+    <string name="import_remembered_hint">%1$d of %2$d operations are filed by the categories of an earlier import.</string>
+    <string name="import_reading_categories">Reading the categories…</string>
+    <string name="import_importing">Importing…</string>
+    <string name="import_confirm">Import</string>
+    <string name="import_failed_title">The statement could not be read</string>
+    <string name="import_error_no_account">Add an account before importing a statement.</string>
+    <string name="import_error_no_operations">The statement has no operations.</string>
+    <string name="import_error_unreadable">The file is not a statement this app can read.</string>
+    <!-- data -->
+    <string name="settings_data">Data</string>
+    <string name="settings_delete_data">Delete my data</string>
+    <string name="settings_delete_data_hint">The local cache is what the app reads from; the API service is where the records are shared with the other devices.</string>
+    <string name="settings_delete_data_confirm_title">Delete data?</string>
+    <string name="settings_delete_data_confirm_message">“Local cache only” forgets the records on this device; the next sync brings them back. “Local cache and cloud” deletes them on the server too, which cannot be undone.</string>
+    <string name="settings_delete_local_only">Local cache only</string>
+    <string name="settings_delete_everything">Local cache and cloud</string>
+    <string name="settings_delete_everything_confirm_title">Delete from the server too?</string>
+    <string name="settings_delete_everything_confirm_message">Every account, member, category and operation of your account is deleted on the server. This cannot be undone.</string>
+    <string name="settings_deleting_data">Deleting…</string>
+    <string name="settings_delete_finished">Data deleted</string>
+    <string name="settings_delete_finished_message">The next sync reads the records from the API service again.</string>
+    <string name="settings_delete_failed">Delete failed</string>
+    <string name="settings_delete_failed_message">The records are still on the device.</string>
+    <string name="import_chosen_category">Choose a category</string>
 </resources>

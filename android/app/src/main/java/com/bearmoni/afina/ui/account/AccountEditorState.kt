@@ -9,8 +9,11 @@ import com.bearmoni.afina.ui.common.Amounts
 
 /** the currencies of the picker (`AccountEditorState.currencies` on iOS) */
 val CurrencyCodes = listOf(
-    "EUR", "USD", "GBP", "CHF", "PLN", "CZK",
-    "SEK", "NOK", "DKK", "UAH", "CAD", "AUD"
+    "RUB",
+    "USD",
+    "EUR",
+    "GBP",
+    "CHF"
 )
 
 /** Port of `AccountEditorState`. */

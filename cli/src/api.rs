@@ -96,6 +96,30 @@ pub fn default_category_color() -> String {
 const TRANSACTION_TYPES: [&str; 3] = ["Income", "Expense", "Transfer"];
 const ACCOUNT_TYPES: [&str; 5] = ["Checking", "Savings", "Cash", "CreditCard", "Investment"];
 
+/// Numeric wire value for an enum name.
+///
+/// The API serializes enums as **numbers** (`/api/transactions` returns `"type":1` for
+/// `Expense`) because no `JsonStringEnumConverter` is registered on the server. Sending
+/// the name is rejected while reading the body, so writes must use the same numbers the
+/// reads produce. Unknown names fall back to the first entry.
+fn enum_index(name: &str, names: &[&str]) -> u32 {
+    names
+        .iter()
+        .position(|n| n.eq_ignore_ascii_case(name.trim()))
+        .unwrap_or(0) as u32
+}
+
+/// `TransactionType` as the API expects it on the wire: `0` Income, `1` Expense,
+/// `2` Transfer.
+pub fn transaction_type_value(name: &str) -> u32 {
+    enum_index(name, &TRANSACTION_TYPES)
+}
+
+/// `AccountType` as the API expects it on the wire.
+pub fn account_type_value(name: &str) -> u32 {
+    enum_index(name, &ACCOUNT_TYPES)
+}
+
 fn de_transaction_type<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
     enum_value(d, &TRANSACTION_TYPES)
 }
@@ -230,6 +254,11 @@ impl ApiError {
         matches!(self, ApiError::Unauthorized(_))
             || matches!(self, ApiError::Status { code: 401, .. })
     }
+
+    /// The service failed while writing, which may still mean the row landed.
+    pub fn is_server_error(&self) -> bool {
+        matches!(self, ApiError::Status { code, .. } if *code >= 500)
+    }
 }
 
 pub struct Api {
@@ -314,7 +343,8 @@ impl Api {
             "amount": tx.amount,
             "date": tx.date,
             "description": tx.description,
-            "type": tx.kind,
+            // Enums go over the wire as numbers; a name is rejected by the API.
+            "type": transaction_type_value(&tx.kind),
             "targetAccountId": tx.target_account_id,
         });
         self.post_json("/api/transactions", &body)
@@ -325,7 +355,7 @@ impl Api {
         let body = serde_json::json!({
             "familyId": account.family_id,
             "name": account.name,
-            "type": account.kind,
+            "type": account_type_value(&account.kind),
             "currency": account.currency,
             "initialBalance": account.initial_balance,
         });
@@ -336,7 +366,9 @@ impl Api {
     pub fn create_category(&self, category: &Category) -> Result<Category, ApiError> {
         let body = serde_json::json!({
             "name": category.name,
-            "type": category.kind,
+            // Same numeric enum encoding as transactions (`/api/categories` returns
+            // `"type":1` for an Expense category).
+            "type": transaction_type_value(&category.kind),
             "hexColor": category.hex_color,
         });
         self.post_json("/api/categories", &body)
@@ -350,6 +382,15 @@ impl Api {
 
     pub fn categories(&self) -> Result<Vec<Category>, ApiError> {
         self.get_json("/api/categories")
+    }
+
+    /// Is this transaction id already on the server? Used to tell "the API failed" from
+    /// "the row is already there", which the API reports the same way (HTTP 500).
+    pub fn transaction_exists(&self, id: &str) -> bool {
+        matches!(
+            self.get_json::<serde_json::Value>(&format!("/api/transactions/{id}")),
+            Ok(_)
+        )
     }
 
     /// Every transaction of the family, used to pull cloud rows into the local database.
@@ -480,6 +521,33 @@ mod tests {
             serde_json::from_str(r##"{"id":"c","name":"Food","type":0,"hexColor":"#fff"}"##)
                 .unwrap();
         assert_eq!(c.name, "Food");
+    }
+
+    #[test]
+    fn writes_enums_as_the_numbers_the_api_returns() {
+        // The API registers no JsonStringEnumConverter, so `/api/transactions` answers
+        // `"type":1` and rejects a request that sends `"type":"Expense"` with HTTP 400
+        // "Failed to read parameter ... from the request body as JSON".
+        assert_eq!(transaction_type_value("Income"), 0);
+        assert_eq!(transaction_type_value("Expense"), 1);
+        assert_eq!(transaction_type_value("Transfer"), 2);
+        // Case and stray whitespace must not silently become Income.
+        assert_eq!(transaction_type_value("expense"), 1);
+        assert_eq!(transaction_type_value(" Transfer "), 2);
+
+        assert_eq!(account_type_value("Checking"), 0);
+        assert_eq!(account_type_value("Savings"), 1);
+        assert_eq!(account_type_value("Cash"), 2);
+        assert_eq!(account_type_value("CreditCard"), 3);
+        assert_eq!(account_type_value("Investment"), 4);
+
+        // Round-trip: what we write is what we read back.
+        for (i, name) in TRANSACTION_TYPES.iter().enumerate() {
+            assert_eq!(transaction_type_value(name), i as u32);
+        }
+        for (i, name) in ACCOUNT_TYPES.iter().enumerate() {
+            assert_eq!(account_type_value(name), i as u32);
+        }
     }
 
     #[test]

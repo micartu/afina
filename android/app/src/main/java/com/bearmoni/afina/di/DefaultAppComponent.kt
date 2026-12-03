@@ -11,6 +11,7 @@ import com.bearmoni.afina.data.local.SyncPreferences
 import com.bearmoni.afina.data.remote.ApiServiceConfiguration
 import com.bearmoni.afina.data.remote.FinanceApiService
 import com.bearmoni.afina.data.remote.HttpTransport
+import com.bearmoni.afina.data.repository.DataPurgeService
 import com.bearmoni.afina.data.repository.FinanceCache
 import com.bearmoni.afina.data.repository.SyncService
 import kotlinx.coroutines.CoroutineScope
@@ -25,9 +26,8 @@ import kotlinx.coroutines.launch
  */
 class DefaultAppComponent(
     context: Context,
-    val configuration: ApiServiceConfiguration = ApiServiceConfiguration.fromBuild()
+    val configuration: ApiServiceConfiguration = ApiServiceConfiguration.fromBuild(),
 ) : AppComponent {
-
     private val appContext = context.applicationContext
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -43,7 +43,8 @@ class DefaultAppComponent(
     override val transport: HttpTransport by lazy { HttpTransport() }
 
     val database: AfinaDatabase by lazy {
-        Room.databaseBuilder(appContext, AfinaDatabase::class.java, "afina.db")
+        Room
+            .databaseBuilder(appContext, AfinaDatabase::class.java, "afina.db")
             // the cache is a mirror of the API service: dropping it on a schema
             // change only costs a resync, never user data
             .fallbackToDestructiveMigration(dropAllTables = true)
@@ -54,7 +55,7 @@ class DefaultAppComponent(
         AuthService(
             config = configuration,
             store = tokenStore,
-            transport = transport
+            transport = transport,
         )
     }
 
@@ -68,6 +69,10 @@ class DefaultAppComponent(
 
     override val syncService: SyncService by lazy {
         SyncService(cache = financeCache, remote = financeApiService)
+    }
+
+    override val dataPurgeService: DataPurgeService by lazy {
+        DataPurgeService(cache = financeCache, remote = financeApiService)
     }
 
     /** the demo data is written off the main thread at start up */

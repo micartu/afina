@@ -77,6 +77,149 @@ final class SettingsViewStoreTests: XCTestCase {
 
         XCTAssertEqual(recorder.count, 1, "the confirmed sign-out never left the settings tab")
     }
+
+    // MARK: - deleting data
+
+    @MainActor
+    func testDeletingDataAsksWhatHasToGo() async {
+        let coordinator = makeCoordinator()
+        let cache = makeCache()
+        let remote = WiperSpy()
+        let store = makeStore(auth: makeAuth(), coordinator: coordinator, cache: cache, remote: remote)
+        await seed(cache)
+
+        store.send(.deleteDataTapped)
+
+        // nothing is deleted before the user picked one of the two options
+        let alert = coordinator.navigationController.alertPath.alert as? CustomAlert
+        XCTAssertEqual(alert?.buttons.filter { $0.role == .destructive }.count, 2,
+                       "the confirmation does not offer both choices")
+        XCTAssertEqual(remote.calls, 0, "the server was wiped without a confirmation")
+        let accounts = await cache.loadAccounts()
+        XCTAssertEqual(accounts.count, 1, "the cache was emptied without a confirmation")
+    }
+
+    @MainActor
+    func testTheLocalChoiceForgetsTheCacheButKeepsTheServer() async {
+        let coordinator = makeCoordinator()
+        let cache = makeCache()
+        let remote = WiperSpy()
+        let store = makeStore(auth: makeAuth(), coordinator: coordinator, cache: cache, remote: remote)
+        await seed(cache)
+
+        store.send(.deleteDataTapped)
+        destructiveButtons(of: coordinator)[0].action()
+        await waitWhileDeleting(store)
+
+        let accounts = await cache.loadAccounts()
+        XCTAssertTrue(accounts.isEmpty, "the local cache still holds the records")
+        XCTAssertEqual(remote.calls, 0, "the cloud copy was deleted by the local-only choice")
+    }
+
+    @MainActor
+    func testTheCloudChoiceAsksAgainBeforeItDeletesAnything() async {
+        let coordinator = makeCoordinator()
+        let cache = makeCache()
+        let remote = WiperSpy()
+        let store = makeStore(auth: makeAuth(), coordinator: coordinator, cache: cache, remote: remote)
+        await seed(cache)
+
+        store.send(.deleteDataTapped)
+        destructiveButtons(of: coordinator)[1].action()
+
+        // a second, explicit confirmation: this one cannot be undone
+        let alert = coordinator.navigationController.alertPath.alert as? CustomAlert
+        XCTAssertEqual(alert?.buttons.filter { $0.role == .destructive }.count, 1,
+                       "the second confirmation is missing")
+        XCTAssertEqual(remote.calls, 0, "the server was wiped before the second confirmation")
+    }
+
+    @MainActor
+    func testTheConfirmedCloudChoiceDeletesEverything() async {
+        let coordinator = makeCoordinator()
+        let cache = makeCache()
+        let remote = WiperSpy()
+        let store = makeStore(auth: makeAuth(), coordinator: coordinator, cache: cache, remote: remote)
+        await seed(cache)
+
+        store.send(.deleteDataTapped)
+        destructiveButtons(of: coordinator)[1].action()
+        destructiveButtons(of: coordinator)[0].action()
+        await waitWhileDeleting(store)
+
+        XCTAssertEqual(remote.calls, 1, "the server still holds the records")
+        let accounts = await cache.loadAccounts()
+        XCTAssertTrue(accounts.isEmpty, "the local cache still holds the records")
+    }
+
+    @MainActor
+    func testWhenTheServerRefusesTheRecordsStayOnTheDevice() async {
+        let coordinator = makeCoordinator()
+        let cache = makeCache()
+        let remote = WiperSpy()
+        remote.error = URLError(.notConnectedToInternet)
+        let store = makeStore(auth: makeAuth(), coordinator: coordinator, cache: cache, remote: remote)
+        await seed(cache)
+
+        store.send(.deleteDataTapped)
+        destructiveButtons(of: coordinator)[1].action()
+        destructiveButtons(of: coordinator)[0].action()
+        await waitWhileDeleting(store)
+
+        let accounts = await cache.loadAccounts()
+        XCTAssertEqual(accounts.count, 1, "a failed wipe emptied the device anyway")
+        let alert = coordinator.navigationController.alertPath.alert as? CustomAlert
+        XCTAssertEqual(alert?.title, L10n.t("settings.deleteFailed"), "the failure was not reported")
+    }
+
+    @MainActor
+    func testTheConfirmationIsCancellable() async {
+        let coordinator = makeCoordinator()
+        let cache = makeCache()
+        let remote = WiperSpy()
+        let store = makeStore(auth: makeAuth(), coordinator: coordinator, cache: cache, remote: remote)
+        await seed(cache)
+
+        store.send(.deleteDataTapped)
+        let cancel = (coordinator.navigationController.alertPath.alert as? CustomAlert)?
+            .buttons.first { $0.role == .cancel }
+        XCTAssertNotNil(cancel, "there is no way out of the confirmation")
+        cancel?.action()
+
+        let accounts = await cache.loadAccounts()
+        XCTAssertEqual(accounts.count, 1, "cancelling deleted the records")
+        XCTAssertEqual(remote.calls, 0)
+    }
+
+    /// The destructive buttons of the alert the store just presented, in the
+    /// order the user sees them.
+    @MainActor
+    private func destructiveButtons(of coordinator: SettingsCoordinator) -> [AlertButton] {
+        let alert = coordinator.navigationController.alertPath.alert as? CustomAlert
+        return alert?.buttons.filter { $0.role == .destructive } ?? []
+    }
+
+    /// The deletion runs in a `Task`; wait until the store reports it is done.
+    @MainActor
+    private func waitWhileDeleting(_ store: SettingsViewStore) async {
+        for _ in 0..<1000 where store.state.isDeletingData {
+            try? await Task.sleep(nanoseconds: 2_000_000)
+        }
+        XCTAssertFalse(store.state.isDeletingData, "the deletion never finished")
+    }
+
+    /// One cached account, so the tests can tell an empty cache from a full one.
+    @MainActor
+    private func seed(_ cache: FinanceCache) async {
+        await cache.save(account: FinanceAccount(
+            id: "acc-1",
+            familyId: "fam-1",
+            name: "Cash",
+            kind: .cash,
+            currency: "USD",
+            initialBalance: 100
+        ))
+    }
 }
 
 // MARK: - Helpers
@@ -104,14 +247,21 @@ private extension SettingsViewStoreTests {
     }
 
     @MainActor
-    func makeStore(auth: AuthService, coordinator: SettingsCoordinator? = nil) -> SettingsViewStore {
-        SettingsViewStore(
+    func makeStore(
+        auth: AuthService,
+        coordinator: SettingsCoordinator? = nil,
+        cache: FinanceCache? = nil,
+        remote: WiperSpy = WiperSpy()
+    ) -> SettingsViewStore {
+        let cache = cache ?? makeCache()
+        return SettingsViewStore(
             coordinator: coordinator ?? makeCoordinator(),
             sync: makeSync(),
             preferences: SyncPreferences(storage: makeStorage()),
             auth: auth,
-            cache: makeCache(),
-            api: makeApi()
+            cache: cache,
+            api: makeApi(),
+            purge: DataPurgeService(cache: cache, remote: remote)
         )
     }
 
@@ -144,6 +294,27 @@ private final class FailingRemote: FinanceRemoteService, @unchecked Sendable {
     func create(_ transaction: FinanceTransaction) async throws -> FinanceTransaction { transaction }
     func update(_ transaction: FinanceTransaction) async throws -> FinanceTransaction { transaction }
     func deleteTransaction(id: String) async throws {}
+}
+
+/// Counts the server wipes, so a test can tell "asked" from "deleted".
+private final class WiperSpy: FinanceRemoteWiper, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _calls = 0
+    private var _error: Error?
+
+    var calls: Int { lock.withLock { _calls } }
+    var error: Error? {
+        get { lock.withLock { _error } }
+        set { lock.withLock { _error = newValue } }
+    }
+
+    func deleteAllData() async throws {
+        let failure = lock.withLock { () -> Error? in
+            _calls += 1
+            return _error
+        }
+        if let failure { throw failure }
+    }
 }
 
 private final class InMemoryTokenStore: AuthTokenStoring {

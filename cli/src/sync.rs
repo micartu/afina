@@ -24,7 +24,7 @@
 use std::collections::HashMap;
 
 use crate::api::{Account, Api, ApiError, Category, Transaction};
-use crate::store::{AccountRow, Store};
+use crate::store::Store;
 
 /// What one `--sync` run did.
 #[derive(Debug, Default)]
@@ -74,9 +74,26 @@ pub fn run(store: &Store, api: &Api) -> Result<SyncReport, String> {
         return Ok(report);
     }
 
-    // ---- 1. accounts the server has never seen ------------------------------------
+    // ---- 1. accounts: every local account must end up with a server id ------------
+    // The cloud is the only writer of accounts, but nobody else creates the ones that
+    // exist only on this machine, so an unmatched local account is created here.
+    let remote_accounts = match api.accounts() {
+        Ok(remote) => remote,
+        Err(e) => {
+            report.record(e, "cannot list accounts".to_string());
+            Vec::new()
+        }
+    };
     for account in store.account_rows()? {
-        if account.synced {
+        // Already paired with a server account: nothing to do.
+        if account.server_id.is_some() {
+            continue;
+        }
+        // The server may already know this account under the same name (created by the
+        // web app or another device): adopt its id instead of duplicating the account.
+        if let Some(server) = find_by_name(&remote_accounts, &account.name, |a| &a.name) {
+            store.map_account(&account.id, &server.id)?;
+            report.accounts_mapped += 1;
             continue;
         }
         let local = Account {
@@ -100,63 +117,39 @@ pub fn run(store: &Store, api: &Api) -> Result<SyncReport, String> {
         }
     }
 
-    // ---- 2. map local account names onto accounts the server already has ----------
-    let accounts = store.account_rows()?;
-    let unresolved: Vec<&AccountRow> = accounts.iter().filter(|a| !a.name_synced).collect();
-    if !unresolved.is_empty() {
-        match api.accounts() {
-            Ok(remote) => {
-                for account in unresolved {
-                    let hit = find_by_name(&remote, &account.name, |a| &a.name);
-                    match hit {
-                        Some(server) => {
-                            store.map_account(&account.id, &server.id)?;
-                            report.accounts_mapped += 1;
-                        }
-                        None => report.errors.push(format!(
-                            "account '{}' is on the server but GET /api/accounts does not return it",
-                            account.name
-                        )),
-                    }
-                }
-            }
-            Err(e) => report.record(e, "cannot list accounts to map local names".to_string()),
+    // ---- 2. categories: same rule -------------------------------------------------
+    let remote_categories = match api.categories() {
+        Ok(remote) => remote,
+        Err(e) => {
+            report.record(e, "cannot list categories".to_string());
+            Vec::new()
         }
-    }
-
-    // ---- 3. categories ------------------------------------------------------------
-    let categories = store.category_rows()?;
-    if !categories.is_empty() {
-        let remote = match api.categories() {
-            Ok(remote) => remote,
-            Err(e) => {
-                report.record(e, "cannot list categories".to_string());
-                Vec::new()
-            }
+    };
+    for category in store.category_rows()? {
+        if category.server_id.is_some() {
+            continue;
+        }
+        if let Some(server) = find_by_name(&remote_categories, &category.name, |c| &c.name) {
+            store.map_category(&category.id, &server.id)?;
+            report.categories_mapped += 1;
+            continue;
+        }
+        let local = Category {
+            id: category.id.clone(),
+            owner_id: String::new(),
+            name: category.name.clone(),
+            kind: category.kind.clone(),
+            hex_color: category.hex_color.clone(),
         };
-        for category in &categories {
-            if let Some(server) = find_by_name(&remote, &category.name, |c| &c.name) {
-                store.map_category(&category.id, &server.id)?;
-                report.categories_mapped += 1;
-                continue;
+        match api.create_category(&local) {
+            Ok(created) => {
+                store.map_category(&category.id, &created.id)?;
+                report.categories_created += 1;
             }
-            let local = Category {
-                id: category.id.clone(),
-                owner_id: String::new(),
-                name: category.name.clone(),
-                kind: category.kind.clone(),
-                hex_color: category.hex_color.clone(),
-            };
-            match api.create_category(&local) {
-                Ok(created) => {
-                    store.map_category(&category.id, &created.id)?;
-                    report.categories_created += 1;
-                }
-                Err(e) => report.record(
-                    e,
-                    format!("category '{}' could not be created", category.name),
-                ),
-            }
+            Err(e) => report.record(
+                e,
+                format!("category '{}' could not be created", category.name),
+            ),
         }
     }
 
@@ -230,13 +223,23 @@ pub fn run(store: &Store, api: &Api) -> Result<SyncReport, String> {
                 store.mark_transaction_synced(&row.id)?;
                 report.transactions_sent += 1;
             }
-            Err(e) => report.record(
-                e,
-                format!(
-                    "transaction {} ({} {}) could not be sent",
-                    row.id, row.date, row.description
-                ),
-            ),
+            Err(e) => {
+                // The API answers 500 rather than 409 when the client-generated id is
+                // already taken, so a failed insert may simply mean the row is there.
+                // Asking for it by id turns that into a plain "already synced".
+                if e.is_server_error() && api.transaction_exists(&row.id) {
+                    store.mark_transaction_synced(&row.id)?;
+                    report.transactions_sent += 1;
+                    continue;
+                }
+                report.record(
+                    e,
+                    format!(
+                        "transaction {} ({} {}) could not be sent",
+                        row.id, row.date, row.description
+                    ),
+                )
+            }
         }
     }
 

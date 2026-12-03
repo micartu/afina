@@ -98,6 +98,8 @@ public class Program
         builder.Services.AddScoped<IAssetPriceRelevantContext, AfinAppContext>();
         builder.Services.AddScoped<IHoldingContext, AfinAppContext>();
         builder.Services.AddScoped<IHoldingRelevantContext, AfinAppContext>();
+        // "delete all my records" spans every private table at once
+        builder.Services.AddScoped<IDataPurgeContext, AfinAppContext>();
 
         builder.Services.AddMediator(options => options.ServiceLifetime = ServiceLifetime.Transient);
         builder.Services.AddHttpContextAccessor();

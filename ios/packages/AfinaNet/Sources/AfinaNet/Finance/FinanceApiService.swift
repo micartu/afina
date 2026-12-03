@@ -257,6 +257,9 @@ public protocol FinanceApiServiceProtocol: AnyObject {
 
     func getCategories(completion: @escaping (Result<[CategoryDto], Error>) -> Void)
     func createCategory(_ dto: CategoryDto, completion: @escaping (Result<CategoryDto, Error>) -> Void)
+
+    /// Wipes every record the signed-in user owns on the API service (`DELETE api/data`).
+    func deleteAllData(completion: @escaping (Result<Void, Error>) -> Void)
 }
 
 // MARK: - implementation
@@ -443,6 +446,16 @@ public final class FinanceApiService: FinanceApiServiceProtocol, @unchecked Send
                 self.createTransaction(dto, completion: completion)
                 return
             }
+            completion(self.unwrap(result))
+        }
+    }
+
+    /// The "delete everything I have" call of the settings tab: the API service removes every
+    /// record the caller owns, so the local cache has to be cleared as well.
+    public func deleteAllData(completion: @escaping (Result<Void, Error>) -> Void) {
+        transfer.request(
+            with: Endpoint<Void>(path: "api/data", method: .delete)
+        ) { result in
             completion(self.unwrap(result))
         }
     }

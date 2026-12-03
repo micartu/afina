@@ -8,8 +8,11 @@ end_of_line = lf
 indent_size = 4
 indent_style = space
 insert_final_newline = false
-max_line_length = 50
 tab_width = 4
+
+# C# files (the .NET services)
+[*.cs]
+max_line_length = 50
 
 # Xml files
 [*.xml]

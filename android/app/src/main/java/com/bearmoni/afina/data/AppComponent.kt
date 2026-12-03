@@ -5,6 +5,7 @@ import com.bearmoni.afina.data.local.LanguagePreferences
 import com.bearmoni.afina.data.local.SyncPreferences
 import com.bearmoni.afina.data.remote.FinanceApiService
 import com.bearmoni.afina.data.remote.HttpTransport
+import com.bearmoni.afina.data.repository.DataPurgeService
 import com.bearmoni.afina.data.repository.FinanceCache
 import com.bearmoni.afina.data.repository.SyncService
 
@@ -29,4 +30,7 @@ interface AppComponent {
     val financeApiService: FinanceApiService
     val financeCache: FinanceCache
     val syncService: SyncService
+
+    /** deletes the records of the signed in user from the device or everywhere */
+    val dataPurgeService: DataPurgeService
 }

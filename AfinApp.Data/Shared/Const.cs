@@ -12,4 +12,7 @@ public static class Const
     public const string apiAssets = "api/assets";
     public const string apiHoldings = "api/holdings";
     public const string apiAssetPrices = "api/asset-prices";
+
+    /// <summary>the whole account of the caller: "delete my data"</summary>
+    public const string apiData = "api/data";
 }

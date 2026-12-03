@@ -23,7 +23,7 @@ data class AccountEntity(
     val name: String,
     val type: String,
     val currency: String,
-    val initialBalance: Double
+    val initialBalance: Double,
 )
 
 @Entity(tableName = "members")
@@ -31,7 +31,7 @@ data class UserEntity(
     @PrimaryKey val id: String,
     val familyId: String,
     val email: String,
-    val displayName: String
+    val displayName: String,
 )
 
 @Entity(tableName = "categories")
@@ -39,7 +39,7 @@ data class CategoryEntity(
     @PrimaryKey val id: String,
     val name: String,
     val hexColor: String,
-    val type: String
+    val type: String,
 )
 
 @Entity(tableName = "transactions")
@@ -56,12 +56,35 @@ data class TransactionEntity(
     val targetAccountId: String?,
     val isDirty: Boolean,
     val isDeletedLocally: Boolean,
-    val isServerKnown: Boolean
+    val isServerKnown: Boolean,
+)
+
+/**
+ * A category the user assigned to the operations of an imported statement.
+ *
+ * Port of `CImportAssignmentEntity` / `FinanceImportAssignment`: it keeps the
+ * provider of the file the row came from (`sber`), the normalized operation
+ * description the row was matched by and the category the user picked for it.
+ *
+ * The row is deliberately bank agnostic: a parser for another bank gets the
+ * remembered categories for free, it only has to hand over the description of
+ * every operation.
+ */
+@Entity(tableName = "import_assignments")
+data class ImportAssignmentEntity(
+    /** `provider|normalized description`, see `ImportMatchKey` */
+    @PrimaryKey val id: String,
+    val provider: String,
+    val matchKey: String,
+    val categoryId: String,
+    /** the name at the time of the assignment: the row still shows something when the category is gone */
+    val categoryName: String,
+    /** epoch millis */
+    val updatedAt: Long,
 )
 
 @Dao
 interface FinanceDao {
-
     // reads ------------------------------------------------------------------
 
     @Query("SELECT * FROM accounts ORDER BY name COLLATE NOCASE")
@@ -94,6 +117,12 @@ interface FinanceDao {
     @Query("SELECT * FROM transactions WHERE id IN (:ids)")
     suspend fun transactionsByIds(ids: List<String>): List<TransactionEntity>
 
+    @Query("SELECT * FROM import_assignments ORDER BY matchKey COLLATE NOCASE")
+    suspend fun importAssignments(): List<ImportAssignmentEntity>
+
+    @Query("SELECT * FROM import_assignments WHERE provider = :provider ORDER BY matchKey COLLATE NOCASE")
+    suspend fun importAssignments(provider: String): List<ImportAssignmentEntity>
+
     @Query("SELECT * FROM transactions WHERE isDeletedLocally = 0")
     suspend fun syncedTransactions(): List<TransactionEntity>
 
@@ -117,6 +146,9 @@ interface FinanceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTransactions(transactions: List<TransactionEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertImportAssignments(assignments: List<ImportAssignmentEntity>)
+
     @Update
     suspend fun updateTransaction(transaction: TransactionEntity)
 
@@ -137,6 +169,36 @@ interface FinanceDao {
         deleteAccount(id)
         deleteAccountTransactions(id)
     }
+
+    // wiping everything ------------------------------------------------------
+
+    @Query("DELETE FROM transactions")
+    suspend fun clearTransactions()
+
+    @Query("DELETE FROM accounts")
+    suspend fun clearAccounts()
+
+    @Query("DELETE FROM categories")
+    suspend fun clearCategories()
+
+    @Query("DELETE FROM members")
+    suspend fun clearMembers()
+
+    @Query("DELETE FROM import_assignments")
+    suspend fun clearImportAssignments()
+
+    /**
+     * Drops every cached record. Children go first, parents last, so no reader
+     * ever sees a transaction whose account is already gone.
+     */
+    @Transaction
+    suspend fun clearAll() {
+        clearTransactions()
+        clearImportAssignments()
+        clearAccounts()
+        clearCategories()
+        clearMembers()
+    }
 }
 
 @Database(
@@ -144,10 +206,11 @@ interface FinanceDao {
         AccountEntity::class,
         UserEntity::class,
         CategoryEntity::class,
-        TransactionEntity::class
+        TransactionEntity::class,
+        ImportAssignmentEntity::class,
     ],
-    version = 2,
-    exportSchema = true
+    version = 3,
+    exportSchema = true,
 )
 abstract class AfinaDatabase : RoomDatabase() {
     abstract fun financeDao(): FinanceDao

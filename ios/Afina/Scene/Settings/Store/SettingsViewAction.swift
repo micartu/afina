@@ -20,4 +20,14 @@ enum SettingsViewAction {
     case importCancelled
     /// the picker returned a statement file
     case importFilePicked(URL)
+
+    /// "delete my data" tapped: the user is asked what has to go
+    case deleteDataTapped
+    /// the user chose to forget the records on this device only
+    case deleteLocalConfirmed
+    /// the user chose to delete the records on the server as well; this still
+    /// needs a second confirmation because it cannot be undone
+    case deleteEverythingConfirmed
+    /// the second confirmation was accepted
+    case deleteEverythingFinalConfirmed
 }

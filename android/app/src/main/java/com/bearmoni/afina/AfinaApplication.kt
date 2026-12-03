@@ -2,6 +2,7 @@ package com.bearmoni.afina
 
 import android.app.Application
 import com.bearmoni.afina.di.DefaultAppComponent
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.bearmoni.afina.di.LaunchArgs
 
 /**
@@ -15,6 +16,10 @@ class AfinaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // PDFBox ships its glyph tables as assets; without them a statement in
+        // Cyrillic is read as a page of garbage, so this has to come before any
+        // parsing happens
+        PDFBoxResourceLoader.init(this)
         component = DefaultAppComponent(this)
         LaunchArgs.set(readLaunchArgs())
         component.seedDemoDataIfNeeded()

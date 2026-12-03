@@ -139,6 +139,10 @@ public protocol FinanceCache: AnyObject, Sendable {
     /// stores (or replaces) the assignment with the same id
     func save(importAssignment: FinanceImportAssignment) async
     func deleteAccount(id: String) async
+    /// Removes every cached record, for the settings tab's "delete local data".
+    /// The records on the API service are untouched, so the next sync brings
+    /// them back.
+    func deleteAll() async
     /// stores a single account without touching the others
     func save(account: FinanceAccount) async
 
@@ -349,6 +353,19 @@ public final class CoreDataFinanceCache: FinanceCache, @unchecked Sendable {
             if let entities = Self.directFetch(CTransactionEntity.self, "accountId == %@", id, in: ctx) {
                 try? ctx.delete(entities)
             }
+        }
+    }
+
+    public func deleteAll() async {
+        await perform { ctx in
+            // children before parents: transactions point at accounts, accounts at families
+            try? ctx.deleteAll(CTransactionEntity.self)
+            try? ctx.deleteAll(CAccountEntity.self)
+            try? ctx.deleteAll(CCategoryEntity.self)
+            try? ctx.deleteAll(CUserMemberEntity.self)
+            try? ctx.deleteAll(CImportAssignmentEntity.self)
+            try? ctx.deleteAll(CJSONEntity.self)
+            try? ctx.deleteAll(CUserEntity.self)
         }
     }
 

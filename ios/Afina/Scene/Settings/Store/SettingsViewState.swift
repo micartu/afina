@@ -21,6 +21,8 @@ struct SettingsViewState {
     var isReadingImportFile = false
     /// the account an imported statement is written to, `nil` before the first lookup
     var importAccount: FinanceAccount?
+    /// a "delete my data" run is in flight
+    var isDeletingData = false
 }
 
 extension ImportProvider {

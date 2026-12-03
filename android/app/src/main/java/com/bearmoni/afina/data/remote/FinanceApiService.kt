@@ -6,6 +6,7 @@ import com.bearmoni.afina.data.model.FinanceCategory
 import com.bearmoni.afina.data.model.FinanceTransaction
 import com.bearmoni.afina.data.model.FinanceUser
 import com.bearmoni.afina.data.repository.FinanceRemoteService
+import com.bearmoni.afina.data.repository.FinanceRemoteWiper
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.DeserializationStrategy
@@ -23,20 +24,18 @@ import okhttp3.RequestBody
 class FinanceApiService(
     private val config: ApiServiceConfiguration,
     private val auth: AuthService,
-    private val transport: HttpTransport
-) : FinanceRemoteService {
-
+    private val transport: HttpTransport,
+) : FinanceRemoteService,
+    FinanceRemoteWiper {
     private val refreshMutex = Mutex()
 
     // accounts ---------------------------------------------------------------
 
     suspend fun getAccounts(): List<AccountDto> = get("api/accounts")
 
-    suspend fun createAccountRecord(account: FinanceAccount): AccountDto =
-        post("api/accounts", AccountPayload.from(account))
+    suspend fun createAccountRecord(account: FinanceAccount): AccountDto = post("api/accounts", AccountPayload.from(account))
 
-    suspend fun updateAccountRecord(account: FinanceAccount): AccountDto =
-        put("api/accounts/${account.id}", AccountPayload.from(account))
+    suspend fun updateAccountRecord(account: FinanceAccount): AccountDto = put("api/accounts/${account.id}", AccountPayload.from(account))
 
     // users ------------------------------------------------------------------
 
@@ -46,8 +45,10 @@ class FinanceApiService(
     suspend fun getCategories(): List<CategoryDto> = get("api/categories")
 
     /** Adds a family member who does not sign in, so a transaction can still be attributed. */
-    suspend fun createUser(displayName: String, email: String?): UserDto =
-        post("api/users", CreateUserPayload(displayName = displayName, email = email))
+    suspend fun createUser(
+        displayName: String,
+        email: String?,
+    ): UserDto = post("api/users", CreateUserPayload(displayName = displayName, email = email))
 
     // transactions -----------------------------------------------------------
 
@@ -78,29 +79,29 @@ class FinanceApiService(
 
     // remote service adapter (sync engine) -----------------------------------
 
+    /** Deletes every record of the signed in user; the end state cannot be undone. */
+    override suspend fun deleteAllData() {
+        delete("api/data")
+    }
+
     override suspend fun fetchAccounts(): List<FinanceAccount> = getAccounts().map { it.toModel() }
 
     override suspend fun fetchUsers(): List<FinanceUser> = getUsers().map { it.toModel() }
 
-    override suspend fun fetchCategories(): List<FinanceCategory> =
-        getCategories().map { it.toModel() }
+    override suspend fun fetchCategories(): List<FinanceCategory> = getCategories().map { it.toModel() }
 
     override suspend fun fetchTransactions(): List<FinanceTransaction> = getTransactions().map { it.toModel() }
 
-    override suspend fun create(transaction: FinanceTransaction): FinanceTransaction =
-        createTransaction(transaction).toModel()
+    override suspend fun create(transaction: FinanceTransaction): FinanceTransaction = createTransaction(transaction).toModel()
 
-    override suspend fun update(transaction: FinanceTransaction): FinanceTransaction =
-        updateTransaction(transaction).toModel()
+    override suspend fun update(transaction: FinanceTransaction): FinanceTransaction = updateTransaction(transaction).toModel()
 
     override suspend fun createMember(displayName: String): FinanceUser =
         post<CreateUserPayload, UserDto>("api/users", CreateUserPayload(displayName = displayName)).toModel()
 
-    override suspend fun createAccount(account: FinanceAccount): FinanceAccount =
-        createAccountRecord(account).toModel()
+    override suspend fun createAccount(account: FinanceAccount): FinanceAccount = createAccountRecord(account).toModel()
 
-    override suspend fun updateAccount(account: FinanceAccount): FinanceAccount =
-        updateAccountRecord(account).toModel()
+    override suspend fun updateAccount(account: FinanceAccount): FinanceAccount = updateAccountRecord(account).toModel()
 
     override suspend fun deleteAccount(accountId: String) {
         try {
@@ -110,31 +111,39 @@ class FinanceApiService(
         }
     }
 
-    override suspend fun deleteTransaction(transaction: FinanceTransaction) =
-        deleteTransaction(transaction.id)
+    override suspend fun deleteTransaction(transaction: FinanceTransaction) = deleteTransaction(transaction.id)
 
     // verbs ------------------------------------------------------------------
 
-    private suspend inline fun <reified T> get(path: String): T = request(
-        path = path,
-        method = HttpMethod.GET,
-        body = null,
-        deserializer = kotlinx.serialization.serializer<T>()
-    )
+    private suspend inline fun <reified T> get(path: String): T =
+        request(
+            path = path,
+            method = HttpMethod.GET,
+            body = null,
+            deserializer = kotlinx.serialization.serializer<T>(),
+        )
 
-    private suspend inline fun <reified B, reified T> post(path: String, body: B): T = request(
-        path = path,
-        method = HttpMethod.POST,
-        body = ApiJson.encodeToString(kotlinx.serialization.serializer<B>(), body),
-        deserializer = kotlinx.serialization.serializer<T>()
-    )
+    private suspend inline fun <reified B, reified T> post(
+        path: String,
+        body: B,
+    ): T =
+        request(
+            path = path,
+            method = HttpMethod.POST,
+            body = ApiJson.encodeToString(kotlinx.serialization.serializer<B>(), body),
+            deserializer = kotlinx.serialization.serializer<T>(),
+        )
 
-    private suspend inline fun <reified B, reified T> put(path: String, body: B): T = request(
-        path = path,
-        method = HttpMethod.PUT,
-        body = ApiJson.encodeToString(kotlinx.serialization.serializer<B>(), body),
-        deserializer = kotlinx.serialization.serializer<T>()
-    )
+    private suspend inline fun <reified B, reified T> put(
+        path: String,
+        body: B,
+    ): T =
+        request(
+            path = path,
+            method = HttpMethod.PUT,
+            body = ApiJson.encodeToString(kotlinx.serialization.serializer<B>(), body),
+            deserializer = kotlinx.serialization.serializer<T>(),
+        )
 
     private suspend fun delete(path: String) {
         request<String?>(path, HttpMethod.DELETE, null, null)
@@ -147,7 +156,7 @@ class FinanceApiService(
         path: String,
         method: HttpMethod,
         body: String?,
-        deserializer: DeserializationStrategy<T>?
+        deserializer: DeserializationStrategy<T>?,
     ): T {
         var attempt = 0
         while (true) {
@@ -181,7 +190,11 @@ class FinanceApiService(
         }
     }
 
-    private fun buildRequest(path: String, method: HttpMethod, body: String?): Request {
+    private fun buildRequest(
+        path: String,
+        method: HttpMethod,
+        body: String?,
+    ): Request {
         val url = config.apiBaseUrl.trimEnd('/') + "/" + path.trimStart('/')
         val builder = Request.Builder().url(url)
         HttpTransport.bearer(auth.tokenForRequests())?.let { builder.header("Authorization", it) }
@@ -194,11 +207,13 @@ class FinanceApiService(
         return builder.build()
     }
 
-    private fun jsonBody(body: String?): RequestBody =
-        HttpTransport.jsonBody(body ?: "{}")
+    private fun jsonBody(body: String?): RequestBody = HttpTransport.jsonBody(body ?: "{}")
 
     @Suppress("UNCHECKED_CAST")
-    private fun <T> decode(payload: String?, deserializer: DeserializationStrategy<T>?): T {
+    private fun <T> decode(
+        payload: String?,
+        deserializer: DeserializationStrategy<T>?,
+    ): T {
         if (deserializer == null) return Unit as T
         if (payload.isNullOrBlank()) {
             // an empty body is a valid answer for DELETE only

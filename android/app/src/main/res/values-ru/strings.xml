@@ -176,4 +176,45 @@
     <string name="reports_user">Участник</string>
     <string name="reports_user_everyone">Все участники</string>
     <string name="reports_user_hint">Показываются только операции выбранного участника.</string>
+    <!-- import of a bank statement -->
+    <string name="settings_import">Импорт данных</string>
+    <string name="settings_import_provider">Банк</string>
+    <string name="settings_import_data">Импортировать выписку</string>
+    <string name="settings_import_hint">Выберите файл выписки. Каждая операция показывается с категорией, в которую она попадёт, а выбранные категории запоминаются для следующего импорта.</string>
+    <string name="settings_importing">Читаю выписку…</string>
+    <string name="import_title">Импорт</string>
+    <string name="import_summary">Выписка</string>
+    <string name="import_account">Счёт</string>
+    <string name="import_account_unknown">Не найден</string>
+    <string name="import_operations_found">Операций</string>
+    <string name="import_operations">Операции</string>
+    <string name="import_balance">Остаток</string>
+    <string name="import_total_income">Пополнение</string>
+    <string name="import_total_expense">Списание</string>
+    <string name="import_category_hint">Категория слева от операции — та, в которую она попадёт. Нажмите на неё, чтобы выбрать другую.</string>
+    <string name="import_category_marker">КАТЕГОРИЯ</string>
+    <string name="import_remembered_hint">%1$d из %2$d операций распределены по категориям прошлого импорта.</string>
+    <string name="import_reading_categories">Читаю категории…</string>
+    <string name="import_importing">Импортирую…</string>
+    <string name="import_confirm">Импортировать</string>
+    <string name="import_failed_title">Не удалось прочитать выписку</string>
+    <string name="import_error_no_account">Добавьте счёт перед импортом выписки.</string>
+    <string name="import_error_no_operations">В выписке нет операций.</string>
+    <string name="import_error_unreadable">Файл не является выпиской, которую приложение может прочитать.</string>
+    <!-- data -->
+    <string name="settings_data">Данные</string>
+    <string name="settings_delete_data">Удалить мои данные</string>
+    <string name="settings_delete_data_hint">Локальный кеш — это то, что читает приложение; данные в сервисе API доступны на других устройствах.</string>
+    <string name="settings_delete_data_confirm_title">Удалить данные?</string>
+    <string name="settings_delete_data_confirm_message">«Только локальный кеш» — записи исчезнут на этом устройстве и вернутся при следующей синхронизации. «Локальный кеш и облако» — записи удаляются и на сервере, отменить это нельзя.</string>
+    <string name="settings_delete_local_only">Только локальный кеш</string>
+    <string name="settings_delete_everything">Локальный кеш и облако</string>
+    <string name="settings_delete_everything_confirm_title">Удалить и на сервере?</string>
+    <string name="settings_delete_everything_confirm_message">Все счета, участники, категории и операции вашего аккаунта будут удалены на сервере. Отменить это нельзя.</string>
+    <string name="settings_deleting_data">Удаляю…</string>
+    <string name="settings_delete_finished">Данные удалены</string>
+    <string name="settings_delete_finished_message">При следующей синхронизации записи снова загрузятся из сервиса API.</string>
+    <string name="settings_delete_failed">Не удалось удалить</string>
+    <string name="settings_delete_failed_message">Записи остались на устройстве.</string>
+    <string name="import_chosen_category">Выберите категорию</string>
 </resources>
