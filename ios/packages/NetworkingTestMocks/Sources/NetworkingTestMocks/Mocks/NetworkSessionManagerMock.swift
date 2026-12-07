@@ -14,6 +14,7 @@ public final class NetworkSessionManagerMock: NetworkSessionManager {
     public var response: HTTPURLResponse?
     public var data: Data?
     public var error: Error?
+    public var receivedProgressHandler: ProgressHandler?
     public let responseDelay: TimeInterval
     public var hookBeforeReturningData: ((URLRequest) -> Void)?
     public var hook: ((URLRequest) -> Void)?
@@ -32,8 +33,10 @@ public final class NetworkSessionManagerMock: NetworkSessionManager {
 
     public func request(
         _ request: URLRequest,
+        progress: ProgressHandler?,
         completion: @escaping CompletionHandler
     ) -> NetworkCancellable {
+        self.receivedProgressHandler = progress
         hookBeforeReturningData?(request)
         if responseDelay > 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + responseDelay) {
@@ -43,6 +46,7 @@ public final class NetworkSessionManagerMock: NetworkSessionManager {
             completion(data, response, error)
         }
         hook?(request)
+        progress?(1)
         return URLSessionDataTask()
     }
 }

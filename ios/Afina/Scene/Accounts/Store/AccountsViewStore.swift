@@ -66,6 +66,7 @@ final class AccountTransactionsStore: Store, ObservableObject {
     private let cache: FinanceCache
     private let accountId: String
     private let accountName: String
+    private var cancellables: Set<AnyCancellable> = []
 
     @MainActor
     init(coordinator: AccountsCoordinator, cache: FinanceCache, accountId: String, accountName: String) {
@@ -73,6 +74,15 @@ final class AccountTransactionsStore: Store, ObservableObject {
         self.cache = cache
         self.accountId = accountId
         self.accountName = accountName
+
+        // the pushed view does not get another onAppear when the editor sheet
+        // is dismissed, so reload whenever the underlying data changes (e.g. after
+        // a transaction is deleted in the editor)
+        coordinator.dataChanged
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.reload() }
+            }
+            .store(in: &cancellables)
     }
 
     @MainActor func send(_ action: AccountTransactionsAction) {

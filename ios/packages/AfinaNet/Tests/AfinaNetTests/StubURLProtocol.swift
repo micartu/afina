@@ -118,6 +118,7 @@ final class StubURLProtocol: URLProtocol {
 final class StubNetworkSessionManager: NetworkSessionManager {
     func request(
         _ request: URLRequest,
+        progress: ProgressHandler?,
         completion: @escaping NetworkSessionManager.CompletionHandler
     ) -> NetworkCancellable {
         let task = StubURLProtocol.makeSession().dataTask(with: request) { data, response, error in
