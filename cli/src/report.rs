@@ -129,6 +129,9 @@ impl Report {
     }
 }
 
+// Takes the whole data set plus period, filters, and presentation flags; splitting it
+// into a params struct would only add indirection at the single call site.
+#[allow(clippy::too_many_arguments)]
 pub fn build(
     transactions: &[Transaction],
     accounts: &[Account],

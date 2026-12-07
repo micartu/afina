@@ -387,10 +387,8 @@ impl Api {
     /// Is this transaction id already on the server? Used to tell "the API failed" from
     /// "the row is already there", which the API reports the same way (HTTP 500).
     pub fn transaction_exists(&self, id: &str) -> bool {
-        matches!(
-            self.get_json::<serde_json::Value>(&format!("/api/transactions/{id}")),
-            Ok(_)
-        )
+        self.get_json::<serde_json::Value>(&format!("/api/transactions/{id}"))
+            .is_ok()
     }
 
     /// Every transaction of the family, used to pull cloud rows into the local database.
