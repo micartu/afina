@@ -6,6 +6,7 @@
 import Caching
 import Combine
 import AfinaNet
+import CommonFun
 import SwiftUI
 
 /// The preferences tab: the signed in user with the sign-out button, the
@@ -208,18 +209,20 @@ private extension SettingsViewStore {
     }
 
     @MainActor func confirmDeleteEverything() {
-        coordinator.presentAlert(
-            CustomAlert(
-                title: L10n.t("settings.deleteEverythingConfirmTitle"),
-                message: L10n.t("settings.deleteEverythingConfirmMessage"),
-                buttons: [
-                    .destructiveButton(title: L10n.t("settings.deleteEverything")) { [weak self] in
-                        self?.send(.deleteEverythingFinalConfirmed)
-                    },
-                    .cancelButton(title: L10n.t("common.cancel"))
-                ]
+        delay(0.3) { [weak self] in
+            self?.coordinator.presentAlert(
+                CustomAlert(
+                    title: L10n.t("settings.deleteEverythingConfirmTitle"),
+                    message: L10n.t("settings.deleteEverythingConfirmMessage"),
+                    buttons: [
+                        .destructiveButton(title: L10n.t("settings.deleteEverything")) { [weak self] in
+                            self?.send(.deleteEverythingFinalConfirmed)
+                        },
+                        .cancelButton(title: L10n.t("common.cancel"))
+                    ]
+                )
             )
-        )
+        }
     }
 
     /// The cache is emptied here, the deletion of the cloud copy happens in

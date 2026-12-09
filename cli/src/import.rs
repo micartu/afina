@@ -316,12 +316,24 @@ pub fn import(doc: &CsvDocument, store: &Store, dry_run: bool) -> Result<ImportR
                 -in_row.amount.abs(),
             ),
         ];
+
+        // Both legs are claimed together: if either one is already stored, this whole transfer
+        // is a re-import and neither leg is written.
+        // The two legs are claimed under the amount each one is *stored* with, because that is
+        // what a later import of the same file will find in the database. Using anything else
+        // (the raw row sign, say) makes the incoming leg collide with the outgoing one and lets
+        // it swallow an unrelated plain row of the same amount on the same day.
+        let claims: Vec<(&str, f64, &str)> = legs
+            .iter()
+            .map(|(row, from, _, amount, _)| (row.day.as_str(), *amount, from.as_str()))
+            .collect();
+        if !ctx.reserve_all(store, &claims)? {
+            result.skipped += 2;
+            continue;
+        }
+
         let mut stored = Vec::new();
-        for (row, from, to, amount, dedupe_amount) in legs {
-            if ctx.already_present(store, &row.day, dedupe_amount, from)? {
-                result.skipped += 1;
-                continue;
-            }
+        for (row, from, to, amount, _) in legs {
             let local = LocalTransaction {
                 id: transaction::new_id(),
                 account_id: from.clone(),
@@ -337,12 +349,6 @@ pub fn import(doc: &CsvDocument, store: &Store, dry_run: bool) -> Result<ImportR
             stored.push(local);
         }
 
-        // Both legs or none: a half-stored transfer would credit one account and leave
-        // the other untouched, which is exactly what the API guards against too.
-        if stored.len() < 2 {
-            result.skipped += 1;
-            continue;
-        }
         for local in &stored {
             commit(tx.as_ref(), local, &mut result)?;
         }
@@ -357,7 +363,7 @@ pub fn import(doc: &CsvDocument, store: &Store, dry_run: bool) -> Result<ImportR
         } else {
             "Expense"
         };
-        if ctx.already_present(store, &row.day, row.amount, &account)? {
+        if !ctx.reserve(store, &row.day, row.amount, &account)? {
             result.skipped += 1;
             continue;
         }
@@ -408,6 +414,10 @@ struct ImportContext {
     new_accounts: Vec<crate::api::Account>,
     new_categories: Vec<crate::api::Category>,
     new_users: Vec<crate::api::User>,
+    /// `(day, amount bits, account)` -> how many rows with that key the database already holds.
+    existing_counts: HashMap<(String, u64, String), i64>,
+    /// The same key -> how many the current file has claimed so far.
+    reserved_counts: HashMap<(String, u64, String), i64>,
 }
 
 impl ImportContext {
@@ -442,6 +452,8 @@ impl ImportContext {
             new_accounts: Vec::new(),
             new_categories: Vec::new(),
             new_users: Vec::new(),
+            existing_counts: HashMap::new(),
+            reserved_counts: HashMap::new(),
         })
     }
 
@@ -504,16 +516,49 @@ impl ImportContext {
         Ok(Some(id))
     }
 
-    /// A row is a duplicate when the same account already has a transaction with the same
-    /// value date and amount — the identity the API uses too.
-    fn already_present(
-        &self,
+    /// Claims one occurrence of a row identity, or reports it as a re-import.
+    ///
+    /// A row is the same transaction when the account already has one with the same value date
+    /// and amount — the identity the API uses too (`TransactionImportBuilder.RowKeyFor`).
+    ///
+    /// What matters is the *count*, not whether such a row exists. Three identical coffees on
+    /// one day are three transactions; asking only "is there one already?" dropped all but the
+    /// first and made the account sum wrong. The database's own count is the allowance, so
+    /// re-importing the same file adds nothing while a file with a genuinely extra row still
+    /// adds that row.
+    fn reserve(
+        &mut self,
         store: &Store,
         day: &str,
         amount: f64,
         account: &str,
     ) -> Result<bool, String> {
-        store.has_transaction(day, amount, account)
+        let key = row_key(day, amount, account);
+        if !self.existing_counts.contains_key(&key) {
+            let count = store.count_transactions(day, amount, account)?;
+            self.existing_counts.insert(key.clone(), count);
+        }
+        let existing = self.existing_counts[&key];
+        let reserved = self.reserved_counts.entry(key.clone()).or_insert(0);
+        *reserved += 1;
+        // The first `existing` occurrences of a key are the ones already stored.
+        Ok(*reserved > existing)
+    }
+
+    /// Reserves both legs of a transfer, or neither.
+    ///
+    /// A half-stored transfer would credit one account and leave the other untouched, so the
+    /// two legs are claimed together: if either is a re-import, the whole pair is skipped and
+    /// the counts go back to what they were.
+    fn reserve_all(&mut self, store: &Store, legs: &[(&str, f64, &str)]) -> Result<bool, String> {
+        let snapshot = self.reserved_counts.clone();
+        for (day, amount, account) in legs {
+            if !self.reserve(store, day, *amount, account)? {
+                self.reserved_counts = snapshot;
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     fn finish(&self, store: &Store, dry_run: bool) -> Result<(), String> {
@@ -623,6 +668,16 @@ fn transfer_warnings(data_lines: &[&str], first_line: usize, columns: &[String])
 /// Index of `name` in the normalized header names, if that column exists.
 fn column_index(columns: &[String], name: &str) -> Option<usize> {
     columns.iter().position(|column| column == name)
+}
+
+/// The identity of a transaction for duplicate detection: value date, amount and account.
+///
+/// The amount is an `f64`, which is not `Hash`/`Eq`, so it is keyed by its bit pattern. The
+/// values always come from the same comparison (`abs(a - b) < 0.005`) so bit equality is the
+/// right notion here: two amounts that compare equal in the duplicate check are the same
+/// literal in practice, and a near-miss only means one extra row is treated as new.
+fn row_key(day: &str, amount: f64, account: &str) -> (String, u64, String) {
+    (day.to_string(), amount.to_bits(), account.to_string())
 }
 
 struct Leg {
@@ -929,6 +984,128 @@ category,parent,payee,location,project,notes";
         assert_eq!(again.imported, 0);
         assert_eq!(again.skipped, 1);
         assert_eq!(store.transactions().unwrap().len(), 1);
+    }
+
+    /// Three identical coffees on one day are three transactions, not one.
+    ///
+    /// The old check asked "does this account already have a row with this day and amount?"
+    /// and answered yes for the second and third rows of the same file.
+    #[test]
+    fn keeps_rows_that_repeat_within_one_file() {
+        let path = write_temp(
+            "repeat.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-01-15,11:09,Alpha,-64.99,RUB,,,Food,,alina,,No project,\n\
+                 2026-01-15,11:09,Alpha,-64.99,RUB,,,Food,,alina,,No project,\n\
+                 2026-01-15,11:09,Alpha,-64.99,RUB,,,Food,,alina,,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, false).unwrap();
+
+        assert_eq!(result.imported, 3);
+        assert_eq!(result.skipped, 0);
+        let txs = store.transactions().unwrap();
+        assert_eq!(txs.len(), 3);
+        let total: f64 = txs.iter().map(|t| t.amount).sum();
+        assert!((total - -194.97).abs() < 1e-9, "total was {total}");
+    }
+
+    /// Re-importing the same file still adds nothing, and a genuinely extra row still adds one.
+    #[test]
+    fn a_reimport_adds_only_the_rows_the_database_lacks() {
+        let three = format!(
+            "{HEADER}\n\
+             2026-01-15,11:09,Alpha,-64.99,RUB,,,Food,,alina,,No project,\n\
+             2026-01-15,11:09,Alpha,-64.99,RUB,,,Food,,alina,,No project,\n\
+             2026-01-15,11:09,Alpha,-64.99,RUB,,,Food,,alina,,No project,\n"
+        );
+        let path = write_temp("three.csv", three.as_bytes());
+        let store = Store::open_in_memory().unwrap();
+        let doc = load(&path).unwrap();
+        assert_eq!(import(&doc, &store, false).unwrap().imported, 3);
+
+        // Same file again: nothing new.
+        let again = import(&doc, &store, false).unwrap();
+        assert_eq!(again.imported, 0);
+        assert_eq!(again.skipped, 3);
+
+        // A fourth identical row is a real extra transaction.
+        let four = write_temp(
+            "four.csv",
+            format!("{three}2026-01-15,11:09,Alpha,-64.99,RUB,,,Food,,alina,,No project,\n")
+                .as_bytes(),
+        );
+        let doc = load(&four).unwrap();
+        let fourth = import(&doc, &store, false).unwrap();
+        assert_eq!(fourth.imported, 1);
+        assert_eq!(fourth.skipped, 3);
+        assert_eq!(store.transactions().unwrap().len(), 4);
+    }
+
+    /// Three identical transfers in one file are three transfers.
+    ///
+    /// The outgoing and incoming legs used to be deduped independently, so after the first
+    /// pair was written the remaining legs all looked like re-imports and vanished — the
+    /// destination account lost the money with no error reported.
+    #[test]
+    fn keeps_transfer_pairs_that_repeat_within_one_file() {
+        let mut csv = String::from(HEADER);
+        csv.push('\n');
+        for minute in ["10:00", "10:01", "10:02"] {
+            csv.push_str(&format!(
+                "2026-01-01,{minute},Black,-200000.00,RUB,,,,,,Transfer Out,No project,\n\
+                 2026-01-01,{minute},Alpha,200000.00,RUB,,,,,,Transfer In,No project,\n"
+            ));
+        }
+        let path = write_temp("three-transfers.csv", csv.as_bytes());
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, false).unwrap();
+
+        assert_eq!(result.transfers, 3);
+        assert_eq!(result.imported, 6);
+        let txs = store.transactions().unwrap();
+        assert_eq!(txs.len(), 6);
+        let alpha: f64 = txs
+            .iter()
+            .filter(|t| t.amount > 0.0)
+            .map(|t| t.amount)
+            .sum();
+        assert!((alpha - 600000.0).abs() < 1e-9, "alpha got {alpha}");
+    }
+
+    /// A transfer leg must not swallow an unrelated plain row of the same amount and day.
+    ///
+    /// The incoming leg used to be keyed by its negated amount, which collided with the
+    /// outgoing leg instead of matching what was actually stored, so a same-day refund of the
+    /// same size was skipped and the account came up short.
+    #[test]
+    fn a_transfer_does_not_hide_a_plain_row_of_the_same_amount() {
+        let path = write_temp(
+            "refund.csv",
+            format!(
+                "{HEADER}\n\
+                 2026-06-27,07:57,Gaz,6555.00,RUB,,,Shoes,,michael,,Returned the money\n\
+                 2026-06-27,07:57,Gaz,-6555.00,RUB,,,Shoes,,michael,,Shoes\n\
+                 2026-06-27,07:57,Gaz,-6555.00,RUB,,,,,,Transfer Out,No project,\n\
+                 2026-06-27,07:57,Gaz,6555.00,RUB,,,,,,Transfer In,No project,\n"
+            )
+            .as_bytes(),
+        );
+        let doc = load(&path).unwrap();
+        let store = Store::open_in_memory().unwrap();
+        let result = import(&doc, &store, false).unwrap();
+
+        assert_eq!(result.transfers, 1);
+        assert_eq!(result.imported, 4);
+        assert_eq!(result.skipped, 0);
+        let txs = store.transactions().unwrap();
+        let total: f64 = txs.iter().map(|t| t.amount).sum();
+        assert!(total.abs() < 1e-9, "total was {total}");
     }
 
     #[test]

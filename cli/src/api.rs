@@ -353,7 +353,11 @@ impl Api {
     /// `POST /api/accounts` with `CreateAccountRequest`.
     pub fn create_account(&self, account: &Account) -> Result<Account, ApiError> {
         let body = serde_json::json!({
-            "familyId": account.family_id,
+            // `familyId` is deliberately not sent: the API service puts every account into the
+            // household of the signed-in caller and ignores whatever the client asks for. An
+            // imported account has no family of its own either, so it used to post an empty
+            // string — which the API rejected with "The JSON value is not in a supported Guid
+            // format" before the account could be created.
             "name": account.name,
             "type": account_type_value(&account.kind),
             "currency": account.currency,
@@ -372,6 +376,21 @@ impl Api {
             "hexColor": category.hex_color,
         });
         self.post_json("/api/categories", &body)
+    }
+
+    /// `POST /api/users` with `CreateUserRequest`.
+    ///
+    /// The id is sent along: an imported payee is given an id while the machine is offline and
+    /// every transaction of that payee already carries it. Letting the server pick a different id
+    /// would leave those transactions pointing at a member it has never heard of, and it answers
+    /// `400 "The family member does not belong to your family"` for each of them.
+    pub fn create_user(&self, user: &User) -> Result<User, ApiError> {
+        let body = serde_json::json!({
+            "id": user.id,
+            "displayName": user.display_name,
+            "email": user.email,
+        });
+        self.post_json("/api/users", &body)
     }
 
     /// `POST /api/transactions/import` with `ImportTransactionsRequest { csv }`.

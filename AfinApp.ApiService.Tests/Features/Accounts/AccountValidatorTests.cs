@@ -17,7 +17,6 @@ public class AccountValidatorTests
     public void Validate_WhenNameIsNullOrWhiteSpace_ShouldHaveValidationError(string? invalidName)
     {
         var request = new CreateAccountRequest(
-            Guid.NewGuid(),
             invalidName!,
             AccountType.Checking,
             "USD",
@@ -36,7 +35,6 @@ public class AccountValidatorTests
     public void Validate_WhenCurrencyIsInvalid_ShouldHaveValidationError(string invalidCurrency)
     {
         var request = new CreateAccountRequest(
-            Guid.NewGuid(),
             "Main Account",
             AccountType.Checking,
             invalidCurrency,
@@ -53,7 +51,6 @@ public class AccountValidatorTests
     public void Validate_WhenRequestIsValid_ShouldNotHaveErrors()
     {
         var request = new CreateAccountRequest(
-            Guid.NewGuid(),
             "Emergency Fund",
             AccountType.Savings,
             "EUR",
@@ -70,7 +67,6 @@ public class AccountValidatorTests
     public void Validate_WhenCreditCardHasALimit_ShouldNotHaveErrors()
     {
         var request = new CreateAccountRequest(
-            Guid.NewGuid(),
             "Visa Gold",
             AccountType.CreditCard,
             "EUR",
@@ -88,7 +84,6 @@ public class AccountValidatorTests
     public void Validate_WhenCreditLimitIsNegative_ShouldHaveValidationError()
     {
         var request = new CreateAccountRequest(
-            Guid.NewGuid(),
             "Visa Gold",
             AccountType.CreditCard,
             "EUR",

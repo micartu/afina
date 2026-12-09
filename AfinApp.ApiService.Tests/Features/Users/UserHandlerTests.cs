@@ -95,6 +95,81 @@ public class CreateUserHandlerTests
         result.IsSuccess.ShouldBeFalse();
         result.Error!.Type.ShouldBe(AfinApp.Data.Shared.ErrorType.Unauthorized);
     }
+
+    /// The CLI mints a member id while offline and stamps it on every transaction of that payee.
+    /// The member has to keep that id, or those transactions name somebody the API never heard of.
+    [Fact]
+    public async Task Handle_WhenTheClientSendsAnId_KeepsThatId()
+    {
+        using var context = TestContext.Create();
+        var familyId = Guid.NewGuid();
+        _families.ResolveFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(familyId);
+        var clientId = Guid.NewGuid();
+
+        var handler = new CreateUserHandler(context, _families, _owner);
+        var result = await handler.Handle(
+            new CreateUserRequest("Olga", "olga@local.afina", clientId), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.Id.ShouldBe(clientId);
+        (await context.Users.SingleAsync()).Id.ShouldBe(clientId);
+    }
+
+    /// A sync that is retried after the member was already created must not fail: the client
+    /// cannot tell the two runs apart, and failing would strand the transactions again.
+    [Fact]
+    public async Task Handle_WhenTheMemberWithThatIdExists_ReturnsItInsteadOfFailing()
+    {
+        using var context = TestContext.Create();
+        var familyId = Guid.NewGuid();
+        _families.ResolveFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(familyId);
+        var clientId = Guid.NewGuid();
+        context.Users.Add(new User
+        {
+            Id = clientId,
+            FamilyId = familyId,
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Email = "olga@local.afina",
+            DisplayName = "Olga"
+        });
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new CreateUserHandler(context, _families, _owner);
+        var result = await handler.Handle(
+            new CreateUserRequest("Olga", "olga@local.afina", clientId), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value!.Id.ShouldBe(clientId);
+        (await context.Users.CountAsync()).ShouldBe(1);
+    }
+
+    /// An id belonging to somebody else's member must not be handed back: that would let a caller
+    /// learn about, and attribute transactions to, a member outside their own family.
+    [Fact]
+    public async Task Handle_WhenThatIdBelongsToSomebodyElse_IsRejected()
+    {
+        using var context = TestContext.Create();
+        var familyId = Guid.NewGuid();
+        _families.ResolveFamilyIdAsync(Arg.Any<CancellationToken>()).Returns(familyId);
+        var takenId = Guid.NewGuid();
+        context.Users.Add(new User
+        {
+            Id = takenId,
+            FamilyId = Guid.NewGuid(),
+            OwnerId = "somebody-else",
+            Email = "theirs@example.com",
+            DisplayName = "Theirs"
+        });
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new CreateUserHandler(context, _families, _owner);
+        var result = await handler.Handle(
+            new CreateUserRequest("Mine", "mine@local.afina", takenId), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Type.ShouldBe(AfinApp.Data.Shared.ErrorType.Validation);
+        (await context.Users.CountAsync()).ShouldBe(1);
+    }
 }
 
 public class DeleteUserHandlerTests

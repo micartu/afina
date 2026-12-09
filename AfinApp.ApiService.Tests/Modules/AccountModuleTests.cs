@@ -7,6 +7,7 @@ using Mediator;
 using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Shouldly;
+using System.Text.Json;
 using Xunit;
 
 namespace AfinApp.ApiService.Tests.Modules;
@@ -73,7 +74,8 @@ public class AccountModuleTests
     [Fact]
     public async Task Create_WhenSuccess_ReturnsCreated()
     {
-        var request = new CreateAccountRequest(Guid.NewGuid(), "Checking", AccountType.Checking, "USD", 10m);
+        var request = new CreateAccountRequest(
+            "Checking", AccountType.Checking, "USD", 10m);
         _mediator.Send(Arg.Any<CreateAccountRequest>(), Arg.Any<CancellationToken>())
             .Returns(ValueTask.FromResult<Result<AccountResponse>>(Response()));
 
@@ -93,10 +95,34 @@ public class AccountModuleTests
                 new Error(ErrorType.Validation, "Validation.Failed", "Validation failed")));
 
         var http = await AccountModule.Create(
-            new CreateAccountRequest(Guid.NewGuid(), string.Empty, AccountType.Checking, "USD", 0m),
+            new CreateAccountRequest(
+            string.Empty, AccountType.Checking, "USD", 0m),
             _mediator);
 
         await http.ShouldHaveStatusCode(StatusCodes.Status400BadRequest);
+    }
+
+    /// <summary>
+    /// The body the CLI sends for an account it created from an import.
+    ///
+    /// It used to carry <c>"familyId": ""</c> — an imported account has no family of its own —
+    /// and the whole request was rejected while binding the parameter, before any handler ran:
+    /// "The JSON value is not in a supported Guid format. Path: $.familyId". The family is
+    /// decided by the API service anyway, so the field is optional now.
+    /// </summary>
+    [Theory]
+    [InlineData("{\"familyId\":\"\",\"name\":\"Sber\",\"type\":0,\"currency\":\"RUB\",\"initialBalance\":0}")]
+    [InlineData("{\"name\":\"Sber\",\"type\":0,\"currency\":\"RUB\",\"initialBalance\":0}")]
+    [InlineData("{\"familyId\":null,\"name\":\"Sber\",\"type\":0,\"currency\":\"RUB\",\"initialBalance\":0}")]
+    public void CreateRequest_BindsTheBodyAnImportProduces(string json)
+    {
+        var request = JsonSerializer.Deserialize<CreateAccountRequest>(
+            json,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        request.ShouldNotBeNull();
+        request.Name.ShouldBe("Sber");
+        request.Currency.ShouldBe("RUB");
     }
 
     [Fact]
@@ -108,7 +134,7 @@ public class AccountModuleTests
 
         var http = await AccountModule.Update(
             id,
-            new UpdateAccountRequest(Guid.NewGuid(), Guid.NewGuid(), "Renamed", AccountType.Savings, "EUR", 5m),
+            new UpdateAccountRequest(Guid.NewGuid(), "Renamed", AccountType.Savings, "EUR", 5m),
             _mediator);
 
         await http.ShouldHaveStatusCode(StatusCodes.Status200OK);
@@ -126,7 +152,7 @@ public class AccountModuleTests
 
         var http = await AccountModule.Update(
             Guid.NewGuid(),
-            new UpdateAccountRequest(Guid.NewGuid(), Guid.NewGuid(), "x", AccountType.Checking, "USD", 1m),
+            new UpdateAccountRequest(Guid.NewGuid(), "x", AccountType.Checking, "USD", 1m),
             _mediator);
 
         await http.ShouldHaveStatusCode(StatusCodes.Status404NotFound);

@@ -15,7 +15,11 @@
 //!    already knows instead of duplicating it;
 //! 3. categories are resolved by name against `GET /api/categories`, or created
 //!    (`POST /api/categories`) when unknown;
-//! 4. transactions are created (`POST /api/transactions`) with their client-generated id,
+//! 4. family members are resolved against `GET /api/users`, or created (`POST /api/users`)
+//!    with the id the import already stamped on their transactions — without this the API
+//!    rejects every attributed transaction with "The family member does not belong to your
+//!    family";
+//! 5. transactions are created (`POST /api/transactions`) with their client-generated id,
 //!    so a re-run never duplicates one.
 //!
 //! Every accepted row is committed immediately, so an interrupted sync simply resumes on
@@ -23,7 +27,7 @@
 
 use std::collections::HashMap;
 
-use crate::api::{Account, Api, ApiError, Category, Transaction};
+use crate::api::{Account, Api, ApiError, Category, Transaction, User};
 use crate::store::Store;
 
 /// What one `--sync` run did.
@@ -33,6 +37,11 @@ pub struct SyncReport {
     pub accounts_mapped: u64,
     pub categories_created: u64,
     pub categories_mapped: u64,
+    pub users_created: u64,
+    pub users_mapped: u64,
+    /// Transactions sent without the family member they were attributed to, because that member
+    /// is not on the server and could not be created there.
+    pub actors_dropped: u64,
     pub transactions_sent: u64,
     /// Records the cloud had and the local database did not.
     pub accounts_pulled: u64,
@@ -153,7 +162,52 @@ pub fn run(store: &Store, api: &Api) -> Result<SyncReport, String> {
         }
     }
 
-    // ---- 4. transactions ----------------------------------------------------------
+    // ---- 4. family members: every local member must end up with a server id ----------
+    // An import mints an id per payee name while it is offline and stamps it on the transactions
+    // it writes. Those members have to exist on the server under the same id before any of their
+    // transactions is pushed, or the API answers "The family member does not belong to your
+    // family" and the row can never be sent.
+    let remote_users = match api.users() {
+        Ok(remote) => remote,
+        Err(e) => {
+            report.record(e, "cannot list family members".to_string());
+            Vec::new()
+        }
+    };
+    for user in store.user_rows()? {
+        if user.server_id.is_some() {
+            continue;
+        }
+        // The server may already know this member — under this very id, because an earlier run
+        // created it, or by name when the same person was added elsewhere.
+        if remote_users.iter().any(|u| u.id == user.id) {
+            store.map_user(&user.id, &user.id)?;
+            continue;
+        }
+        if let Some(server) = find_by_name(&remote_users, &user.display_name, |u| &u.display_name) {
+            store.map_user(&user.id, &server.id)?;
+            report.users_mapped += 1;
+            continue;
+        }
+        let local = User {
+            id: user.id.clone(),
+            family_id: String::new(),
+            email: user.email.clone(),
+            display_name: user.display_name.clone(),
+        };
+        match api.create_user(&local) {
+            Ok(created) => {
+                store.map_user(&user.id, &created.id)?;
+                report.users_created += 1;
+            }
+            Err(e) => report.record(
+                e,
+                format!("family member '{}' could not be created", user.display_name),
+            ),
+        }
+    }
+
+    // ---- 5. transactions ----------------------------------------------------------
     let account_ids = server_ids(
         &store.account_rows()?,
         |a| &a.id,
@@ -164,6 +218,7 @@ pub fn run(store: &Store, api: &Api) -> Result<SyncReport, String> {
         |c| &c.id,
         |c| c.server_id.as_deref(),
     );
+    let user_ids = server_ids(&store.user_rows()?, |u| &u.id, |u| u.server_id.as_deref());
 
     for row in store.unsynced_transactions()? {
         let Some(account_id) = account_ids.get(&row.account_id).cloned() else {
@@ -200,6 +255,21 @@ pub fn run(store: &Store, api: &Api) -> Result<SyncReport, String> {
             None => None,
         };
 
+        // The member the transaction is attributed to has to be one the server knows, under the
+        // id the server knows it by. A member that never made it there leaves the attribution
+        // empty rather than failing the transaction: the amount, account and date are what the
+        // row is for, and dropping it would lose the money movement entirely.
+        let actor_user_id = match row.actor_user_id.as_deref() {
+            Some(local) => match user_ids.get(local).cloned() {
+                Some(server) => Some(server),
+                None => {
+                    report.actors_dropped += 1;
+                    None
+                }
+            },
+            None => None,
+        };
+
         let remote = Transaction {
             id: row.id.clone(),
             owner_id: String::new(),
@@ -210,7 +280,7 @@ pub fn run(store: &Store, api: &Api) -> Result<SyncReport, String> {
             description: row.description.clone(),
             kind: row.kind.clone(),
             target_account_id,
-            actor_user_id: row.actor_user_id.clone(),
+            actor_user_id,
         };
 
         match api.create_transaction(&remote) {
@@ -350,12 +420,15 @@ fn find_by_name<'a, T>(
 pub fn render(report: &SyncReport) -> String {
     let mut out = format!(
         "synced {} transaction(s), {} account(s) created ({} mapped by name), \
-         {} categor(y/ies) created ({} mapped by name)\n",
+         {} categor(y/ies) created ({} mapped by name), \
+         {} family member(s) created ({} mapped by name)\n",
         report.transactions_sent,
         report.accounts_created,
         report.accounts_mapped,
         report.categories_created,
         report.categories_mapped,
+        report.users_created,
+        report.users_mapped,
     );
     let pulled = report.accounts_pulled
         + report.categories_pulled
@@ -370,6 +443,13 @@ pub fn render(report: &SyncReport) -> String {
             report.accounts_pulled,
             report.categories_pulled,
             report.users_pulled,
+        ));
+    }
+    if report.actors_dropped > 0 {
+        out.push_str(&format!(
+            "{} transaction(s) were sent without the family member they were attributed to: \
+             that member is not on the server\n",
+            report.actors_dropped
         ));
     }
     if report.blocked > 0 {
@@ -439,5 +519,29 @@ mod tests {
         assert!(text.contains("2 row(s) stayed local"));
         assert!(text.contains("1 problem(s)"));
         assert!(!report.is_clean());
+    }
+
+    #[test]
+    fn renders_created_family_members() {
+        let report = SyncReport {
+            users_created: 2,
+            users_mapped: 1,
+            ..Default::default()
+        };
+        let text = render(&report);
+        assert!(text.contains("2 family member(s) created (1 mapped by name)"));
+    }
+
+    /// A member that never reached the server must not sink the transaction it was attached to:
+    /// the row still carries the money movement, only the attribution is gone.
+    #[test]
+    fn renders_dropped_attribution() {
+        let report = SyncReport {
+            actors_dropped: 5,
+            ..Default::default()
+        };
+        let text = render(&report);
+        assert!(text.contains("5 transaction(s) were sent without the family member"));
+        assert!(report.is_clean());
     }
 }

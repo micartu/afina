@@ -23,7 +23,7 @@ public class UpdateAccountHandlerTests
     {
         using var context = TestContext.Create();
         var handler = new UpdateAccountHandler(context, _validator, _owner);
-        var request = new UpdateAccountRequest(Guid.NewGuid(), Guid.NewGuid(), "", AccountType.Checking, "USD", 0m);
+        var request = new UpdateAccountRequest(Guid.NewGuid(), "", AccountType.Checking, "USD", 0m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult([new ValidationFailure("Name", "Name is required")]));
 
@@ -41,7 +41,7 @@ public class UpdateAccountHandlerTests
     {
         using var context = TestContext.Create();
         var handler = new UpdateAccountHandler(context, _validator, _owner);
-        var request = new UpdateAccountRequest(Guid.NewGuid(), Guid.NewGuid(), "Savings", AccountType.Savings, "USD", 100m);
+        var request = new UpdateAccountRequest(Guid.NewGuid(), "Savings", AccountType.Savings, "USD", 100m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
 
@@ -73,7 +73,7 @@ public class UpdateAccountHandlerTests
 
         var handler = new UpdateAccountHandler(context, _validator, _owner);
         // the client names a different family; a rename must not move the account
-        var request = new UpdateAccountRequest(account.Id, Guid.NewGuid(), "New Name", AccountType.Savings, "EUR", 500m);
+        var request = new UpdateAccountRequest(account.Id, "New Name", AccountType.Savings, "EUR", 500m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
 
@@ -108,7 +108,7 @@ public class UpdateAccountHandlerTests
 
         var handler = new UpdateAccountHandler(context, _validator, _owner);
         var request = new UpdateAccountRequest(
-            account.Id, account.FamilyId, "Everyday", AccountType.CreditCard, "EUR", 0m, CreditLimit: 2500m);
+            account.Id, "Everyday", AccountType.CreditCard, "EUR", 0m, CreditLimit: 2500m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
 
@@ -140,7 +140,7 @@ public class UpdateAccountHandlerTests
         var handler = new UpdateAccountHandler(context, _validator, _owner);
         // the client keeps sending the old limit while it switches the kind
         var request = new UpdateAccountRequest(
-            account.Id, account.FamilyId, "Visa Gold", AccountType.Checking, "EUR", 0m, CreditLimit: 5000m);
+            account.Id, "Visa Gold", AccountType.Checking, "EUR", 0m, CreditLimit: 5000m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
 
@@ -170,7 +170,7 @@ public class UpdateAccountHandlerTests
         await context.SaveChangesAsync(CancellationToken.None);
 
         var handler = new UpdateAccountHandler(context, _validator, _owner);
-        var request = new UpdateAccountRequest(account.Id, account.FamilyId, "Hijacked", AccountType.Savings, "EUR", 1m);
+        var request = new UpdateAccountRequest(account.Id, "Hijacked", AccountType.Savings, "EUR", 1m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult());
 

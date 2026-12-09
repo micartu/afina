@@ -23,7 +23,8 @@ public class CreateAccountHandlerTests
     {
         using var context = TestContext.Create();
         var handler = new CreateAccountHandler(context, _validator, _families, _owner);
-        var request = new CreateAccountRequest(Guid.NewGuid(), "", AccountType.Checking, "USD", 0m);
+        var request = new CreateAccountRequest(
+            "", AccountType.Checking, "USD", 0m);
         _validator.ValidateAsync(request, Arg.Any<CancellationToken>())
             .Returns(new ValidationResult([new ValidationFailure("Name", "Name is required")]));
 
@@ -46,7 +47,8 @@ public class CreateAccountHandlerTests
 
         var handler = new CreateAccountHandler(context, _validator, _families, _owner);
         // the client asks for somebody else's family; the handler must ignore it
-        var request = new CreateAccountRequest(Guid.NewGuid(), "Savings", AccountType.Savings, "USD", 100m);
+        var request = new CreateAccountRequest(
+            "Savings", AccountType.Savings, "USD", 100m);
 
         var result = await handler.Handle(request, CancellationToken.None);
 
@@ -69,7 +71,7 @@ public class CreateAccountHandlerTests
 
         var handler = new CreateAccountHandler(context, _validator, _families, _owner);
         var request = new CreateAccountRequest(
-            Guid.NewGuid(), "Visa Gold", AccountType.CreditCard, "EUR", 0m, CreditLimit: 5000m);
+            "Visa Gold", AccountType.CreditCard, "EUR", 0m, CreditLimit: 5000m);
 
         var result = await handler.Handle(request, CancellationToken.None);
 
@@ -88,7 +90,7 @@ public class CreateAccountHandlerTests
 
         var handler = new CreateAccountHandler(context, _validator, _families, _owner);
         var request = new CreateAccountRequest(
-            Guid.NewGuid(), "Cash", AccountType.Cash, "EUR", 0m, CreditLimit: 5000m);
+            "Cash", AccountType.Cash, "EUR", 0m, CreditLimit: 5000m);
 
         var result = await handler.Handle(request, CancellationToken.None);
 

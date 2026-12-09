@@ -94,9 +94,12 @@ public struct AccountDto: Codable, Sendable, Equatable {
         self.creditLimit = creditLimit
     }
 
-    /// `CreateAccountRequest` / `UpdateAccountRequest` on the API service side
+    /// `CreateAccountRequest` / `UpdateAccountRequest` on the API service side.
+    ///
+    /// `familyId` is left out: the API service puts the account into the household of the
+    /// signed-in caller and ignores what the client sends, so sending it could only ever be
+    /// wrong — an empty id is rejected outright as an invalid GUID.
     struct Payload: Encodable {
-        let familyId: String
         let name: String
         let type: ApiAccountType
         let currency: String
@@ -106,7 +109,6 @@ public struct AccountDto: Codable, Sendable, Equatable {
 
     func asRequestPayload() -> Payload {
         Payload(
-            familyId: familyId,
             name: name,
             type: type,
             currency: currency,

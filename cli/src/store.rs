@@ -81,7 +81,8 @@ CREATE TABLE IF NOT EXISTS users (
     family_id    TEXT NOT NULL DEFAULT '',
     email        TEXT NOT NULL DEFAULT '',
     display_name TEXT NOT NULL DEFAULT '',
-    synced       INTEGER NOT NULL DEFAULT 1
+    synced       INTEGER NOT NULL DEFAULT 1,
+    server_id    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS transactions (
@@ -126,10 +127,31 @@ impl Store {
             Connection::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
         conn.execute_batch(SCHEMA)
             .map_err(|e| format!("cannot prepare {}: {e}", path.display()))?;
+        Self::upgrade(&conn).map_err(|e| format!("cannot upgrade {}: {e}", path.display()))?;
         Ok(Self {
             conn,
             path: path.to_path_buf(),
         })
+    }
+
+    /// Brings a database written by an older version up to the current schema.
+    ///
+    /// `CREATE TABLE IF NOT EXISTS` leaves an existing table alone, so a column added after the
+    /// fact never reaches a database that already exists. SQLite has no `ADD COLUMN IF NOT
+    /// EXISTS`, hence the check against `pragma_table_info`.
+    fn upgrade(conn: &Connection) -> Result<(), String> {
+        let has_server_id: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM pragma_table_info('users') WHERE name = 'server_id'",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(|e| format!("cannot inspect the users table: {e}"))?;
+        if has_server_id == 0 {
+            conn.execute("ALTER TABLE users ADD COLUMN server_id TEXT", [])
+                .map_err(|e| format!("cannot add users.server_id: {e}"))?;
+        }
+        Ok(())
     }
 
     /// `~/.config/afina/afina.db` (respects `$XDG_CONFIG_HOME` and `$AFINA_CLI_DB`).
@@ -188,27 +210,25 @@ impl Store {
 
     // ------------------------------------------------ sync bookkeeping ---
 
-    /// Was a transaction with this day, amount and account already stored?
+    /// How many transactions the account already holds for this day and amount.
     ///
-    /// This is the identity the API uses to detect re-imported rows (`TransactionImportBuilder.
-    /// RowKeyFor`): value date + amount + account. The day is compared on the `YYYY-MM-DD`
-    /// prefix of `date`.
-    pub fn has_transaction(
+    /// An import needs the *number*, not just whether there is one: a file holding three
+    /// identical coffees is three transactions, and comparing against a plain "is there one?"
+    /// silently dropped all but the first (see [`crate::import`]).
+    pub fn count_transactions(
         &self,
         day: &str,
         amount: f64,
         account_id: &str,
-    ) -> Result<bool, String> {
-        let count: i64 = self
-            .conn
+    ) -> Result<i64, String> {
+        self.conn
             .query_row(
                 "SELECT count(*) FROM transactions \
                  WHERE account_id = ?1 AND substr(date, 1, 10) = ?2 AND abs(amount - ?3) < 0.005",
                 params![account_id, day, amount],
                 |r| r.get(0),
             )
-            .map_err(err)?;
-        Ok(count > 0)
+            .map_err(err)
     }
 
     /// Accounts with their sync flags, oldest first (the order they were created in).
@@ -262,6 +282,30 @@ impl Store {
         Ok(rows)
     }
 
+    /// Family members with their sync flags, so `--sync` can introduce the ones the API lacks.
+    pub fn user_rows(&self) -> Result<Vec<UserRow>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, email, display_name, server_id FROM users \
+                 ORDER BY lower(display_name), id",
+            )
+            .map_err(err)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(UserRow {
+                    id: r.get(0)?,
+                    email: r.get(1)?,
+                    display_name: r.get(2)?,
+                    server_id: r.get(3)?,
+                })
+            })
+            .map_err(err)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(err)?;
+        Ok(rows)
+    }
+
     /// Transactions still waiting for `--sync`, oldest first.
     pub fn unsynced_transactions(&self) -> Result<Vec<Transaction>, String> {
         let sql = format!(
@@ -298,6 +342,21 @@ impl Store {
                 params![local_id, server_id],
             )
             .map_err(|e| format!("cannot map category {local_id}: {e}"))?;
+        Ok(())
+    }
+
+    /// Records the server id of a family member this machine introduced.
+    ///
+    /// Unlike accounts and categories the id normally stays the same — the server accepts the
+    /// client's id — but the mapping is kept so a member the server knows under another id still
+    /// lines up with the transactions that were written against the local one.
+    pub fn map_user(&self, local_id: &str, server_id: &str) -> Result<(), String> {
+        self.conn
+            .execute(
+                "UPDATE users SET server_id = ?2, synced = 1 WHERE id = ?1",
+                params![local_id, server_id],
+            )
+            .map_err(|e| format!("cannot map user {local_id}: {e}"))?;
         Ok(())
     }
 
@@ -527,6 +586,16 @@ pub struct CategoryRow {
     pub server_id: Option<String>,
 }
 
+/// A family member with its sync bookkeeping.
+#[derive(Debug, Clone)]
+pub struct UserRow {
+    pub id: String,
+    pub email: String,
+    pub display_name: String,
+    /// Id the API knows the member by; `None` means it has to be created there.
+    pub server_id: Option<String>,
+}
+
 /// Rows waiting for `--sync`.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Pending {
@@ -595,6 +664,48 @@ mod tests {
         assert_eq!(all.len(), 2);
         assert_eq!(all[0].id, "t1");
         assert_eq!(store.pending().unwrap().transactions, 1);
+    }
+
+    fn user(id: &str, name: &str) -> User {
+        User {
+            id: id.into(),
+            family_id: String::new(),
+            email: format!("{id}@local.afina"),
+            display_name: name.into(),
+        }
+    }
+
+    /// An import writes its members with a local id; until `--sync` has created them on the
+    /// server they have no `server_id`, which is what makes the sync push them.
+    #[test]
+    fn users_start_unmapped_and_get_mapped() {
+        let store = Store::open_in_memory().unwrap();
+        store.upsert_user(&user("u-1", "olga")).unwrap();
+
+        let rows = store.user_rows().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "u-1");
+        assert_eq!(rows[0].display_name, "olga");
+        assert!(rows[0].server_id.is_none());
+
+        store.map_user("u-1", "u-1").unwrap();
+        assert_eq!(
+            store.user_rows().unwrap()[0].server_id.as_deref(),
+            Some("u-1")
+        );
+    }
+
+    /// The server may know the same person under a different id; the mapping is what lets the
+    /// pending transactions be rewritten to it instead of being rejected.
+    #[test]
+    fn maps_a_user_to_a_different_server_id() {
+        let store = Store::open_in_memory().unwrap();
+        store.upsert_user(&user("local-olga", "olga")).unwrap();
+        store.map_user("local-olga", "server-olga").unwrap();
+
+        let rows = store.user_rows().unwrap();
+        assert_eq!(rows[0].id, "local-olga");
+        assert_eq!(rows[0].server_id.as_deref(), Some("server-olga"));
     }
 
     #[test]

@@ -34,6 +34,19 @@ public class CreateUserHandler(IFamilyRelevantContext ctx, IFamilyResolver famil
             ? $"{Guid.NewGuid():N}@local.afina"
             : req.Email.Trim();
 
+        // A client that already stamped this id on its own records (see CreateUserRequest.Id) is
+        // retrying a push it cannot tell apart from a fresh one: answer with the member it meant
+        // instead of failing, so the transactions pointing at it can be accepted too. Checked
+        // before the email rule below, which the retried member itself would trip.
+        if (req.Id is { } requested && requested != Guid.Empty)
+        {
+            var existing = await ctx.Users.FirstOrDefaultAsync(u => u.Id == requested, ct);
+            if (existing is not null)
+                return existing.OwnerId == ownerId
+                    ? existing.ConvertToResponse()
+                    : new Error(ErrorType.Validation, "Validation.Failed", "That family member id is already in use");
+        }
+
         var exists = await ctx.Users.AnyAsync(
             u => u.FamilyId == familyId && u.Email == email, ct);
         if (exists)
@@ -41,7 +54,7 @@ public class CreateUserHandler(IFamilyRelevantContext ctx, IFamilyResolver famil
 
         var item = new User
         {
-            Id = Guid.NewGuid(),
+            Id = req.Id is { } id && id != Guid.Empty ? id : Guid.NewGuid(),
             FamilyId = familyId,
             OwnerId = ownerId,
             Email = email,

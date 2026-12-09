@@ -47,6 +47,38 @@ public class TransactionActorGuardTests
         violation.ShouldBeNull();
     }
 
+    /// The whole point of accepting a client-chosen member id (see CreateUserRequest.Id): the
+    /// import stamps that id on its transactions before the member exists on the server, and the
+    /// guard is what rejected every one of them with "The family member does not belong to your
+    /// family". Once the member is created under that id, the transactions are accepted.
+    [Fact]
+    public async Task WhenTheMemberKeptTheIdTheClientMinted_TransactionsAreAccepted()
+    {
+        using var context = TestContext.Create();
+        var clientMintedId = Guid.NewGuid();
+
+        // the transaction the import wrote offline, naming a member the server does not have yet
+        var guard = new TransactionActorGuard(context, _owner);
+        var before = await guard.FindViolationAsync(
+            RequestWithActor(clientMintedId), CancellationToken.None);
+        before.ShouldNotBeNull();
+
+        // `--sync` creates the member with the id the client already used
+        context.Users.Add(new User
+        {
+            Id = clientMintedId,
+            FamilyId = Guid.NewGuid(),
+            OwnerId = OwnerAccessorStub.DefaultOwner,
+            Email = "olga@local.afina",
+            DisplayName = "Olga"
+        });
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var after = await guard.FindViolationAsync(
+            RequestWithActor(clientMintedId), CancellationToken.None);
+        after.ShouldBeNull();
+    }
+
     [Fact]
     public async Task WhenTheMemberBelongsToSomebodyElse_ItIsRejected()
     {
