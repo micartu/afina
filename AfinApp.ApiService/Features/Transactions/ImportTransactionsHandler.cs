@@ -69,6 +69,12 @@ public class ImportTransactionsHandler(
         // second AddRange on another interface is a no-op: the entities are tracked already.)
         accounts.Accounts.AddRange(builder.CreatedAccounts);
         transactions.Users.AddRange(builder.CreatedUsers);
+
+        // 'AccountType' / 'CreditLimit' rows change accounts that already exist: they are tracked
+        // entities, so marking them modified is enough for SaveChanges to write the new type/limit.
+        foreach (var account in builder.UpdatedAccounts)
+            accounts.Accounts.Update(account);
+
         await transactions.SaveChangesAsync(ct);
 
         categories.Categories.AddRange(builder.CreatedCategories);
@@ -79,6 +85,6 @@ public class ImportTransactionsHandler(
 
         allErrors.AddRange(result.Errors);
 
-        return new ImportResult(result.Imported, result.Skipped, result.Transfers, allErrors);
+        return new ImportResult(result.Imported, result.Skipped, result.Transfers, allErrors, result.AccountsUpdated);
     }
 }

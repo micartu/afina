@@ -6,7 +6,8 @@ public sealed record ImportResult(
         int Imported,
         int Skipped,
         int Transfers,
-        IReadOnlyList<string> Errors
+        IReadOnlyList<string> Errors,
+        int AccountsUpdated = 0
         );
 
 /// <summary>
@@ -22,6 +23,10 @@ public sealed record ImportResult(
 /// one positive on the target account — so that every account's running sum stays correct
 /// (a single positive row would mint money on the destination and leave the source untouched).</item>
 /// <item>Every other row becomes Income (amount &gt; 0) or Expense (amount &lt; 0).</item>
+/// <item>Rows whose <c>location</c> is <c>AccountType</c> or <c>CreditLimit</c> are not money movements:
+/// they change the account named by the row's <c>account</c> column (its
+/// <see cref="Account.Type"/> or, for a credit card, its <see cref="Account.CreditLimit"/>) and are never
+/// stored as transactions. See <see cref="ApplyAccountInstruction"/>.</item>
 /// <item>Rows matching an existing transaction on the same day with the same amount are skipped.</item>
 /// <item>Accounts and categories referenced by the CSV are created when they do not exist yet.</item>
 /// <item>The row's <c>payee</c> names the family member who made the movement; a member that
@@ -72,6 +77,7 @@ public sealed class TransactionImportBuilder
     private readonly List<Account> _createdAccounts = [];
     private readonly List<Category> _createdCategories = [];
     private readonly List<User> _createdUsers = [];
+    private readonly List<Account> _updatedAccounts = [];
 
     /// <summary>
     /// Ids of the entities this import creates. Only these may be linked through navigation
@@ -113,6 +119,12 @@ public sealed class TransactionImportBuilder
     public List<Transaction> Transactions { get; } = [];
 
     /// <summary>
+    /// Accounts whose type or credit limit the import changed (and which the caller therefore has
+    /// to mark as modified). Created accounts are not listed here: <c>AddRange</c> stores them.
+    /// </summary>
+    public IReadOnlyList<Account> UpdatedAccounts => _updatedAccounts;
+
+    /// <summary>
     /// Builds entities for the supplied rows. <paramref name="familyId"/> and
     /// <paramref name="ownerId"/> are stamped on every record the import creates, so the rows
     /// stay private to the user who imported them.
@@ -135,6 +147,15 @@ public sealed class TransactionImportBuilder
 
         foreach (var row in all)
         {
+            // Account instructions move no money: they only carry a new type or limit for the
+            // account named by the row. They run first, so a later 'CreditLimit' row sees the
+            // card that an earlier 'AccountType' row just made.
+            if (row.IsAccountInstruction)
+            {
+                ApplyAccountInstruction(familyId, ownerId, row, errors);
+                continue;
+            }
+
             if (!row.IsTransferLeg())
             {
                 plainRows.Add(row);
@@ -283,7 +304,61 @@ public sealed class TransactionImportBuilder
             });
         }
 
-        return new ImportResult(Transactions.Count, skipped, transfers, errors);
+        // An instruction that only touched an account this import just created is not "updated":
+        // the caller stores that account whole and has nothing extra to save.
+        return new ImportResult(Transactions.Count, skipped, transfers, errors, _updatedAccounts.Count);
+    }
+
+    /// <summary>
+    /// Applies one <c>AccountType</c> / <c>CreditLimit</c> instruction to the account named by
+    /// the row.
+    ///
+    /// The rules mirror the account handlers:
+    /// <list type="bullet">
+    /// <item><c>AccountType</c> sets <see cref="Account.Type"/>. Moving away from a credit card
+    /// drops the limit, the same way <c>UpdateAccountHandler</c> does.</item>
+    /// <item><c>CreditLimit</c> is accepted only while the account is a credit card — a limit on a
+    /// current account is reported instead of being stored.</item>
+    /// <item>The account may be created by the instruction itself; it then starts out as a
+    /// plain checking account, which is exactly the importer's default.</item>
+    /// </list>
+    /// </summary>
+    private void ApplyAccountInstruction(Guid familyId, string ownerId, CsvTransactionRow row, List<string> errors)
+    {
+        var account = GetOrCreateAccount(familyId, ownerId, row.AccountName, row.Currency);
+
+        if (row.AccountTypeChange is { } type && type != TransactionCsvParser.AccountTypeChangeNotFound)
+        {
+            account.Type = type;
+            if (type != AccountType.CreditCard)
+                account.CreditLimit = null;
+
+            MarkUpdated(account);
+            return;
+        }
+
+        var limit = row.CreditLimitChange!.Value;
+
+        if (account.Type != AccountType.CreditCard)
+        {
+            errors.Add(
+                $"Line {row.LineNumber}: CreditLimit {limit} for account '{account.Name}' ignored \u2014 " +
+                "the account is not a credit card.");
+            return;
+        }
+
+        account.CreditLimit = limit;
+        MarkUpdated(account);
+    }
+
+    /// <summary>
+    /// Remembers an account changed by an instruction. A newly created account is stored whole by
+    /// the caller's <c>AddRange</c> and must not be listed as modified.
+    /// </summary>
+    private void MarkUpdated(Account account)
+    {
+        if (!_newAccountIds.Contains(account.Id) && !_updatedAccounts.Contains(account))
+            _updatedAccounts.Add(account);
     }
 
     /// <summary>

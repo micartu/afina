@@ -15,6 +15,18 @@ namespace AfinApp.ApiService.Features.Transactions;
 /// in <see cref="Project"/> for display purposes, so the classification lives in this field.
 /// The marker — not the row's position in the file — says which leg this is.
 /// </param>
+/// <param name="AccountTypeChange">
+/// Set when the row is an account <em>instruction</em> rather than a money movement: the
+/// <c>location</c> column says <c>AccountType</c> and the <c>project</c> column names the
+/// <see cref="AfinApp.Data.Entities.AccountType"/> the account should get. Such a row never
+/// becomes a transaction; it is applied to the account by
+/// <see cref="TransactionImportBuilder"/>.
+/// </param>
+/// <param name="CreditLimitChange">
+/// Set when the row is a <c>CreditLimit</c> instruction: the <c>location</c> column says
+/// <c>CreditLimit</c> and the <c>project</c> column holds the new limit. Applied to the credit
+/// card named by the <c>account</c> column.
+/// </param>
 public sealed record CsvTransactionRow(
         int LineNumber,
         DateTime Date,
@@ -28,8 +40,24 @@ public sealed record CsvTransactionRow(
         string? Location,
         string? Parent,
         string? ActorName = null,
-        string? TransferMarker = null
-        );
+        string? TransferMarker = null,
+        AccountType? AccountTypeChange = null,
+        decimal? CreditLimitChange = null
+        )
+{
+    /// <summary>
+    /// True when the row describes a change to its account instead of a movement of money.
+    /// Instruction rows carry no amount and must never be stored as transactions.
+    /// </summary>
+    public bool IsAccountInstruction =>
+        AccountTypeChange.HasValue || CreditLimitChange.HasValue || MalformedInstruction;
+
+    /// <summary>
+    /// True when the row was recognised as an account instruction whose value could not be read.
+    /// The parser has already reported it; the row must still not be imported as a movement.
+    /// </summary>
+    public bool MalformedInstruction { get; init; }
+}
 
 /// <summary>
 /// A parsed CSV document: all data rows plus the parse errors encountered while reading it.
@@ -59,6 +87,18 @@ public static class TransactionCsvParser
 {
     public const string TransferIn = "Transfer In";
     public const string TransferOut = "Transfer Out";
+
+    /// <summary>
+    /// Marker in the <c>location</c> column announcing that the row sets the account's
+    /// <see cref="AccountType"/>. The new value is read from the <c>project</c> column.
+    /// </summary>
+    public const string AccountTypeMarker = "AccountType";
+
+    /// <summary>
+    /// Marker in the <c>location</c> column announcing that the row sets the account's
+    /// <see cref="Account.CreditLimit"/>. The new value is read from the <c>project</c> column.
+    /// </summary>
+    public const string CreditLimitMarker = "CreditLimit";
 
     private static readonly string[] RequiredColumns = ["date", "account", "amount"];
 
@@ -108,15 +148,54 @@ public static class TransactionCsvParser
             var account = Get("account");
             var amountText = Get("amount");
 
-            if (!TryParseDate(dateText, Get("time"), out var date))
-            {
-                errors.Add($"Line {i + 1}: invalid date/time '{dateText} {Get("time")}'.");
-                continue;
-            }
+            // The row's own columns, read before any amount handling: an account instruction
+            // carries a placeholder amount (0.00) and is applied even though it moves no money.
+            var project = NullIfEmpty(Get("project"));
+            var notes = NullIfEmpty(Get("notes"));
+            var location = NullIfEmpty(Get("location"));
 
             if (string.IsNullOrWhiteSpace(account))
             {
                 errors.Add($"Line {i + 1}: missing account.");
+                continue;
+            }
+
+            // Account instructions: the 'location' column names the field to change and the
+            // 'project' column carries the new value. They are recognised before the amount is
+            // parsed, but only when the amount is a placeholder (empty or zero): a real movement
+            // whose 'location' merely happens to read 'AccountType' stays a transaction.
+            if (IsInstructionAmount(amountText) &&
+                TryParseAccountInstruction(i + 1, account, location, project, errors, out var malformed,
+                    out var accountTypeChange, out var creditLimitChange))
+            {
+                if (!TryParseDate(dateText, Get("time"), out var instructionDate))
+                    instructionDate = DateTime.MinValue;
+
+                rows.Add(new CsvTransactionRow(
+                        LineNumber: i + 1,
+                        Date: instructionDate,
+                        AccountName: account.Trim(),
+                        Amount: 0m,
+                        Currency: NullIfEmpty(Get("currency")) ?? "RUB",
+                        CategoryName: null,
+                        Payee: null,
+                        Notes: null,
+                        Project: project,
+                        Location: location,
+                        Parent: null,
+                        ActorName: null,
+                        TransferMarker: null,
+                        AccountTypeChange: accountTypeChange,
+                        CreditLimitChange: creditLimitChange)
+                {
+                    MalformedInstruction = malformed || accountTypeChange == AccountTypeChangeNotFound
+                });
+                continue;
+            }
+
+            if (!TryParseDate(dateText, Get("time"), out var date))
+            {
+                errors.Add($"Line {i + 1}: invalid date/time '{dateText} {Get("time")}'.");
                 continue;
             }
 
@@ -133,9 +212,6 @@ public static class TransactionCsvParser
             // data: the sample file, for instance, puts the 'Transfer In/Out' marker in the
             // *location* column while card rows use it for the terminal id. So the marker is
             // looked for in every free-text column instead of trusting a single position.
-            var project = NullIfEmpty(Get("project"));
-            var notes = NullIfEmpty(Get("notes"));
-            var location = NullIfEmpty(Get("location"));
 
             var marker = new[] { project, notes, location, NullIfEmpty(Get("parent")) }
                 .FirstOrDefault(v => IsMarker(v, TransferIn) || IsMarker(v, TransferOut));
@@ -178,6 +254,93 @@ public static class TransactionCsvParser
         }
 
         return new ParsedCsvDocument(rows, errors);
+    }
+
+    /// <summary>
+    /// Placeholder carried by an instruction row whose value could not be read. The row reports
+    /// the error and stays an instruction (so it is never imported as a money movement), but the
+    /// builder sees no value to apply.
+    /// </summary>
+    public static readonly AccountType AccountTypeChangeNotFound = (AccountType)(-1);
+
+    /// <summary>
+    /// Whether the row's <c>amount</c> cell is the placeholder an account instruction carries
+    /// (<c>0.00</c>, <c>0</c> or empty). Only such rows may be read as instructions, so a real
+    /// movement never loses its amount to the marker in its <c>location</c> column.
+    /// </summary>
+    private static bool IsInstructionAmount(string? amountText)
+    {
+        if (string.IsNullOrWhiteSpace(amountText))
+            return true;
+
+        return TryParseAmount(amountText, out var amount) && amount == 0m;
+    }
+
+    /// <summary>
+    /// Recognises the two account instructions the export can carry in place of a movement:
+    /// <c>location=AccountType, project=&lt;enum member&gt;</c> and
+    /// <c>location=CreditLimit, project=&lt;amount&gt;</c>.
+    ///
+    /// Returns <c>true</c> when the row is an instruction — including a malformed one, whose
+    /// problem is then reported through <paramref name="errors"/> instead of being imported as
+    /// a money movement. The <c>location</c> value is matched case- and space-insensitively and
+    /// the new value is read from the <c>project</c> column.
+    /// </summary>
+    private static bool TryParseAccountInstruction(
+            int lineNumber,
+            string account,
+            string? location,
+            string? project,
+            List<string> errors,
+            out bool malformed,
+            out AccountType? accountTypeChange,
+            out decimal? creditLimitChange)
+    {
+        malformed = false;
+        accountTypeChange = null;
+        creditLimitChange = null;
+
+        var marker = NullIfEmpty(location)?.Replace(" ", string.Empty);
+        if (!string.Equals(marker, AccountTypeMarker, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(marker, CreditLimitMarker, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var value = NullIfEmpty(project);
+        if (value is null)
+        {
+            errors.Add($"Line {lineNumber}: '{marker}' for account '{account.Trim()}' has no value in the 'project' column.");
+            malformed = true;
+            return true;
+        }
+
+        if (string.Equals(marker, AccountTypeMarker, StringComparison.OrdinalIgnoreCase))
+        {
+            if (Enum.TryParse<AccountType>(value.Replace(" ", string.Empty), ignoreCase: true, out var type) &&
+                Enum.IsDefined(type))
+            {
+                accountTypeChange = type;
+            }
+            else
+            {
+                errors.Add($"Line {lineNumber}: unknown AccountType '{value}' for account '{account.Trim()}'. " +
+                           $"Expected one of: {string.Join(", ", Enum.GetNames<AccountType>())}.");
+                accountTypeChange = AccountTypeChangeNotFound;
+            }
+
+            return true;
+        }
+
+        if (TryParseAmount(value, out var limit) && limit >= 0m)
+        {
+            creditLimitChange = limit;
+        }
+        else
+        {
+            errors.Add($"Line {lineNumber}: invalid CreditLimit '{value}' for account '{account.Trim()}'.");
+            malformed = true;
+        }
+
+        return true;
     }
 
     private static (int Index, Dictionary<string, int> Columns)? FindHeader(string[] lines)

@@ -1,4 +1,5 @@
 using AfinApp.ApiService.Features.Transactions;
+using AfinApp.Data.Entities;
 using Shouldly;
 using Xunit;
 
@@ -241,5 +242,86 @@ public class TransactionCsvParserTests
     public void SplitLine_HandlesEscapedQuotes()
     {
         TransactionCsvParser.SplitLine("a,\"b\"\"c\",d").ShouldBe(["a", "b\"c", "d"]);
+    }
+
+    // Account instructions: `location` names the field, `project` carries the new value.
+
+    [Fact]
+    public void Parse_AccountTypeRow_ProducesAnInstructionInsteadOfATransaction()
+    {
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,AccountType,CreditCard,";
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Errors.ShouldBeEmpty();
+        var row = doc.Rows.Single();
+        row.AccountName.ShouldBe("Credit");
+        row.AccountTypeChange.ShouldBe(AccountType.CreditCard);
+        row.CreditLimitChange.ShouldBeNull();
+        row.IsAccountInstruction.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Parse_CreditLimitRow_ProducesAnInstruction()
+    {
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,CreditLimit,700000,";
+
+        var row = TransactionCsvParser.Parse(csv).Rows.Single();
+
+        row.CreditLimitChange.ShouldBe(700000m);
+        row.AccountTypeChange.ShouldBeNull();
+        row.IsAccountInstruction.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("CreditCard", AccountType.CreditCard)]
+    [InlineData("creditcard", AccountType.CreditCard)]
+    [InlineData("Credit Card", AccountType.CreditCard)]
+    [InlineData("Savings", AccountType.Savings)]
+    [InlineData("Cash", AccountType.Cash)]
+    public void Parse_AccountTypeRow_MatchesEnumCaseInsensitively(string value, AccountType expected)
+    {
+        var csv = TestCsv.Header + $"\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,account type,{value},";
+
+        TransactionCsvParser.Parse(csv).Rows.Single().AccountTypeChange.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Parse_AccountTypeRowWithUnknownValue_ReportsErrorAndKeepsNoValue()
+    {
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,AccountType,Debit,";
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Errors.ShouldContain(e => e.Contains("unknown AccountType 'Debit'"));
+        // The row stays an instruction (so it is never imported as a movement) but carries no value.
+        var row = doc.Rows.Single();
+        row.IsAccountInstruction.ShouldBeTrue();
+        row.AccountTypeChange.ShouldBe(TransactionCsvParser.AccountTypeChangeNotFound);
+    }
+
+    [Fact]
+    public void Parse_CreditLimitRowWithInvalidValue_ReportsError()
+    {
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,CreditLimit,many,";
+
+        var doc = TransactionCsvParser.Parse(csv);
+
+        doc.Errors.ShouldContain(e => e.Contains("invalid CreditLimit"));
+        var row = doc.Rows.Single();
+        row.IsAccountInstruction.ShouldBeTrue();
+        row.CreditLimitChange.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Parse_OrdinaryRowWhoseLocationIsATerminal_IsStillATransaction()
+    {
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,-700.00,RUB,,,Food,,michael,AccountType,CreditCard,";
+
+        var row = TransactionCsvParser.Parse(csv).Rows.Single();
+
+        row.IsAccountInstruction.ShouldBeFalse();
+        row.Amount.ShouldBe(-700.00m);
+        row.Location.ShouldBe("AccountType");
     }
 }

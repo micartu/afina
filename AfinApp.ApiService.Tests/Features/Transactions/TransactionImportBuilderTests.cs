@@ -706,4 +706,192 @@ public class TransactionImportBuilderTests
         public DbSet<Account> Accounts => Set<Account>();
         public DbSet<Transaction> Transactions => Set<Transaction>();
     }
+
+    // ----------------------------------------------------------------
+    // AccountType / CreditLimit instructions
+    // ----------------------------------------------------------------
+
+    [Fact]
+    public void Build_AccountTypeInstruction_ChangesTheAccountAndStoresNoTransaction()
+    {
+        var builder = EmptyBuilder();
+        var csv = TestCsv.Header
+                  + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,AccountType,CreditCard,"
+                  + "\n2026-12-01,07:07,Credit,-100.00,RUB,,,Food,,michael,SHOP,MOSCOW RUS";
+
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Errors.ShouldBeEmpty();
+        result.Imported.ShouldBe(1);
+        // The instruction created the account, so the caller stores it whole; it is not "updated".
+        result.AccountsUpdated.ShouldBe(0);
+        builder.UpdatedAccounts.ShouldBeEmpty();
+
+        var account = builder.CreatedAccounts.Single(a => a.Name == "Credit");
+        account.Type.ShouldBe(AccountType.CreditCard);
+    }
+
+    [Fact]
+    public void Build_CreditLimitInstruction_SetsTheLimitOnTheCreditCard()
+    {
+        var credit = new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = _familyId,
+            Name = "Credit",
+            Type = AccountType.CreditCard,
+            Currency = "RUB",
+            CreditLimit = 100000m
+        };
+
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,CreditLimit,700000,";
+        var builder = new TransactionImportBuilder([credit], [], []);
+
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Errors.ShouldBeEmpty();
+        result.Imported.ShouldBe(0);
+        result.AccountsUpdated.ShouldBe(1);
+        credit.CreditLimit.ShouldBe(700000m);
+        builder.UpdatedAccounts.ShouldBe([credit]);
+    }
+
+    [Fact]
+    public void Build_AccountTypeThenCreditLimit_AppliesBothInFileOrder()
+    {
+        // The example file declares the card first and sets its limit afterwards; the second
+        // instruction must see the type the first one set, even on a freshly created account.
+        var builder = EmptyBuilder();
+        var csv = TestCsv.Header
+                  + "\n2026-12-01,07:07,Alpha,0.00,RUB,,,,,,AccountType,CreditCard,"
+                  + "\n2026-12-01,07:07,Alpha,0.00,RUB,,,,,,CreditLimit,250000,";
+
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Errors.ShouldBeEmpty();
+        result.Imported.ShouldBe(0);
+        // Both instructions land on the account this import created, so nothing extra to save.
+        result.AccountsUpdated.ShouldBe(0);
+        builder.UpdatedAccounts.ShouldBeEmpty();
+
+        var alpha = builder.CreatedAccounts.Single(a => a.Name == "Alpha");
+        alpha.Type.ShouldBe(AccountType.CreditCard);
+        alpha.CreditLimit.ShouldBe(250000m);
+    }
+
+    [Fact]
+    public void Build_CreditLimitOnANonCreditAccount_IsReportedAndIgnored()
+    {
+        var gaz = new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = _familyId,
+            Name = "Gaz",
+            Type = AccountType.Checking,
+            Currency = "RUB"
+        };
+
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Gaz,0.00,RUB,,,,,,CreditLimit,5000,";
+        var builder = new TransactionImportBuilder([gaz], [], []);
+
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Errors.ShouldContain(e => e.Contains("not a credit card"));
+        result.AccountsUpdated.ShouldBe(0);
+        gaz.CreditLimit.ShouldBeNull();
+        builder.UpdatedAccounts.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Build_ChangingTypeAwayFromCreditCard_DropsTheLimit()
+    {
+        var card = new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = _familyId,
+            Name = "Credit",
+            Type = AccountType.CreditCard,
+            Currency = "RUB",
+            CreditLimit = 700000m
+        };
+
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,AccountType,Checking,";
+        new TransactionImportBuilder([card], [], [])
+            .Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        card.Type.ShouldBe(AccountType.Checking);
+        card.CreditLimit.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Build_InstructionOnAnExistingAccount_IsNotReportedAsCreated()
+    {
+        var card = new Account
+        {
+            Id = Guid.NewGuid(),
+            FamilyId = _familyId,
+            Name = "Credit",
+            Type = AccountType.CreditCard,
+            Currency = "RUB"
+        };
+
+        var csv = TestCsv.Header + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,CreditLimit,700000,";
+        var builder = new TransactionImportBuilder([card], [], []);
+
+        builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        // The caller persists updated accounts itself; a duplicate in CreatedAccounts would make
+        // AddRange try to insert it a second time.
+        builder.CreatedAccounts.ShouldBeEmpty();
+        builder.UpdatedAccounts.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Build_InstructionsDoNotBreakBalancesOfTheRealFile()
+    {
+        // Nothing but instructions: no transaction may appear out of a 0.00 row.
+        var builder = EmptyBuilder();
+        var csv = TestCsv.Header
+                  + "\n2026-12-01,07:07,Alpha,0.00,RUB,,,,,,AccountType,CreditCard,"
+                  + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,AccountType,CreditCard,"
+                  + "\n2026-12-01,07:07,Alpha,0.00,RUB,,,,,,CreditLimit,250000,"
+                  + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,CreditLimit,700000,";
+
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Errors.ShouldBeEmpty();
+        builder.Transactions.ShouldBeEmpty();
+        result.Imported.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Build_SampleFileWithInstructionPreamble_SetsUpTheCardsNamedInTheFile()
+    {
+        // The four rows the hand-maintained export now starts with, followed by the sample
+        // file: the cards are configured first and every movement is imported as before.
+        var csv = TestCsv.Header
+                  + "\n2026-12-01,07:07,Alpha,0.00,RUB,,,,,,AccountType,CreditCard,"
+                  + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,AccountType,CreditCard,"
+                  + "\n2026-12-01,07:07,Alpha,0.00,RUB,,,,,,CreditLimit,250000,"
+                  + "\n2026-12-01,07:07,Credit,0.00,RUB,,,,,,CreditLimit,700000,"
+                  + "\n" + TestCsv.Sample;
+
+        var builder = EmptyBuilder();
+        var result = builder.Build(_familyId, _ownerId, [.. TransactionCsvParser.Parse(csv).Rows]);
+
+        result.Errors.ShouldBeEmpty();
+        // Alpha and Credit are created by the 'AccountType' rows, so no account the caller already
+        // has is touched: the whole import is new rows.
+        result.AccountsUpdated.ShouldBe(0);
+        result.Transfers.ShouldBe(3);
+        builder.Transactions.ShouldNotContain(t => t.Amount == 0m);
+
+        var alpha = builder.CreatedAccounts.Single(a => a.Name == "Alpha");
+        alpha.Type.ShouldBe(AccountType.CreditCard);
+        alpha.CreditLimit.ShouldBe(250000m);
+
+        var credit = builder.CreatedAccounts.Single(a => a.Name == "Credit");
+        credit.Type.ShouldBe(AccountType.CreditCard);
+        credit.CreditLimit.ShouldBe(700000m);
+    }
 }
