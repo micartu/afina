@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use crate::api::{transaction_day, Account, Category, Transaction, User};
 use crate::date::CivilDate;
-use crate::filters::Filters;
+use crate::filters::{Exclusions, Filters};
 
 const TREND_WIDTH: usize = 22;
 const NAME_MIN_WIDTH: usize = 12;
@@ -80,11 +80,15 @@ pub struct Report {
     pub end: CivilDate,
     pub group_by: GroupBy,
     pub filters: String,
+    /// The `--exclude` specs, for the header.
+    pub exclusions: String,
     pub expenses: Vec<Group>,
     pub incomes: Vec<Group>,
     pub transfers: Vec<Group>,
     /// Transactions inside the period that were dropped by the filters.
     pub filtered_out: usize,
+    /// Transactions inside the period that were dropped by `--exclude`.
+    pub excluded: usize,
     /// Transfers whose destination account could not be resolved.
     pub unresolved_links: usize,
     /// When false (the default) the summary is compact: each group is one line with its
@@ -140,6 +144,7 @@ pub fn build(
     start: CivilDate,
     end: CivilDate,
     filters: &Filters,
+    exclusions: &Exclusions,
     group_by: GroupBy,
     verbose: bool,
 ) -> Report {
@@ -154,10 +159,12 @@ pub fn build(
         end,
         group_by,
         filters: filters.describe(),
+        exclusions: exclusions.describe(),
         expenses: Vec::new(),
         incomes: Vec::new(),
         transfers: Vec::new(),
         filtered_out: 0,
+        excluded: 0,
         unresolved_links: 0,
         verbose,
     };
@@ -180,6 +187,11 @@ pub fn build(
             .as_deref()
             .and_then(|id| user_by_id.get(id).copied());
 
+        // Excluded rows never reach the totals at all.
+        if exclusions.matches(tx, account, category, actor) {
+            report.excluded += 1;
+            continue;
+        }
         if !filters.transaction_matches(tx, account, category, actor) {
             report.filtered_out += 1;
             continue;
@@ -506,10 +518,19 @@ fn header(report: &Report) -> String {
             &report.filters
         }
     ));
+    if !report.exclusions.is_empty() {
+        out.push_str(&format!(" Exclude: {}\n", report.exclusions));
+    }
     if report.filtered_out > 0 {
         out.push_str(&format!(
             " {} transaction(s) hidden by the filters\n",
             report.filtered_out
+        ));
+    }
+    if report.excluded > 0 {
+        out.push_str(&format!(
+            " {} transaction(s) hidden by --exclude\n",
+            report.excluded
         ));
     }
     out
@@ -813,6 +834,16 @@ mod tests {
     }
 
     fn build_verbose(filters: &Filters, group_by: GroupBy, verbose: bool) -> Report {
+        build_with_exclusions(filters, &Exclusions::default(), group_by, verbose)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_with_exclusions(
+        filters: &Filters,
+        exclusions: &Exclusions,
+        group_by: GroupBy,
+        verbose: bool,
+    ) -> Report {
         let (t, a, c, u) = sample();
         build(
             &t,
@@ -822,6 +853,7 @@ mod tests {
             CivilDate::new(2026, 11, 1).unwrap(),
             CivilDate::new(2026, 11, 30).unwrap(),
             filters,
+            exclusions,
             group_by,
             verbose,
         )
@@ -967,6 +999,7 @@ mod tests {
             CivilDate::new(2026, 11, 1).unwrap(),
             CivilDate::new(2026, 11, 30).unwrap(),
             &Filters::default(),
+            &Exclusions::default(),
             GroupBy::Category,
             false,
         );
@@ -1024,10 +1057,49 @@ mod tests {
             CivilDate::new(2025, 1, 1).unwrap(),
             CivilDate::new(2025, 1, 31).unwrap(),
             &Filters::default(),
+            &Exclusions::default(),
             GroupBy::Category,
             false,
         );
         assert!(render(&r).contains("No transactions in this period"));
+    }
+
+    #[test]
+    fn exclusions_drop_rows_from_the_totals() {
+        // Excluding the Credit Card account removes the laptop and monitor expenses.
+        let mut e = Exclusions::default();
+        e.add_spec("account=Credit Card").unwrap();
+        let r = build_with_exclusions(&Filters::default(), &e, GroupBy::Category, false);
+        assert_eq!(r.excluded, 2);
+        assert!(!r.expenses.iter().any(|g| g.name == "Electronics"));
+        assert!((r.expense_total() - 75.0).abs() < 1e-9);
+
+        // Excluding a user drops the attributed rows.
+        let mut e = Exclusions::default();
+        e.add_spec("user=Anna").unwrap();
+        let r = build_with_exclusions(&Filters::default(), &e, GroupBy::Category, false);
+        assert_eq!(r.excluded, 1);
+
+        // Excluding a category subtree hides Food/Groceries but keeps the rest.
+        let mut e = Exclusions::default();
+        e.add_spec("category=~Food").unwrap();
+        let r = build_with_exclusions(&Filters::default(), &e, GroupBy::Category, false);
+        assert_eq!(r.excluded, 1);
+        assert!(!r.expenses.iter().any(|g| g.name == "Food/Groceries"));
+
+        // Exclusions combine with filters and are reported in the header. The Cash
+        // account holds the coffee expense and the gift income, and exclusions run
+        // before filters, so both rows are excluded even though only one is an expense.
+        let mut f = Filters::default();
+        f.add_spec("type=Expense").unwrap();
+        let mut e = Exclusions::default();
+        e.add_spec("account=Cash").unwrap();
+        let r = build_with_exclusions(&f, &e, GroupBy::Category, false);
+        assert_eq!(r.excluded, 2);
+        let text = render(&r);
+        assert!(text.contains("2 transaction(s) hidden by --exclude"));
+        // The excluded specs are visible in the header.
+        assert!(text.contains("Exclude: account=Cash"));
     }
 
     #[test]

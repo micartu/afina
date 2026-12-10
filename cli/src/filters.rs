@@ -75,7 +75,7 @@ impl Filter {
         )
     }
 
-    fn matches_text(&self, haystack: &str) -> bool {
+    pub fn matches_text(&self, haystack: &str) -> bool {
         let hay = haystack.to_lowercase();
         if self.contains {
             hay.contains(&self.needle)
@@ -177,6 +177,158 @@ impl Filters {
                     },
                 },
             }
+        })
+    }
+}
+
+/// `--exclude key=value`: rows matching ANY exclusion are dropped from the report
+/// before anything is calculated. Only `account`, `category` and `user` may be
+/// excluded; the value matches like a filter value (exact, or `~value` for contains).
+#[derive(Debug, Default, Clone)]
+pub struct Exclusions {
+    pub items: Vec<Filter>,
+}
+
+impl Exclusions {
+    /// The only dimensions that can be excluded.
+    const ALLOWED: [Field; 3] = [Field::Account, Field::Category, Field::User];
+
+    /// Parses a whole `--exclude` argument. A token carrying `=` starts a key; a bare
+    /// token adds another value to the previous key, so
+    /// `account=Credit Cash Checking user=Anna` excludes all three accounts and Anna
+    /// (values may also be comma-separated: `account=Credit,Cash`). Everything
+    /// mentioned is excluded — the resulting filters are OR-ed.
+    pub fn add_specs(&mut self, raw: &str) -> Result<(), String> {
+        let mut pending: Option<(Field, bool, Vec<String>)> = None;
+        for token in raw.split_whitespace() {
+            if let Some((key, value)) = token.split_once('=') {
+                if let Some(done) = pending.take() {
+                    self.push_values(done);
+                }
+                let field = Field::parse(key.trim()).ok_or_else(|| {
+                    format!(
+                        "unknown exclude key '{}'; use one of: account, category, user",
+                        key.trim()
+                    )
+                })?;
+                if !Self::ALLOWED.contains(&field) {
+                    return Err(format!(
+                        "cannot exclude by '{}'; use one of: account, category, user",
+                        field.name()
+                    ));
+                }
+                // A leading `~` on the value means "contains", like in --filter.
+                let (contains, value) = match value.strip_prefix('~') {
+                    Some(v) => (true, v),
+                    None => (false, value),
+                };
+                let values: Vec<String> = value
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|v| !v.is_empty())
+                    .map(String::from)
+                    .collect();
+                if values.is_empty() {
+                    return Err(format!("exclude '{}' has an empty value", field.name()));
+                }
+                pending = Some((field, contains, values));
+            } else {
+                match &mut pending {
+                    Some((_, _, values)) => values.push(token.to_string()),
+                    None => {
+                        return Err(format!(
+                            "exclude '{token}' has no key; expected key=value, \
+                             e.g. account=Cash"
+                        ))
+                    }
+                }
+            }
+        }
+        if let Some(done) = pending.take() {
+            self.push_values(done);
+        }
+        if self.items.is_empty() {
+            return Err("empty --exclude argument".to_string());
+        }
+        Ok(())
+    }
+
+    /// One exclusion per value; all of them exclude independently (OR).
+    fn push_values(&mut self, (field, contains, values): (Field, bool, Vec<String>)) {
+        for value in values {
+            self.items.push(Filter {
+                field,
+                contains,
+                value: value.clone(),
+                needle: value.to_lowercase(),
+            });
+        }
+    }
+
+    /// Parses one `key=value` / `key=~value` spec.
+    #[allow(dead_code)]
+    pub fn add_spec(&mut self, spec: &str) -> Result<(), String> {
+        let mut filters = Filters::default();
+        filters.add_spec(spec)?;
+        let filter = filters
+            .items
+            .into_iter()
+            .next()
+            .expect("add_spec succeeded, so there is exactly one filter");
+        if !Self::ALLOWED.contains(&filter.field) {
+            return Err(format!(
+                "cannot exclude by '{}'; use one of: account, category, user",
+                filter.field.name()
+            ));
+        }
+        self.items.push(filter);
+        Ok(())
+    }
+
+    #[allow(dead_code)]
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    /// True when at least one exclusion uses `field`.
+    pub fn uses(&self, field: Field) -> bool {
+        self.items.iter().any(|f| f.field == field)
+    }
+
+    pub fn describe(&self) -> String {
+        self.items
+            .iter()
+            .map(Filter::describe)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
+    /// True when the transaction matches ANY exclusion (exclusions are OR-ed, in
+    /// contrast to filters which are AND-ed). Unattributed rows are never excluded
+    /// by a user exclusion, and uncategorised rows never by a category one.
+    pub fn matches(
+        &self,
+        tx: &Transaction,
+        account: Option<&Account>,
+        category: Option<&Category>,
+        actor: Option<&User>,
+    ) -> bool {
+        self.items.iter().any(|f| match f.field {
+            Field::Account => account
+                .map(|a| f.matches_text(&a.name))
+                // Fall back to the raw id so excluding an unknown account still works.
+                .unwrap_or_else(|| f.matches_text(&tx.account_id)),
+            Field::Category => category
+                .map(|c| category_matches(f, &c.name))
+                .unwrap_or(false),
+            Field::User => match tx.actor_user_id.as_deref() {
+                None => false,
+                Some(id) => match actor {
+                    Some(u) if u.id == id => user_matches(f, u),
+                    _ => f.matches_text(id),
+                },
+            },
+            _ => false,
         })
     }
 }
@@ -299,6 +451,131 @@ mod tests {
         };
         assert!(!spec("user=~a").transaction_matches(&unattributed, None, None, Some(&anna)));
         assert!(!spec("user=Anna").transaction_matches(&unattributed, None, None, None));
+    }
+
+    #[test]
+    fn exclusions_parse_and_restrict_fields() {
+        let mut e = Exclusions::default();
+        e.add_spec("account=Credit").unwrap();
+        e.add_spec("user=~Anna").unwrap();
+        e.add_spec("category=Food/Groceries").unwrap();
+        assert_eq!(e.items.len(), 3);
+        assert!(e.uses(Field::Account));
+        assert!(e.uses(Field::User));
+        assert!(e.uses(Field::Category));
+        assert!(!e.uses(Field::Description));
+
+        // Only account, category and user may be excluded.
+        let mut e = Exclusions::default();
+        assert!(e.add_spec("type=Expense").is_err());
+        assert!(e.add_spec("nope=1").is_err());
+        assert!(e.add_spec("account=").is_err());
+    }
+
+    #[test]
+    fn exclusions_accept_multiple_values_per_key() {
+        let mut e = Exclusions::default();
+        e.add_specs("account=Credit Cash Checking user=Anna")
+            .unwrap();
+        // Three accounts + one user, each excluded independently.
+        assert_eq!(e.items.len(), 4);
+        assert_eq!(
+            e.items.iter().filter(|f| f.field == Field::Account).count(),
+            3
+        );
+
+        // Comma-separated values work too.
+        let mut e = Exclusions::default();
+        e.add_specs("category=Food,Transport").unwrap();
+        assert_eq!(e.items.len(), 2);
+
+        // Several keys in one argument, with contains values.
+        let mut e = Exclusions::default();
+        e.add_specs("account=~Credit category=Food user=anna@x.y")
+            .unwrap();
+        assert_eq!(e.items.len(), 3);
+        assert!(e.items.iter().all(|f| f.field != Field::TransactionType));
+
+        // A bare value without any preceding key is an error.
+        let mut e = Exclusions::default();
+        assert!(e.add_specs("Credit").is_err());
+        assert!(e.add_specs("").is_err());
+        assert!(e.add_specs("account=").is_err());
+        assert!(e.add_specs("account= type=Cash").is_err());
+    }
+
+    #[test]
+    fn exclusions_drop_matching_rows() {
+        let anna = User {
+            id: "u-1".into(),
+            family_id: "f".into(),
+            email: "anna@example.com".into(),
+            display_name: "Anna".into(),
+        };
+        let account = Account {
+            id: "a-1".into(),
+            family_id: "f".into(),
+            owner_id: "kc".into(),
+            name: "Credit Card".into(),
+            kind: "CreditCard".into(),
+            currency: "EUR".into(),
+            initial_balance: 0.0,
+        };
+        let category = Category {
+            id: "c-1".into(),
+            owner_id: "kc".into(),
+            name: "Food/Groceries".into(),
+            kind: "Expense".into(),
+            hex_color: "#000000".into(),
+        };
+        let tx = Transaction {
+            id: "t-1".into(),
+            owner_id: "kc".into(),
+            account_id: "a-1".into(),
+            category_id: Some("c-1".into()),
+            amount: -10.0,
+            date: "2026-11-02T00:00:00".into(),
+            description: "coffee".into(),
+            kind: "Expense".into(),
+            target_account_id: None,
+            actor_user_id: Some("u-1".into()),
+        };
+
+        for spec in [
+            "account=Credit Card",
+            "account=~credit",
+            "category=Food/Groceries",
+            "category=~Food",
+            "user=Anna",
+            "user=anna@example.com",
+            "user=u-1",
+        ] {
+            let mut e = Exclusions::default();
+            e.add_spec(spec).unwrap();
+            assert!(
+                e.matches(&tx, Some(&account), Some(&category), Some(&anna)),
+                "{spec}"
+            );
+        }
+
+        // A non-matching exclusion keeps the row.
+        let mut e = Exclusions::default();
+        e.add_spec("account=Cash").unwrap();
+        e.add_spec("user=Olga").unwrap();
+        assert!(!e.matches(&tx, Some(&account), Some(&category), Some(&anna)));
+
+        // Uncategorised and unattributed rows survive category/user exclusions.
+        let bare = Transaction {
+            id: "t-2".into(),
+            account_id: "a-9".into(),
+            category_id: None,
+            actor_user_id: None,
+            ..tx.clone()
+        };
+        let mut e = Exclusions::default();
+        e.add_spec("category=Food").unwrap();
+        e.add_spec("user=Anna").unwrap();
+        assert!(!e.matches(&bare, None, None, None));
     }
 
     #[test]

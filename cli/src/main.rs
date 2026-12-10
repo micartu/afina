@@ -19,7 +19,7 @@ use auth::{
 };
 use config::{now_unix, Settings};
 use date::CivilDate;
-use filters::{Field, Filters};
+use filters::{Exclusions, Field, Filters};
 use report::GroupBy;
 use store::Store;
 
@@ -54,6 +54,12 @@ Options for the summary (the default command):
   --group:category               group the report by category [default]
   --filter KEY=VALUE             show only matching rows; may be repeated, and all
                                  given filters must match
+  --exclude KEY=VALUE...         drop matching rows from the calculation; may be
+                                 repeated, and one argument may hold several
+                                 space- or comma-separated values per key, e.g.
+                                 --exclude 'account=Credit Cash user=Anna category=Food'
+                                 excludes all of them. Keys: account, category, user
+                                 (exact or `~` contains, like --filter values)
   --no-refresh                   never refresh/login automatically
   -v, --verbose                  show each group's trend bar and biggest movements
                                  (default: a compact one-line-per-group summary)
@@ -124,6 +130,8 @@ Examples:
   afina --filter account=Credit --filter category=~Food
   afina --filter type=Expense --filter account-type=CreditCard
   afina --filter user=~Anna
+  afina --exclude account=Credit
+  afina --exclude 'account=Credit Cash user=Anna category=Food'
   afina --import ~/Downloads/export.csv
   afina --import export.csv --dry-run
   afina --import-sber sber.pdf --to_account Cash
@@ -147,6 +155,8 @@ struct Cli {
     end: Option<CivilDate>,
     group_by: GroupBy,
     filters: Filters,
+    /// Set by `--exclude KEY=VALUE`; rows matching any exclusion are dropped.
+    exclusions: Exclusions,
     /// Set by `--balance [ACCOUNT]`; the inner value is the account query, if any.
     balance_account: Option<String>,
     /// Set by `--show_empty`: keep accounts whose balance is zero in `--balance`.
@@ -355,8 +365,8 @@ fn run() -> Result<(), String> {
             let transactions = store.transactions()?;
             let accounts = store.accounts()?;
             let categories = store.categories()?;
-            // Only needed to resolve `--filter user=...` to a name.
-            let users = if cli.filters.uses(Field::User) {
+            // Only needed to resolve `user=...` specs to a name.
+            let users = if cli.filters.uses(Field::User) || cli.exclusions.uses(Field::User) {
                 store.users()?
             } else {
                 Vec::new()
@@ -369,6 +379,7 @@ fn run() -> Result<(), String> {
                 start,
                 end,
                 &cli.filters,
+                &cli.exclusions,
                 cli.group_by,
                 cli.verbose,
             );
@@ -486,6 +497,12 @@ fn parse_args(args: Vec<String>) -> Result<ParseOutcome, String> {
             "--filter" | "-f" => {
                 let raw = take_value(&flag, &mut iter)?;
                 cli.filters.add_spec(&raw)?;
+            }
+            // `--exclude account=Credit Cash user=Anna …`: repeatable, and a single
+            // argument may hold several space- or comma-separated values per key.
+            "--exclude" | "-x" => {
+                let raw = take_value(&flag, &mut iter)?;
+                cli.exclusions.add_specs(&raw)?;
             }
             "--import" => {
                 let raw = take_value(&flag, &mut iter)?;
