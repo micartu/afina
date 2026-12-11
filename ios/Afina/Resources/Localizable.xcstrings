@@ -524,6 +524,40 @@
         }
       }
     },
+    "accounts.emptyBalanceDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every account has a zero balance. Turn on “Show empty accounts” to list them anyway."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На всех счетах нулевой баланс. Включите «Показывать пустые счета», чтобы показать их."
+          }
+        }
+      }
+    },
+    "accounts.emptyBalanceTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No accounts with a balance"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет счетов с балансом"
+          }
+        }
+      }
+    },
     "accounts.emptyTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -675,6 +709,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранено только на этом устройстве"
+          }
+        }
+      }
+    },
+    "accounts.showEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show empty accounts"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать пустые счета"
           }
         }
       }

@@ -540,7 +540,7 @@ private extension CoreDataFinanceCache {
         } else {
             NSPredicate(format: "isDeletedLocally == NO")
         }
-        return await perform { ctx in
+        let records = await perform { ctx -> [FinanceTransaction] in
             let entities: [CTransactionEntity]? = try? ctx.directFetch(
                 predicate: filter,
                 sortDescriptors: [
@@ -549,6 +549,12 @@ private extension CoreDataFinanceCache {
                 ]
             )
             return (entities ?? []).compactMap { FinanceTransaction(entity: $0) }
+        }
+        // `dateKey` keeps only the day, so the operations of one day come back in
+        // whatever order CoreData happens to return them. Every screen lists the
+        // newest operation first, down to the second, so the order is settled here.
+        return records.sorted {
+            $0.date > $1.date || ($0.date == $1.date && $0.id < $1.id)
         }
     }
 

@@ -26,13 +26,14 @@ final class FinanceCacheTests: XCTestCase {
         id: String = UUID().uuidString,
         amount: Double = -10,
         kind: TransactionKind = .expense,
-        details: String = "Coffee"
+        details: String = "Coffee",
+        date: Date = Date()
     ) -> FinanceTransaction {
         FinanceTransaction(
             id: id,
             accountId: "acc-1",
             amount: amount,
-            date: Date(),
+            date: date,
             details: details,
             kind: kind
         )
@@ -179,6 +180,27 @@ final class FinanceCacheTests: XCTestCase {
     }
 
     // MARK: querying
+
+    /// the screens list the newest operation first, down to the second; the
+    /// cache's day-granular sort key alone cannot order operations of one day
+    func testTransactionsComeBackNewestFirst() async {
+        await cache.replaceAccounts([account()])
+        let calendar = Calendar(identifier: .gregorian)
+        let day = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
+        let older = calendar.date(byAdding: .day, value: -2, to: day)!
+        let sameDayMorning = calendar.date(byAdding: .hour, value: -3, to: day)!
+        let sameDayNoon = calendar.date(byAdding: .hour, value: 2, to: day)!
+
+        await cache.save(transaction(id: "old", date: older))
+        await cache.save(transaction(id: "noon", date: sameDayNoon))
+        await cache.save(transaction(id: "morning", date: sameDayMorning))
+
+        let visible = await cache.loadTransactions()
+        XCTAssertEqual(visible.map(\.id), ["noon", "morning", "old"])
+
+        let perAccount = await cache.loadTransactions(accountId: "acc-1")
+        XCTAssertEqual(perAccount.map(\.id), ["noon", "morning", "old"])
+    }
 
     func testTransactionsCanBeFilteredByAccount() async {
         await cache.replaceAccounts([account(id: "acc-1"), account(id: "acc-2")])

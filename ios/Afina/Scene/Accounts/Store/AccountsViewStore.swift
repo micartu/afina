@@ -31,6 +31,8 @@ extension AccountsViewStore {
             coordinator.openAccountEditor(nil)
         case let .editAccountTapped(account):
             coordinator.openAccountEditor(account)
+        case let .showEmptyAccountsToggled(isOn):
+            state.showEmptyAccounts = isOn
         }
     }
 }

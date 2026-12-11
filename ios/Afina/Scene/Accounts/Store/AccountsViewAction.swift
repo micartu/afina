@@ -12,6 +12,7 @@ enum AccountsViewAction {
     case accountTapped(FinanceAccount)
     case addAccountTapped
     case editAccountTapped(FinanceAccount)
+    case showEmptyAccountsToggled(Bool)
 }
 
 enum AccountTransactionsAction {

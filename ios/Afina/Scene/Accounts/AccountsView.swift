@@ -20,21 +20,36 @@ struct AccountsView: View {
                     description: Text("accounts.emptyDescription")
                 )
             } else {
-                List(store.state.summaries) { summary in
-                    Button {
-                        store.send(.accountTapped(summary.account))
-                    } label: {
-                        row(summary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("accounts.account.\(summary.account.id)")
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button {
-                            store.send(.editAccountTapped(summary.account))
-                        } label: {
-                            Label("common.edit", systemImage: "pencil")
+                List {
+                    Section {
+                        Toggle(isOn: showEmptyAccountsBinding) {
+                            L10n.text("accounts.showEmpty")
                         }
-                        .tint(.accentColor)
+                        .accessibilityIdentifier("accounts.showEmptyToggle")
+                    }
+
+                    Section {
+                        if store.state.hasNoAccountsWithBalance {
+                            emptyBalanceHint
+                        } else {
+                            ForEach(store.state.visibleSummaries) { summary in
+                                Button {
+                                    store.send(.accountTapped(summary.account))
+                                } label: {
+                                    row(summary)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("accounts.account.\(summary.account.id)")
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button {
+                                        store.send(.editAccountTapped(summary.account))
+                                    } label: {
+                                        Label("common.edit", systemImage: "pencil")
+                                    }
+                                    .tint(.accentColor)
+                                }
+                            }
+                        }
                     }
                 }
                 .listStyle(.plain)
@@ -54,6 +69,28 @@ struct AccountsView: View {
             }
         }
         .onAppear { store.send(.appeared) }
+    }
+
+    private var showEmptyAccountsBinding: Binding<Bool> {
+        Binding(
+            get: { store.state.showEmptyAccounts },
+            set: { store.send(.showEmptyAccountsToggled($0)) }
+        )
+    }
+
+    /// shown when every account has a zero balance, so the toggled-on list would
+    /// be empty all the same
+    private var emptyBalanceHint: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            L10n.text("accounts.emptyBalanceTitle")
+                .font(.body.weight(.medium))
+            L10n.text("accounts.emptyBalanceDescription")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 4)
+        .accessibilityIdentifier("accounts.emptyBalance")
     }
 
     @ViewBuilder private func row(_ summary: AccountSummary) -> some View {
