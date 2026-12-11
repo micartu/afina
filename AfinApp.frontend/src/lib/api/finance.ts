@@ -1,5 +1,14 @@
 import { api } from './api-client'
-import type { Account, Category, Family, ImportResult, Transaction } from './types'
+import {
+    normalizeAccount,
+    normalizeCategory,
+    normalizeTransaction,
+    type Account,
+    type Category,
+    type Family,
+    type ImportResult,
+    type Transaction,
+} from './types'
 
 export const endpoints = {
     transactions: '/api/transactions',
@@ -11,10 +20,13 @@ export const endpoints = {
 
 export const transactionsApi = {
     getAll(accessToken: string | null): Promise<Transaction[]> {
-        return api.get<Transaction[]>(endpoints.transactions, accessToken)
+        // The API serializes C# enums as numbers; normalize onto the string unions.
+        return api.get<Transaction[]>(endpoints.transactions, accessToken).then((items) => items.map(normalizeTransaction))
     },
     getById(id: string, accessToken: string | null): Promise<Transaction> {
-        return api.get<Transaction>(`${endpoints.transactions}/${id}`, accessToken)
+        return api
+            .get<Transaction>(`${endpoints.transactions}/${id}`, accessToken)
+            .then(normalizeTransaction)
     },
     /**
      * Imports the raw CSV export. Posts `ImportTransactionsRequest { csv }` as JSON to
@@ -27,13 +39,13 @@ export const transactionsApi = {
 
 export const accountsApi = {
     getAll(accessToken: string | null): Promise<Account[]> {
-        return api.get<Account[]>(endpoints.accounts, accessToken)
+        return api.get<Account[]>(endpoints.accounts, accessToken).then((items) => items.map(normalizeAccount))
     },
 }
 
 export const categoriesApi = {
     getAll(accessToken: string | null): Promise<Category[]> {
-        return api.get<Category[]>(endpoints.categories, accessToken)
+        return api.get<Category[]>(endpoints.categories, accessToken).then((items) => items.map(normalizeCategory))
     },
 }
 

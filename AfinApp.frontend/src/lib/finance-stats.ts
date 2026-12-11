@@ -98,7 +98,12 @@ export function filterByRange(transactions: Transaction[], range: ChartRange, no
 export function matchesQuery(transaction: Transaction, query: string): boolean {
 	const q = query.trim().toLowerCase();
 	if (!q) return true;
-	const haystack = [transaction.description, transaction.type, formatDate(transaction.date)]
+	const haystack = [
+		transaction.description,
+		transaction.type,
+		formatDate(transaction.date),
+		String(transaction.amount),
+	]
 		.join(" ")
 		.toLowerCase();
 	return haystack.includes(q);
@@ -224,6 +229,47 @@ export function buildAccountSummaries(accounts: Account[], transactions: Transac
 		const balance = account.initialBalance + items.reduce((sum, t) => sum + t.amount, 0);
 		return { account, transactionsCount: items.length, balance };
 	});
+}
+
+// ---------------------------------------------------------------------------
+// Credit card position (mirrors iOS `CreditCardPosition`)
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a credit card stands: how much of the granted limit is used and how
+ * much is left. The card balance follows the app convention (expenses are
+ * negative), so a debt is the negative balance and the available amount is
+ * what remains of the limit above it.
+ */
+export interface CreditCardPosition {
+	/** The limit the issuer granted, `null` when the card has none recorded yet. */
+	limit: number | null;
+	/** What is owed right now, always a positive amount. */
+	debt: number;
+}
+
+/** The credit card view of an account at `balance`, `null` for every other kind. */
+export function creditCardPosition(account: Account, balance: number): CreditCardPosition | null {
+	if (account.type !== "CreditCard") return null;
+	return { limit: account.creditLimit ?? null, debt: Math.max(0, -balance) };
+}
+
+/** The part of the limit which can still be spent, `null` without a recorded limit. */
+export function availableCredit(position: CreditCardPosition): number | null {
+	if (position.limit === null) return null;
+	return position.limit - position.debt;
+}
+
+/** Share of the limit in use, clamped to `0...1` for the progress bar. */
+export function usedFraction(position: CreditCardPosition): number {
+	const limit = position.limit;
+	if (limit === null || limit <= 0) return 0;
+	return Math.min(Math.max(position.debt / limit, 0), 1);
+}
+
+/** `true` when the card is over its limit, for example after interest was posted. */
+export function isOverLimit(position: CreditCardPosition): boolean {
+	return position.limit !== null && position.debt > position.limit;
 }
 
 export interface FinanceStatistics {

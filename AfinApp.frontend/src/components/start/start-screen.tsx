@@ -36,16 +36,21 @@ export function StartScreen() {
 		[accounts],
 	);
 
-	const inRange = useMemo(() => filterByRange(transactions, range), [transactions, range]);
+	/**
+	 * Range first, then the search query — the query feeds *everything* below
+	 * (totals, money-flow diagram and the operations list), so typing a filter
+	 * immediately reshapes the chart.
+	 */
+	const filtered = useMemo(() => {
+		const inRange = filterByRange(transactions, range);
+		return query.trim() ? inRange.filter((t) => matchesQuery(t, query)) : inRange;
+	}, [transactions, range, query]);
 
-	const totals = useMemo<IncomeExpenseTotals>(() => sumIncomeExpense(inRange), [inRange]);
+	const totals = useMemo<IncomeExpenseTotals>(() => sumIncomeExpense(filtered), [filtered]);
 
-	const buckets = useMemo(() => buildFlowBuckets(inRange, range), [inRange, range]);
+	const buckets = useMemo(() => buildFlowBuckets(filtered, range), [filtered, range]);
 
-	const visible = useMemo(() => {
-		const matched = query.trim() ? inRange.filter((t) => matchesQuery(t, query)) : inRange;
-		return sortByDateDesc(matched);
-	}, [inRange, query]);
+	const visible = useMemo(() => sortByDateDesc(filtered), [filtered]);
 
 	if (loading) {
 		return <LoadingState label="Loading your transactions…" />;
@@ -110,7 +115,7 @@ export function StartScreen() {
 
 				{visible.length === 0 ? (
 					<EmptyState
-						title="No operations in this period"
+						title="No operations match"
 						description="Pick a wider range or clear the search to see more."
 						Icon={ListIcon}
 					/>

@@ -31,7 +31,7 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloakdb
       KC_DB_USERNAME: postgres
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
-      KC_HOSTNAME: http://${SERVER_IP}:8081
+      KC_HOSTNAME: http://${SERVER_IP:-192.168.7.3}:8081
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
@@ -68,13 +68,13 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       ConnectionStrings__AfinAppDB: "Host=postgres;Port=5432;Username=postgres;Password=${POSTGRES_PASSWORD};Database=AfinAppDB"
-      KEYCLOAK__URL: http://${SERVER_IP}:8081
+      KEYCLOAK__URL: http://${SERVER_IP:-192.168.7.3}:8081
       KEYCLOAK__REALM: ${KEYCLOAK_REALM}
       KEYCLOAK__CLIENTID: ${KEYCLOAK_API_CLIENT_ID}
       KEYCLOAK__SECRET: ${KEYCLOAK_API_CLIENT_SECRET}
       KEYCLOAK__SCOPE: ${KEYCLOAK_SCOPE}
       KEYCLOAK__AUDIENCE: ${KEYCLOAK_AUDIENCE}
-      WEB_FRONTEND_CORS: http://${SERVER_IP}:3000
+      WEB_FRONTEND_CORS: http://${SERVER_IP:-192.168.7.3}:3000
       OTEL_SERVICE_NAME: apiservice
     ports:
       - "8080:8080"
@@ -100,22 +100,22 @@ services:
       NODE_ENV: production
       PORT: "3000"
       AUTH_SECRET: ${AUTH_SECRET}
-      AUTH_URL: http://${SERVER_IP}:3000
+      AUTH_URL: http://${SERVER_IP:-192.168.7.3}:3000
       AUTH_TRUST_HOST: "true"
-      NEXTAUTH_URL: http://${SERVER_IP}:3000
+      NEXTAUTH_URL: http://${SERVER_IP:-192.168.7.3}:3000
       NEXTAUTH_SECRET: ${AUTH_SECRET}
-      KEYCLOAK_URL: http://${SERVER_IP}:8081
-      KEYCLOAK_BASE_URL: http://${SERVER_IP}:8081
+      KEYCLOAK_URL: http://${SERVER_IP:-192.168.7.3}:8081
+      KEYCLOAK_BASE_URL: http://${SERVER_IP:-192.168.7.3}:8081
       KEYCLOAK_REALM: ${KEYCLOAK_REALM}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_WEB_CLIENT_ID}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_WEB_CLIENT_SECRET}
-      NEXT_PUBLIC_BASE_URL: http://${SERVER_IP}:3000
+      NEXT_PUBLIC_BASE_URL: http://${SERVER_IP:-192.168.7.3}:3000
       # CSP connect-src is built from this value per request (src/middleware.ts), so it must be
       # the URL the BROWSER can reach. The internal name (apiservice:8080) resolves inside the
       # compose network only - putting it here makes the browser refuse every API call.
-      APISERVICE_HTTP: http://${SERVER_IP}:8080
+      APISERVICE_HTTP: http://${SERVER_IP:-192.168.7.3}:8080
       # Server-side (container-to-container) API base URL; never sent to the browser.
-      APISERVICE_PUBLIC_HTTP: http://${SERVER_IP}:8080
+      APISERVICE_PUBLIC_HTTP: http://${SERVER_IP:-192.168.7.3}:8080
       APISERVICE_INTERNAL_HTTP: http://apiservice:8080
       AFINAPPDB_URI: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/AfinAppDB
     ports:

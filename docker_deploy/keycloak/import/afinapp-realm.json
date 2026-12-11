@@ -854,10 +854,10 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "O94wFQrYPY4Eg2AZvMUQFR71203FwC1r",
       "redirectUris": [
-        "http://192.168.7.186:3000/api/auth/callback/keycloak"
+        "http://192.168.7.3:3000/api/auth/callback/keycloak"
       ],
       "webOrigins": [
-        "http://192.168.7.186:3000"
+        "http://192.168.7.3:3000"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -874,7 +874,7 @@
         "oidc.ciba.grant.enabled": "false",
         "client.secret.creation.time": "1738781639",
         "backchannel.logout.session.required": "true",
-        "post.logout.redirect.uris": "http://192.168.7.186:3000/*",
+        "post.logout.redirect.uris": "http://192.168.7.3:3000/*",
         "oauth2.device.authorization.grant.enabled": "false",
         "display.on.consent.screen": "false",
         "backchannel.logout.revoke.offline.tokens": "false"
